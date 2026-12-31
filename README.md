@@ -1,1 +1,1 @@
-# psychotez
+# Psychotez
