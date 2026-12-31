@@ -1,12 +1,22 @@
 package com.assessforge.proedge.core.database
 
 import android.content.Context
+import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import id.psychotez.content.db.ContentDatabase
+import id.psychotez.content.db.ImportDao
+import id.psychotez.content.db.ItemDao
+import id.psychotez.content.db.LibraryDao
+import id.psychotez.content.db.QuestionStore
+import id.psychotez.content.db.ReferenceDao
+import id.psychotez.content.db.ReviewStore
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -14,6 +24,35 @@ internal object DatabaseModule {
     @Provides
     @Singleton
     fun deviceDatabase(@ApplicationContext context: Context): DeviceDatabase = DeviceDatabase.open(context)
+
+    /** Lies in noBackupFilesDir, which Android never copies anywhere. */
+    @Provides
+    @Singleton
+    fun contentDatabase(@ApplicationContext context: Context): ContentDatabase =
+        Room.databaseBuilder<ContentDatabase>(context, context.noBackupFilesDir.resolve("content.db").path)
+            .setDriver(BundledSQLiteDriver())
+            .setQueryCoroutineContext(Dispatchers.IO)
+            .build()
+
+    @Provides
+    fun itemDao(database: ContentDatabase): ItemDao = database.items()
+
+    @Provides
+    fun importDao(database: ContentDatabase): ImportDao = database.imports()
+
+    @Provides
+    @Singleton
+    fun questionStore(database: ContentDatabase) = QuestionStore(database)
+
+    @Provides
+    @Singleton
+    fun reviewStore(database: ContentDatabase) = ReviewStore(database)
+
+    @Provides
+    fun libraryDao(database: ContentDatabase): LibraryDao = database.library()
+
+    @Provides
+    fun referenceDao(database: ContentDatabase): ReferenceDao = database.references()
 
     @Provides
     fun assetPackDao(database: DeviceDatabase): AssetPackDao = database.assetPacks()

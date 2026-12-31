@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="practice_title">Practice</string>
+    <string name="practice_place">Question %1$d of %2$d</string>
+    <string name="practice_check">Check</string>
+    <string name="practice_next">Next</string>
+    <string name="practice_right">Right</string>
+    <string name="practice_wrong">Not right</string>
+    <string name="practice_partly">%1$d%% of it is right</string>
+    <string name="practice_no_why">The source gives no explanation for this one.</string>
+    <string name="practice_none">There is nothing to practise here yet.</string>
+    <string name="practice_result">%1$d of %2$d right</string>
+    <string name="practice_result_text">This says how these questions went, and nothing about you compared with other people.</string>
+    <string name="practice_again">Once more</string>
+    <string name="practice_hint">How to solve this kind</string>
+    <string name="practice_hint_close">Close</string>
+</resources>

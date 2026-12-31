@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="import_channel">Adding files</string>
+    <string name="import_starting">Opening the file…</string>
+    <string name="import_pages">Page %1$d of %2$d</string>
+    <string name="import_stop">Stop</string>
+</resources>

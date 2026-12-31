@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Only what is visible before Compose draws. AppCompat is needed for the language setting on Android 11 and 12. -->
-    <style name="Theme.AssessForge" parent="Theme.AppCompat.NoActionBar">
+    <style name="Theme.AssessForge" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
         <item name="android:colorBackground">@color/window_background</item>
     </style>

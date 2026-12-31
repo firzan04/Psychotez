@@ -29,8 +29,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.assessforge.proedge.Palette
+import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.R
+import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.audio.AudioHealthViewModel.Action
 import com.assessforge.proedge.core.audio.AudioRoute
 import com.assessforge.proedge.core.audio.FocusState
@@ -91,10 +92,10 @@ private fun HealthCard(row: AudioHealthRow, test: AudioHealthViewModel.Test, onA
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(listOfNotNull(name.lowercase().replace('_', ' ').takeIf { row.kind == AudioKind.SYNTH_SFX } ?: name, row.locale?.takeIf { it != name }).joinToString(" · "))
             when (row.status) {
-                AudioHealth.OK -> StatusLine(R.drawable.ic_check, stringResource(R.string.health_ok), Palette.MintSuccess)
-                AudioHealth.FALLBACK -> StatusLine(R.drawable.ic_swap, stringResource(R.string.health_fallback), Palette.ElectricCyan)
-                AudioHealth.MISSING -> StatusLine(R.drawable.ic_download, stringResource(if (row.kind == AudioKind.SYSTEM_TTS) R.string.health_system_missing else R.string.health_missing), Palette.SolarAmber)
-                AudioHealth.CORRUPT -> StatusLine(R.drawable.ic_warning, stringResource(R.string.health_corrupt), Palette.CrimsonAlert)
+                AudioHealth.OK -> StatusLine(UiR.drawable.ic_check, stringResource(R.string.health_ok), App.colors.good)
+                AudioHealth.FALLBACK -> StatusLine(R.drawable.ic_swap, stringResource(R.string.health_fallback), App.colors.accent)
+                AudioHealth.MISSING -> StatusLine(UiR.drawable.ic_download, stringResource(if (row.kind == AudioKind.SYSTEM_TTS) R.string.health_system_missing else R.string.health_missing), App.colors.warn)
+                AudioHealth.CORRUPT -> StatusLine(UiR.drawable.ic_warning, stringResource(R.string.health_corrupt), App.colors.bad)
             }
             row.lastErrorMsg?.let { Muted(it) }
         }
@@ -110,7 +111,7 @@ private fun HealthCard(row: AudioHealthRow, test: AudioHealthViewModel.Test, onA
 private fun TestResult(test: AudioHealthViewModel.Test) {
     val result = test.result
     when {
-        test.error != null -> StatusLine(R.drawable.ic_warning, test.error, Palette.SolarAmber)
+        test.error != null -> StatusLine(UiR.drawable.ic_warning, test.error, App.colors.warn)
         result is SpeechResult.Interrupted -> Muted(stringResource(R.string.played_interrupted))
         result is SpeechResult.Spoken -> {
             Muted(

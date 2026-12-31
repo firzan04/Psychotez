@@ -9,6 +9,9 @@
 # C++ finds these functions by the full name of their class.
 -keepclasseswithmembers,includedescriptorclasses class com.assessforge.proedge.core.nativeai.** { native <methods>; }
 
+# The text recognition reports its progress to this function, by name.
+-keepclassmembers class com.googlecode.tesseract.android.TessBaseAPI { void onProgressValues(...); }
+
 # Unfinished downloads are stored with the class name of their worker. A renamed class could not be found after an update.
 -keepnames class * extends androidx.work.ListenableWorker
 

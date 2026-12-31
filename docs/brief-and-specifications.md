@@ -2,7 +2,7 @@
 
 The build brief describes the whole app in one document. Later specifications (question database, adaptive
 practice, interactive screens, personality instruments, and a full plan that joins them) go deeper and sometimes
-decide differently. Phase 1 follows
+decide differently. Every phase follows
 the specification in each case, because it is newer and more detailed. Nothing here is hard to change.
 
 ## Decided in phase 1
@@ -15,7 +15,7 @@ the specification in each case, because it is newer and more detailed. Nothing h
 | Processor flags | `-march=armv8.2-a+dotprod+fp16` for everything | Not mentioned | None for the app. llama.cpp is built in several versions and loads the best one at start: the same speed on the Helio G96, and no crash on older phones |
 | Background camera and microphone | Permissions for both services | Recording stops when the app leaves the screen | Both service permissions left out. Camera and microphone themselves are declared, and nothing asks for them yet |
 | Space check before a download | 2.3 times the file size | The exact need | The exact need for every pack in the catalogue, 2.3 times for others |
-| Theme | Black background | Light and dark colours | Black for now. The two sets have to be merged in the design system of phase 5 |
+| Theme | Black background | Light and dark colours | Both: light by day, black at night, with the colours of the specification. Phase 2 brought them into `core/ui` |
 
 ## Decided in phase 1, brief unclear or outdated
 
@@ -28,12 +28,23 @@ the specification in each case, because it is newer and more detailed. Nothing h
 | Australian voice | Part of the voice pack | No free offline voice was found. The phone's own Australian voice is used |
 | Video coaching pack | Sample videos | No source with a free licence is known. Asset Studio has a category for it, without content |
 
+## Decided in phase 2
+
+| Topic | Specifications | In the code |
+| --- | --- | --- |
+| Repeats in the 51-family bank | 6,464 different questions | 6,457. Seven more pairs have the same words, the same options in another order, and the same answer |
+| Pages of an import | Kept as packed blocks in `import_page`, so that a stopped import goes on | Not kept. The biggest bank is read in a few seconds, so a stopped import starts over and changes nothing it has saved. Books to search in do go on where they stopped |
+| Reading models for scans | A small pack to download | Inside the APK, 5 MB, so that the first scanned book works without internet |
+| Page that counts as a scan | Almost no text and one picture over 60%, later 25%, of the page | 25% |
+| Text recognition | ML Kit, later Tesseract | Tesseract. It is free software, and the APK is under the GPL |
+| Instruction and hint of a section | Stored | The instruction stands above each question. The hint tells how to solve it, so it appears after the answer |
+| Table with more than 20,000 rows | Refused | Refused before the first row is saved |
+
 ## Still to decide, before the phase that needs it
 
 | Topic | Brief | Specifications | Phase |
 | --- | --- | --- | --- |
-| API key storage | `EncryptedSharedPreferences` | Not mentioned | 2. That library is deprecated. Android Keystore with a small encrypted file does the same |
-| Start of a practice day | 00:00 WIB | 03:00 local time | 2 |
-| Length of the three daily levels | 5 to 10, 30 and 60 minutes | 10, 25 and 45 minutes | 2 |
+| API key storage | `EncryptedSharedPreferences` | Not mentioned | 7. That library is deprecated. Android Keystore with a small encrypted file does the same |
+| Start of a practice day | 00:00 WIB | 03:00 local time | 4 |
+| Length of the three daily levels | 5 to 10, 30 and 60 minutes | 10, 25 and 45 minutes | 4 |
 | Comparing with others | Percentiles | Never a percentile, because there is no norm group | 4 |
-| Text search | FTS5 | Defined in the question database | 2 |

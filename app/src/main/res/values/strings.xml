@@ -1,20 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">AssessForge Pro Edge</string>
-    <string name="back">Back</string>
-    <string name="cancel">Cancel</string>
-    <string name="keep">Keep</string>
-    <string name="not_now">Not now</string>
     <string name="switch_language">Switch to Indonesian</string>
     <string name="pack_ready_snackbar">All done! Pack %1$s is checked and ready.</string>
-    <string name="home_intro">This is the foundation of the app: downloads, voices and on-device AI. The practice questions come next.</string>
+    <string name="home_intro">Practise for psychometric tests with your own books. Everything stays on this phone.</string>
+    <string name="home_library">Library</string>
+    <string name="home_library_text">Add your PDF question books, search them and practise. 40 demo questions are already there.</string>
+    <string name="home_open_library">Open library</string>
     <string name="home_assets_text">AI models and voices that work without internet.</string>
     <string name="home_packs_ready">%1$d of %2$d packs ready</string>
     <string name="home_open_assets">Open Asset Studio</string>
     <string name="home_audio_text">Check every voice and sound before a listening task.</string>
     <string name="home_open_audio">Open audio check</string>
     <string name="home_phone">Your phone</string>
-    <string name="home_next">Next phase: question bank, scoring and daily practice.</string>
+    <string name="home_next">Next phase: practice packs in the formats of real tests, and games.</string>
     <string name="home_version">Version %1$s</string>
     <string name="ai_ready">On-device AI is in this build</string>
     <string name="ai_missing">On-device AI is not available</string>

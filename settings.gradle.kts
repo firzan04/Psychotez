@@ -23,7 +23,11 @@ dependencyResolutionManagement {
 rootProject.name = "AssessForgeProEdge"
 
 include(":app")
+include(":core:rules")
 include(":core:native")
 include(":core:database")
 include(":core:assets")
 include(":core:audio")
+include(":core:importer")
+include(":core:ui")
+include(":feature:library", ":feature:practice")

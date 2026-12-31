@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="back">Kembali</string>
-    <string name="cancel">Batal</string>
-    <string name="keep">Jangan dulu</string>
-    <string name="not_now">Nanti saja</string>
     <string name="switch_language">Ganti ke bahasa Inggris</string>
     <string name="pack_ready_snackbar">Beres! Paket %1$s sudah dicek dan siap dipakai.</string>
-    <string name="home_intro">Ini fondasi aplikasinya: unduhan, suara, dan AI di HP. Soal latihannya menyusul.</string>
+    <string name="home_intro">Latihan psikotes pakai buku kamu sendiri. Semuanya tetap di HP ini.</string>
+    <string name="home_library">Perpustakaan</string>
+    <string name="home_library_text">Tambahin buku soal PDF kamu, cari isinya, terus latihan. Udah ada 40 soal contoh.</string>
+    <string name="home_open_library">Buka perpustakaan</string>
     <string name="home_assets_text">Model AI dan suara yang jalan tanpa internet.</string>
     <string name="home_packs_ready">%1$d dari %2$d paket siap</string>
     <string name="home_open_assets">Buka Studio Aset</string>
     <string name="home_audio_text">Cek semua suara sebelum tes listening.</string>
     <string name="home_open_audio">Buka cek audio</string>
     <string name="home_phone">HP kamu</string>
-    <string name="home_next">Tahap berikutnya: bank soal, penilaian, dan latihan harian.</string>
+    <string name="home_next">Fase berikutnya: paket latihan dengan format tes sungguhan, plus <i>game</i>.</string>
     <string name="home_version">Versi %1$s</string>
     <string name="ai_ready">AI di HP sudah terpasang</string>
     <string name="ai_missing">AI di HP tidak tersedia</string>

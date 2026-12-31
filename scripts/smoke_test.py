@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Uses the optimised release build like a person would: taps, waits, reads the screen and takes pictures.
 
-R8 can break what works in a debug build, above all the calls between Kotlin and C++. So this installs a real
-voice and a real language model with the shipped catalogue and lets both run.
+R8 can break what works in a debug build, above all the calls between Kotlin and C++. So this imports made-up PDF
+files, installs a real voice and a real language model with the shipped catalogue, and uses all of them.
 
     smoke_test.py APP_ID SCREENSHOT_FOLDER [--model]
 """
@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import time
+import zlib
 import xml.etree.ElementTree as ElementTree
 
 APP, SHOTS = sys.argv[1], sys.argv[2]
@@ -140,21 +141,155 @@ def install_pack(title, seconds):
         raise SystemExit(f"FAILED: {title}: {result}")
 
 
+def pdf(path, contents, picture=None):
+    """A small PDF: a page for every content, all in Helvetica. picture is (gray bytes, width) for a page that is one scan."""
+    out, places = bytearray(b"%PDF-1.4\n"), []
+
+    def add(body, stream=None):
+        places.append(len(out))
+        out.extend(b"%d 0 obj\n" % len(places) + body.encode())
+        if stream is not None:
+            packed = zlib.compress(stream)
+            out.extend(b"/Filter/FlateDecode/Length %d>>stream\n" % len(packed) + packed + b"\nendstream")
+        out.extend(b"\nendobj\n")
+
+    if picture:
+        contents = ["595 0 0 842 0 0 cm /I Do"]
+    add("<</Type/Catalog/Pages 2 0 R>>")
+    add(f"<</Type/Pages/Count {len(contents)}/Kids[{' '.join(f'{4 + 2 * i} 0 R' for i in range(len(contents)))}]>>")
+    add("<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>")
+    extra = f"/XObject<</I {4 + 2 * len(contents)} 0 R>>" if picture else ""
+    for i, content in enumerate(contents):
+        add(f"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents {5 + 2 * i} 0 R/Resources<</Font<</F1 3 0 R>>{extra}>>>>")
+        add("<<", content.encode("cp1252"))
+    if picture:
+        gray, width = picture
+        add(f"<</Type/XObject/Subtype/Image/Width {width}/Height {len(gray) // width}/ColorSpace/DeviceGray/BitsPerComponent 8", gray)
+    table = len(out)
+    out.extend(b"xref\n0 %d\n0000000000 65535 f \n" % (len(places) + 1) + b"".join(b"%010d 00000 n \n" % p for p in places))
+    out.extend(b"trailer<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF" % (len(places) + 1, table))
+    with open(path, "wb") as file:
+        file.write(out)
+
+
+def text_page(lines):
+    return "BT\n" + "\n".join(f"/F1 11 Tf 1 0 0 1 40 {800 - 15 * i} Tm ({line}) Tj" for i, line in enumerate(lines)) + "\nET"
+
+
+def speed_test(path):
+    """Thirty invented questions in a layout that the app knows."""
+    code = lambda n: f"KM{n}T{n * 7 % 10}Q{n * 3 % 7}"
+    pair = lambda n: [f"{n}. {code(n)} \u2014 {code(n)[::-1] if n % 3 == 0 else code(n)}", "A. Sama B. Berbeda"]
+    pattern = lambda n: [f"{n}. Pola: X O {code(n)}", f"A. O X {code(n)} B. X O {code(n)} C. X X {code(n)}"]
+    several = lambda make, numbers: [line for n in numbers for line in make(n)]
+    pdf(path, [text_page(["PERCEPTUAL SPEED TEST", "Bagian A", "Pilih apakah kedua kode sama."] + several(pair, range(1, 11)) + ["Bagian B", "Sekali lagi."] + several(pair, range(11, 21))),
+               text_page(["Bagian C", "Cari pola yang sama."] + several(pattern, range(21, 31))),
+               text_page(["Kunci Jawaban"] + [f"{n}. {'B' if n > 20 or n % 3 == 0 else 'A'}" for n in range(1, 31)])])
+
+
+def gray_of_screen():
+    """The screen as gray bytes and its width, from the PNG that Android makes."""
+    data, at, packed, width, height = adb("exec-out", "screencap", "-p", binary=True), 8, b"", 0, 0
+    while at < len(data):
+        size, kind = int.from_bytes(data[at:at + 4], "big"), data[at + 4:at + 8]
+        body = data[at + 8:at + 8 + size]
+        if kind == b"IHDR":
+            width, height = int.from_bytes(body[:4], "big"), int.from_bytes(body[4:8], "big")
+            assert body[8:] == b"\x08\x06\x00\x00\x00", f"an unusual PNG: {body[8:]}"
+        packed += body if kind == b"IDAT" else b""
+        at += size + 12
+    raw, line, gray = zlib.decompress(packed), width * 4, bytearray()
+    above = bytearray(line)
+    for y in range(height):
+        kind, row = raw[y * (line + 1)], bytearray(raw[y * (line + 1) + 1:(y + 1) * (line + 1)])
+        for i in range(line) if kind else ():
+            left, up, corner = (row[i - 4], above[i], above[i - 4]) if i > 3 else (0, above[i], 0)
+            guess = left + up - corner
+            near = min((abs(guess - left), 0, left), (abs(guess - up), 1, up), (abs(guess - corner), 2, corner))[2]
+            row[i] = (row[i] + (0, left, up, (left + up) // 2, near)[kind]) & 255
+        gray += row[1::4]
+        above = row
+    return bytes(gray), width
+
+
+def give(path):
+    """Adds a file through Android's own file dialog."""
+    name = os.path.basename(path)
+    adb("push", path, f"/sdcard/Download/{name}")
+    adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
+    tap(show("Add a file"))
+    time.sleep(3)
+    if not find(name):
+        if menu := find("Show roots"):
+            tap(menu)
+            time.sleep(1)
+            tap(find("Download") or show("Download"))
+            time.sleep(2)
+    if not find(name):
+        picture("file-dialog")
+        raise SystemExit(f"FAILED: Android does not offer {name}: {[item[0] for item in screen()]}")
+    tap(find(name))
+
+
+def wait_for(text, seconds):
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        check_alive()
+        if hit := find(text):
+            return hit
+        time.sleep(2)
+    picture("timeout")
+    raise SystemExit(f"FAILED: no '{text}' after {seconds} s: {[item[0] for item in screen()]}")
+
+
 adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", f"{APP}/com.assessforge.proedge.MainActivity")
 time.sleep(5)
 check_alive()
-show("On-device AI is in this build")
 picture("1-home")
+scan = gray_of_screen()
+show("On-device AI is in this build")
 
+# A made-up list of questions, then the picture of the home screen as a scanned book.
+to_top()
+tap(show("Open library"))
+wait_for("40 questions ready", 60)
+speed_test("speed.pdf")
+give("speed.pdf")
+wait_for("30 questions ready", 120)
+picture("2-library")
+tap(find("30 questions ready"))
+tap(show("Practise this section"))
+wait_for("Question 1 of 10", 30)
+tap(find("Sama"))
+tap(find("Check"))
+wait_for("Next", 30)
+picture("3-practice")
+adb("shell", "input", "keyevent", "BACK")
+adb("shell", "input", "keyevent", "BACK")
+time.sleep(1)
+to_top()
+pdf("scan.pdf", [], scan)
+give("scan.pdf")
+tap(wait_for("Add as a book to search", 60))
+to_top()
+wait_for("1 of 1 pages can be searched", 180)
+tap(show("Search questions and books"))
+adb("shell", "input", "text", "psychometric")
+wait_for("Page 1", 60)
+picture("4-scan-found")
+
+adb("shell", "am", "force-stop", APP)
+adb("shell", "am", "start", "-W", "-n", f"{APP}/com.assessforge.proedge.MainActivity")
+time.sleep(4)
 to_top()
 tap(show("Open Asset Studio"))
 tap(show("Download on Wi-Fi only"))
-picture("2-asset-studio")
+picture("5-asset-studio")
 install_pack("Silero VAD", 120)
 to_top()
 install_pack("Piper Indonesia", 300)
-picture("3-voice-ready")
+picture("6-voice-ready")
 if "--model" in sys.argv:
     to_top()
     install_pack("SmolLM2 360M", 900)
@@ -162,7 +297,7 @@ if "--model" in sys.argv:
     wait_in_card("SmolLM2 360M", ["per second", "did not start"], 600)
     if not find("per second"):
         raise SystemExit("FAILED: the language model did not answer")
-    picture("4-model-answer")
+    picture("7-model-answer")
 
 adb("shell", "input", "keyevent", "BACK")
 time.sleep(1)
@@ -176,7 +311,7 @@ while find("Checking…"):
     time.sleep(3)
 show("tts-id-news")
 scroll()  # away from the lower edge, where parts of the card are missing
-picture("5-audio-check")
+picture("8-audio-check")
 if wait_in_card("tts-id-news", ["Works", "Damaged"], 30) != "Works":
     raise SystemExit("FAILED: the Indonesian voice does not work in the release build")
 tap_in_card("tts-id-news", "Test")
@@ -192,7 +327,7 @@ time.sleep(4)
 check_alive()
 show("Buka Studio Aset")
 to_top()
-picture("6-home-indonesian")
+picture("9-home-indonesian")
 crashes = adb("logcat", "-d", "-b", "crash")
 if APP in crashes:
     print(crashes)

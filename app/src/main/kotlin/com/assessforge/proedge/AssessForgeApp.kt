@@ -8,6 +8,8 @@ import androidx.work.Configuration
 import com.assessforge.proedge.core.assets.AssetPackRepository
 import com.assessforge.proedge.core.audio.AudioHealthRegistry
 import com.assessforge.proedge.core.audio.UnifiedAudioEngine
+import com.assessforge.proedge.core.importer.DemoSet
+import com.assessforge.proedge.core.importer.LibraryRepository
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -24,6 +26,9 @@ class AssessForgeApp : Application(), Configuration.Provider {
     @Inject lateinit var audio: Lazy<UnifiedAudioEngine>
     @Inject lateinit var audioHealth: Lazy<AudioHealthRegistry>
 
+    @Inject lateinit var library: Lazy<LibraryRepository>
+    @Inject lateinit var demo: Lazy<DemoSet>
+
     /** Housekeeping must never take the app down. */
     private val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, error -> Log.e("AssessForge", "background job failed", error) },
@@ -34,6 +39,10 @@ class AssessForgeApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        scope.launch {
+            demo.get().atStart()
+            library.get().cleanUp()
+        }
         scope.launch {
             // First finish what the last run left behind, then look at the voices again whenever a pack comes or goes.
             packs.get().selfHeal(deep = false)

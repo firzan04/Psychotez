@@ -1,0 +1,164 @@
+package com.assessforge.proedge.ui.question
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.assessforge.proedge.ui.App
+import com.assessforge.proedge.ui.BlockView
+import com.assessforge.proedge.ui.Muted
+import com.assessforge.proedge.ui.R
+import com.assessforge.proedge.ui.StatusLine
+import com.assessforge.proedge.ui.Words
+import com.assessforge.proedge.ui.tabular
+import com.assessforge.proedge.ui.tr
+import id.psychotez.content.model.Answer
+import id.psychotez.content.model.AnswerKey
+import id.psychotez.content.model.Block
+import id.psychotez.content.model.ItemBody
+import id.psychotez.content.model.ItemType
+import id.psychotez.content.model.Option
+import id.psychotez.content.model.Response
+
+enum class RenderMode { ANSWER, REVIEW }
+
+/** How one option, cell or row looks. A colour never stands alone: a sign and a word go with it. */
+enum class Mark(internal val icon: Int?, internal val word: Int?) {
+    NONE(null, null), CHOSEN(null, null),
+    RIGHT(R.drawable.ic_tick, R.string.mark_right), WRONG(R.drawable.ic_close, R.string.mark_wrong), MISSED(R.drawable.ic_dash, R.string.mark_missed);
+
+    companion object {
+        fun of(chosen: Boolean, right: Boolean?): Mark = when {
+            right == null -> if (chosen) CHOSEN else NONE
+            chosen -> if (right) RIGHT else WRONG
+            else -> if (right) MISSED else NONE
+        }
+    }
+}
+
+@Composable
+internal fun Mark.color(): Color = when (this) { Mark.NONE -> App.colors.outline; Mark.CHOSEN -> App.colors.accent; Mark.RIGHT, Mark.MISSED -> App.colors.good; Mark.WRONG -> App.colors.bad }
+
+/**
+ * The part of a question that takes the answer. One renderer per kind of response.
+ * @param key the right answer, only while the question is looked at again. Never pass it during a test.
+ */
+@Composable
+fun AnswerArea(body: ItemBody, type: ItemType, answer: Answer, modifier: Modifier = Modifier, mode: RenderMode = RenderMode.ANSWER, key: AnswerKey? = null, onAnswer: (Answer) -> Unit = {}) {
+    val open = mode == RenderMode.ANSWER; val right = key.takeIf { mode == RenderMode.REVIEW }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        when (val r = body.response) {
+            is Response.Choice -> ChoiceArea(r, type, answer as? Answer.Choice ?: Answer.Choice(), open, right as? AnswerKey.Choice, onAnswer)
+            is Response.Fields -> FieldsArea(r, answer as? Answer.Fields ?: Answer.Fields(), open, right, body, onAnswer)
+            is Response.Solutions -> SolutionsArea(r, answer as? Answer.Solutions ?: Answer.Solutions(), open, right as? AnswerKey.Equations, onAnswer)
+            is Response.Cells -> CellsArea(r, answer as? Answer.Cells ?: Answer.Cells(), open, right as? AnswerKey.Cells, onAnswer)
+            is Response.Pairs -> PairsArea(r, answer as? Answer.Pairs ?: Answer.Pairs(), open, right as? AnswerKey.Pairs, onAnswer)
+            is Response.Order -> OrderArea(r, answer as? Answer.Order ?: Answer.Order(), open, right as? AnswerKey.Order, onAnswer)
+            is Response.Matrix -> MatrixArea(r, type, answer as? Answer.Matrix ?: Answer.Matrix(), open, right, onAnswer)
+            is Response.Cloze -> ClozeArea(r, answer as? Answer.Cloze ?: Answer.Cloze(), open, right as? AnswerKey.Cloze, onAnswer)
+            is Response.Free -> FreeArea(answer as? Answer.Free ?: Answer.Free(), open, onAnswer)
+            is Response.QSort -> Muted(tr(R.string.qsort_elsewhere))
+        }
+    }
+}
+
+// ---- one or several options ----
+
+private fun Option.isPicture() = blocks.isNotEmpty() && blocks.all { it is Block.Figure || it is Block.Drawn }
+
+@Composable
+private fun ChoiceArea(r: Response.Choice, type: ItemType, answer: Answer.Choice, open: Boolean, key: AnswerKey.Choice?, onAnswer: (Answer) -> Unit) {
+    val several = r.max > 1
+    var tooMany by remember(r) { mutableStateOf(false) }
+    fun tap(id: String) {
+        val ids = answer.ids
+        tooMany = several && id !in ids && ids.size >= r.max
+        if (!tooMany) onAnswer(Answer.Choice(if (!several) listOf(id) else if (id in ids) ids - id else r.options.map { it.id }.filter { it in ids || it == id }))
+    }
+    if (several && type != ItemType.FORCED_CHOICE) {
+        val count = if (r.min == r.max) tr(R.string.choose_exactly, answer.ids.size, r.max) else tr(R.string.choose_any, answer.ids.size)
+        if (tooMany) StatusLine(R.drawable.ic_warning, count, App.colors.warn) else Muted(count)
+    }
+    val letters = r.options.all { it.id.length <= 2 }
+    val rows = if (r.options.all { it.isPicture() }) r.options.chunked(2) else r.options.map(::listOf)
+    for (row in rows) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (option in row) {
+            val chosen = option.id in answer.ids; val mark = Mark.of(chosen, key?.let { option.id in it.ids })
+            Pick(chosen, mark, several, open, Modifier.weight(1f), onClick = { tap(option.id) }) {
+                if (letters) Letter(option.id, mark)
+                BlockView(option.blocks, Modifier.weight(1f), grow = 1.3f)
+            }
+        }
+        if (rows.size > 1 && rows[0].size > row.size) Spacer(Modifier.weight(1f))
+    }
+}
+
+/** A card that can be chosen, at least 56 dp high. */
+@Composable
+internal fun Pick(chosen: Boolean, mark: Mark, several: Boolean, open: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+    val shape = RoundedCornerShape(12.dp); val word = mark.word?.let { tr(it).toString() }
+    val action = if (several) Modifier.toggleable(chosen, open, Role.Checkbox) { onClick() } else Modifier.selectable(chosen, open, Role.RadioButton, onClick = onClick)
+    Row(
+        modifier.clip(shape).background(if (mark == Mark.CHOSEN) App.colors.accent.copy(alpha = 0.14f) else App.colors.surface)
+            .border(BorderStroke(if (mark == Mark.NONE) 1.dp else 2.dp, mark.color()), shape)
+            .then(action).semantics { if (word != null) stateDescription = word }.defaultMinSize(minHeight = 56.dp).padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        content()
+        // Nobody chose this one, so it says in words that it was right.
+        if (mark == Mark.MISSED) Words(tr(R.string.right_one), color = App.colors.good, style = MaterialTheme.typography.bodyMedium)
+        (if (mark == Mark.MISSED) Mark.RIGHT.icon else mark.icon)?.let { Icon(painterResource(it), null, Modifier.size(24.dp), tint = mark.color()) }
+    }
+}
+
+@Composable
+internal fun Letter(text: String, mark: Mark) = Box(
+    Modifier.size(32.dp).clip(CircleShape).background(if (mark == Mark.CHOSEN) App.colors.accent else Color.Transparent).border(1.dp, mark.color(), CircleShape),
+    contentAlignment = Alignment.Center,
+) { Words(text, color = if (mark == Mark.CHOSEN) App.colors.onAccent else App.colors.ink, weight = if (mark == Mark.NONE) FontWeight.Medium else FontWeight.Bold, style = MaterialTheme.typography.bodyMedium.tabular()) }
+
+@Composable
+internal fun Chip(text: CharSequence, chosen: Boolean, mark: Mark = Mark.of(chosen, null), open: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val word = mark.word?.let { tr(it).toString() }
+    Surface(
+        color = if (mark == Mark.CHOSEN) App.colors.accent else App.colors.surface, contentColor = if (mark == Mark.CHOSEN) App.colors.onAccent else App.colors.ink,
+        shape = RoundedCornerShape(24.dp), border = BorderStroke(if (mark == Mark.NONE) 1.dp else 2.dp, mark.color()),
+        modifier = modifier.selectable(chosen, open, Role.RadioButton, onClick = onClick).semantics { if (word != null) stateDescription = word },
+    ) {
+        Row(Modifier.defaultMinSize(48.dp, 48.dp).padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+            Words(text, weight = if (chosen) FontWeight.Bold else null)
+            mark.icon?.let { Icon(painterResource(it), null, Modifier.size(18.dp), tint = mark.color()) }
+        }
+    }
+}

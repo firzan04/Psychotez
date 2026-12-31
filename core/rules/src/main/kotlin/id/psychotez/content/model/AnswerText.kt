@@ -1,0 +1,26 @@
+package id.psychotez.content.model
+
+import id.psychotez.content.imports.plainText
+
+/** A key in one short line, for people. Letters and numbers only, so that it needs no translation. */
+fun AnswerKey.short(body: ItemBody): String {
+    val r = body.response
+    return when (this) {
+        is AnswerKey.Choice -> ids.joinToString(", ")
+        is AnswerKey.Fields -> values.entries.joinToString("; ") { (id, v) -> (r as? Response.Fields)?.fields?.takeIf { it.size > 1 }?.find { it.id == id }?.let { "${it.label.ifBlank { it.id }} = " }.orEmpty() + v.first() }
+        is AnswerKey.Equations -> printed.joinToString("; ") { p -> p.entries.joinToString(", ") { "${it.key} = ${it.value}" } }
+        is AnswerKey.Cells -> { val c = r as? Response.Cells; ids.joinToString(", ") { id -> cellName(id, c) } }
+        is AnswerKey.Pairs -> { val names = (r as? Response.Pairs)?.members.orEmpty().associate { it.id to it.text }; pairs.joinToString(", ") { p -> p.joinToString("–") { names[it] ?: it } } }
+        is AnswerKey.Order -> { val names = (r as? Response.Order)?.members.orEmpty().associate { it.id to it.text }; ids.joinToString(" → ") { names[it] ?: it } }
+        is AnswerKey.Matrix -> { val m = r as? Response.Matrix; columnByRow.entries.joinToString("; ") { (row, col) -> "${m?.rows?.find { it.id == row }?.blocks?.plainText() ?: row}: ${m?.columns?.find { it.id == col }?.text ?: col}" } }
+        is AnswerKey.Cloze -> ids.withIndex().joinToString("; ") { (i, id) -> "${i + 1}: ${(r as? Response.Cloze)?.blanks?.getOrNull(i)?.find { it.id == id }?.text ?: id}" }
+        is AnswerKey.Ratings -> byRow.entries.joinToString(", ") { "${it.key} ${it.value}" }
+        is AnswerKey.Scales -> ""
+    }
+}
+
+/** Tiles are printed with a number or a letter and number. Without either, the place says it: row, then column. */
+fun cellName(id: String, cells: Response.Cells?): String {
+    val (row, col) = Regex("^r(\\d+)c(\\d+)$").find(id)?.destructured ?: return id
+    return cells?.labels?.getOrNull((row.toInt() - 1) * cells.cols + col.toInt() - 1)?.takeIf { it.isNotBlank() } ?: "$row/$col"
+}

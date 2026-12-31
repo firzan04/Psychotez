@@ -43,8 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.assessforge.proedge.Palette
+import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.R
+import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.assets.AssetStudioViewModel.Action
 import com.assessforge.proedge.core.assets.AssetPackDownloadWorker
 import com.assessforge.proedge.core.assets.AssetPackRepository
@@ -110,7 +111,7 @@ fun AssetStudioScreen(modifier: Modifier = Modifier, viewModel: AssetStudioViewM
             title = { Text(stringResource(R.string.assets_delete_title, status.pack.name)) },
             text = { Text(stringResource(if (status.pack.id.startsWith(AssetPackRepository.CUSTOM)) R.string.assets_delete_custom else R.string.assets_delete_text, fileSize(status.pack.bytes))) },
             confirmButton = { TextButton(onClick = { deleting = null; viewModel.onAction(Action.Delete(status.pack.id)) }) { Text(stringResource(R.string.assets_delete)) } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.keep)) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(UiR.string.keep)) } },
         )
     }
 }
@@ -147,10 +148,10 @@ private fun StorageCard(state: AssetStudioViewModel.State, onAction: (Action) ->
 @Composable
 private fun PackCard(status: PackStatus, state: AssetStudioViewModel.State, onAction: (Action) -> Unit, onDelete: () -> Unit) {
     val (pack, row) = status
-    InfoCard(border = if (row.state == PackState.COMPLETED) Palette.MintSuccess else Palette.CardBorder) {
+    InfoCard(border = if (row.state == PackState.COMPLETED) App.colors.good else App.colors.outline.copy(alpha = 0.45f)) {
         Text(pack.name, style = MaterialTheme.typography.titleMedium)
         Muted(listOfNotNull(pack.locale, fileSize(pack.bytes), pack.license.ifEmpty { null }, if (pack.recommended) stringResource(R.string.assets_recommended) else null).joinToString(" · "))
-        if (pack.minRamGb > state.memoryGb && row.state != PackState.COMPLETED) StatusLine(R.drawable.ic_warning, stringResource(R.string.assets_needs_memory, pack.minRamGb), Palette.SolarAmber)
+        if (pack.minRamGb > state.memoryGb && row.state != PackState.COMPLETED) StatusLine(UiR.drawable.ic_warning, stringResource(R.string.assets_needs_memory, pack.minRamGb), App.colors.warn)
         // A model the user brought along cannot be downloaded again.
         val gone = pack.id.startsWith(AssetPackRepository.CUSTOM) && !row.state.isWorking && row.state != PackState.COMPLETED
         if (gone) Failure(stringResource(R.string.state_custom_gone), row.errorMessage) else PackStateLine(status, state.settings.wifiOnly)
@@ -158,7 +159,7 @@ private fun PackCard(status: PackStatus, state: AssetStudioViewModel.State, onAc
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when {
                 gone -> OutlinedButton(onClick = { onAction(Action.Delete(pack.id)) }) { Text(stringResource(R.string.assets_remove)) }
-                row.state.isWorking -> OutlinedButton(onClick = { onAction(Action.Cancel(pack.id)) }) { Text(stringResource(R.string.cancel)) }
+                row.state.isWorking -> OutlinedButton(onClick = { onAction(Action.Cancel(pack.id)) }) { Text(stringResource(UiR.string.cancel)) }
                 row.state == PackState.COMPLETED -> {
                     if (pack.category == PackCategory.LLM) OutlinedButton(onClick = { onAction(Action.TestModel(pack.id)) }, enabled = state.modelTest?.running != true) { Text(stringResource(R.string.model_test)) }
                     OutlinedButton(onClick = onDelete) { Text(stringResource(R.string.assets_delete)) }
@@ -179,9 +180,9 @@ private fun PackStateLine(status: PackStatus, wifiOnly: Boolean) {
     val row = status.row
     val announce = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     when (row.state) {
-        PackState.IDLE -> StatusLine(R.drawable.ic_download, stringResource(R.string.state_idle), Palette.SlateMuted)
-        PackState.CANCELLED -> StatusLine(R.drawable.ic_download, stringResource(R.string.state_cancelled), Palette.SlateMuted)
-        PackState.COMPLETED -> StatusLine(R.drawable.ic_check, stringResource(R.string.state_ready), Palette.MintSuccess, announce)
+        PackState.IDLE -> StatusLine(UiR.drawable.ic_download, stringResource(R.string.state_idle), App.colors.inkSoft)
+        PackState.CANCELLED -> StatusLine(UiR.drawable.ic_download, stringResource(R.string.state_cancelled), App.colors.inkSoft)
+        PackState.COMPLETED -> StatusLine(UiR.drawable.ic_check, stringResource(R.string.state_ready), App.colors.good, announce)
         PackState.FAILED_NETWORK -> Failure(stringResource(R.string.state_failed_network, fileSize(row.bytesDownloaded)), row.errorMessage)
         PackState.FAILED_CHECKSUM -> Failure(stringResource(R.string.state_failed_checksum), row.errorMessage)
         PackState.FAILED_CORRUPT_ARCHIVE -> Failure(stringResource(R.string.state_failed_archive), row.errorMessage)
@@ -224,7 +225,7 @@ private fun downloadText(status: PackStatus): String {
 
 @Composable
 private fun Failure(text: String, detail: String?) {
-    StatusLine(R.drawable.ic_warning, text, Palette.SolarAmber, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    StatusLine(UiR.drawable.ic_warning, text, App.colors.warn, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     if (detail != null) Muted(detail)
 }
 
@@ -243,9 +244,9 @@ private fun ModelTestLine(test: AssetStudioViewModel.ModelTest) {
 @Composable
 private fun ImportLine(status: ImportStatus) = when (status) {
     is ImportStatus.Copying -> { LinearProgressIndicator(Modifier.fillMaxWidth()); Muted(stringResource(R.string.import_copying, status.fileName)) }
-    is ImportStatus.Accepted -> StatusLine(R.drawable.ic_check, stringResource(R.string.import_accepted, status.packName), Palette.MintSuccess)
+    is ImportStatus.Accepted -> StatusLine(UiR.drawable.ic_check, stringResource(R.string.import_accepted, status.packName), App.colors.good)
     is ImportStatus.Refused -> StatusLine(
-        R.drawable.ic_warning,
+        UiR.drawable.ic_warning,
         stringResource(
             when (status.reason) {
                 ImportStatus.Reason.NOT_A_PACK -> R.string.import_not_a_pack
@@ -254,16 +255,16 @@ private fun ImportLine(status: ImportStatus) = when (status) {
             },
             status.fileName,
         ),
-        Palette.SolarAmber,
+        App.colors.warn,
     )
 }
 
 @Composable
 private fun HealLine(report: HealReport) {
     if (report.damaged.isEmpty()) {
-        StatusLine(R.drawable.ic_check, pluralStringResource(R.plurals.heal_good, report.ready, report.ready), Palette.MintSuccess)
+        StatusLine(UiR.drawable.ic_check, pluralStringResource(R.plurals.heal_good, report.ready, report.ready), App.colors.good)
     } else {
-        StatusLine(R.drawable.ic_warning, stringResource(R.string.heal_damaged, report.damaged.joinToString()), Palette.SolarAmber)
+        StatusLine(UiR.drawable.ic_warning, stringResource(R.string.heal_damaged, report.damaged.joinToString()), App.colors.warn)
     }
     if (report.finishing > 0) Muted(pluralStringResource(R.plurals.heal_finishing, report.finishing, report.finishing))
     if (report.freedBytes > 0) Muted(stringResource(R.string.heal_freed, fileSize(report.freedBytes)))
@@ -280,7 +281,7 @@ private fun DownloadAllDialog(state: AssetStudioViewModel.State, onDismiss: () -
             Column(horizontalAlignment = Alignment.End) {
                 if (state.recommended.isNotEmpty()) TextButton(onClick = { onChoose(state.recommended.map { it.pack.id }) }) { Text(stringResource(R.string.download_recommended, fileSize(size(state.recommended)))) }
                 TextButton(onClick = { onChoose(state.missing.map { it.pack.id }) }) { Text(stringResource(R.string.download_everything, fileSize(size(state.missing)))) }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.not_now)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.not_now)) }
             }
         },
     )

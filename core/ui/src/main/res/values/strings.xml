@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="keep">Keep it</string>
+    <string name="not_now">Not now</string>
+    <string name="close">Close</string>
+    <string name="undo">Undo</string>
+    <string name="delete">Delete</string>
+    <string name="mark_right">right</string>
+    <string name="mark_wrong">wrong</string>
+    <string name="mark_missed">this was a right answer</string>
+    <string name="right_one">right answer</string>
+    <string name="right_answer">Right answer: %1$s</string>
+    <string name="choose_exactly">%1$d of %2$d chosen</string>
+    <string name="choose_any">Choose all that fit. %1$d chosen</string>
+    <string name="key_delete">Delete the last digit</string>
+    <string name="key_minus">Plus or minus</string>
+    <string name="key_decimal">Decimal mark</string>
+    <string name="key_next">Next</string>
+    <string name="field_empty">empty</string>
+    <string name="field_answer">Your answer</string>
+    <string name="solution_number">Solution %1$d of %2$d</string>
+    <string name="solution_again">You already have this solution.</string>
+    <string name="solution_add">Add a solution</string>
+    <string name="blank_number">Blank %1$d</string>
+    <string name="cell_place">Row %1$d, column %2$d</string>
+    <string name="cells_snake">The path runs to the right in row 1, back to the left in row 2, and so on.</string>
+    <string name="pairs_hint">Tap one, then its partner. %1$d of %2$d pairs</string>
+    <string name="pairs_partner">Now tap the partner of %1$s</string>
+    <string name="order_hint">Tap what comes on place %1$d</string>
+    <string name="order_done">Every place is filled. You can still move them.</string>
+    <string name="move_up">Move %1$s up</string>
+    <string name="move_down">Move %1$s down</string>
+    <string name="take_out">Take %1$s out</string>
+    <string name="rating_low">least effective</string>
+    <string name="rating_high">most effective</string>
+    <string name="likert_low">does not fit me</string>
+    <string name="likert_high">fits me</string>
+    <string name="qsort_elsewhere">Cards like these are sorted on their own board, under Personality.</string>
+    <plurals name="cells_marked">
+        <item quantity="one">%1$d marked</item>
+        <item quantity="other">%1$d marked</item>
+    </plurals>
+    <plurals name="words">
+        <item quantity="one">%1$d word</item>
+        <item quantity="other">%1$d words</item>
+    </plurals>
+</resources>

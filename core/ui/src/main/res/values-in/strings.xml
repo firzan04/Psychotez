@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Kembali</string>
+    <string name="cancel">Batal</string>
+    <string name="keep">Jangan dulu</string>
+    <string name="not_now">Nanti saja</string>
+    <string name="close">Tutup</string>
+    <string name="undo">Batalkan</string>
+    <string name="delete">Hapus</string>
+    <string name="mark_right">benar</string>
+    <string name="mark_wrong">salah</string>
+    <string name="mark_missed">harusnya ini juga benar</string>
+    <string name="right_one">jawaban benar</string>
+    <string name="right_answer">Jawaban benar: %1$s</string>
+    <string name="choose_exactly">%1$d dari %2$d dipilih</string>
+    <string name="choose_any">Pilih semua yang cocok. %1$d dipilih</string>
+    <string name="key_delete">Hapus angka terakhir</string>
+    <string name="key_minus">Plus atau minus</string>
+    <string name="key_decimal">Tanda desimal</string>
+    <string name="key_next">Lanjut</string>
+    <string name="field_empty">kosong</string>
+    <string name="field_answer">Jawaban kamu</string>
+    <string name="solution_number">Solusi %1$d dari %2$d</string>
+    <string name="solution_again">Solusi ini udah ada.</string>
+    <string name="solution_add">Tambah solusi</string>
+    <string name="blank_number">Titik-titik %1$d</string>
+    <string name="cell_place">Baris %1$d, kolom %2$d</string>
+    <string name="cells_snake">Jalurnya ke kanan di baris 1, balik ke kiri di baris 2, dan seterusnya.</string>
+    <string name="pairs_hint">Ketuk satu, lalu pasangannya. %1$d dari %2$d pasang</string>
+    <string name="pairs_partner">Sekarang ketuk pasangan %1$s</string>
+    <string name="order_hint">Ketuk yang ada di urutan %1$d</string>
+    <string name="order_done">Semua urutan udah terisi. Masih bisa kamu geser.</string>
+    <string name="move_up">Naikin %1$s</string>
+    <string name="move_down">Turunin %1$s</string>
+    <string name="take_out">Keluarin %1$s</string>
+    <string name="rating_low">paling nggak efektif</string>
+    <string name="rating_high">paling efektif</string>
+    <string name="likert_low">nggak cocok sama aku</string>
+    <string name="likert_high">cocok sama aku</string>
+    <string name="qsort_elsewhere">Kartu kayak gini disusun di papannya sendiri, di menu Kepribadian.</string>
+    <plurals name="cells_marked">
+        <item quantity="other">%1$d ditandai</item>
+    </plurals>
+    <plurals name="words">
+        <item quantity="other">%1$d kata</item>
+    </plurals>
+</resources>

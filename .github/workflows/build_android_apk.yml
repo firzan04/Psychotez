@@ -53,7 +53,9 @@ jobs:
           "$tools/sdkmanager" "ndk;$(version ndk)" "cmake;$(version cmake)" > /dev/null
 
       - name: Unit tests
-        run: ./gradlew :core:assets:testDebugUnitTest :core:audio:testDebugUnitTest --continue --no-configuration-cache
+        run: |
+          ./gradlew :core:rules:test :core:assets:testDebugUnitTest :core:audio:testDebugUnitTest \
+            :app:testArm64DebugUnitTest --continue --no-configuration-cache
 
       # Only on main, and only when all four secrets exist. Otherwise the public debug key signs. See signing/README.md.
       - name: Take the release key from GitHub Secrets

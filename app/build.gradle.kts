@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
@@ -16,6 +17,14 @@ val minutesSince2026 = providers.exec {
     commandLine("git", "show", "-s", "--format=%ct", "HEAD")
     isIgnoreExitValue = true
 }.standardOutput.asText.map { text -> text.trim().toLongOrNull()?.let { ((it - 1_767_225_600) / 60).toInt() } ?: 1 }
+
+// Gradle fetches the Android that Robolectric runs on, so that its cache and its mirrors also hold for this file.
+val robolectricAndroid: Configuration by configurations.creating { isTransitive = false }
+val testAndroid = layout.buildDirectory.dir("robolectric")
+val fetchTestAndroid = tasks.register<Sync>("fetchTestAndroid") {
+    from(robolectricAndroid)
+    into(testAndroid)
+}
 
 android {
     namespace = "com.assessforge.proedge"
@@ -92,6 +101,24 @@ android {
         jniLibs.useLegacyPackaging = true
         resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/9/OSGI-INF/MANIFEST.MF")
     }
+    // Tests that run on a phone as well as on a computer.
+    for (set in listOf("test", "androidTest")) sourceSets[set].kotlin.directories.add("src/sharedTest/kotlin")
+    testOptions {
+        // The screens also run on a computer, without an emulator.
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.maxHeapSize = "3g"
+            it.systemProperty("robolectric.graphicsMode", "NATIVE")
+            it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+            it.dependsOn(fetchTestAndroid)
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", testAndroid.get().asFile.path)
+            // Both only for RealLibraryTest, see there.
+            it.inputs.property("library", providers.environmentVariable("PSYCHOTEZ_LIBRARY").orElse(""))
+            providers.environmentVariable("PSYCHOTEZ_NATIVE").orNull?.let { path -> it.systemProperty("java.library.path", path) }
+            it.systemProperty("screens.out", layout.buildDirectory.dir("screens").get().asFile.path)
+        }
+    }
     lint {
         checkDependencies = true // one report for all modules
         textReport = true
@@ -104,12 +131,17 @@ dependencies {
     implementation(project(":core:database"))
     implementation(project(":core:assets"))
     implementation(project(":core:audio"))
+    implementation(project(":core:importer"))
+    implementation(project(":core:ui"))
+    implementation(project(":feature:library"))
+    implementation(project(":feature:practice"))
 
     implementation(libs.androidx.core)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
@@ -119,6 +151,15 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.kotlinx.coroutines.android)
+
+    robolectricAndroid(libs.robolectric.android)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.junit)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.sqlite.bundled.jvm)
 
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.runner)

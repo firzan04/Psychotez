@@ -1,12 +1,14 @@
 cmake_minimum_required(VERSION 3.22)
 project(assessforge_native LANGUAGES C CXX ASM)
 
-# Two libraries come out of this file:
+# Three libraries come out of this file:
 #   assessforge_core  CPU layout and thread pinning. No third-party code. Always built.
+#   assessforge_pdf   Bridge to the ready-made PDFium. Always built.
 #   assessforge_ai    llama.cpp and sherpa-onnx bridges. Skipped when ASSESSFORGE_STUB_NATIVE is ON.
 # The same file also builds on a desktop, so the bridges can be tested without a phone.
 
 option(ASSESSFORGE_STUB_NATIVE "Build without llama.cpp and sherpa-onnx" OFF)
+set(ASSESSFORGE_PDFIUM_DIR "" CACHE PATH "folder with jniLibs/<abi>/libpdfium.so, or libpdfium.so on a desktop")
 set(ASSESSFORGE_LLAMA_DIR "" CACHE PATH "llama.cpp source tree")
 set(ASSESSFORGE_SHERPA_DIR "" CACHE PATH "sherpa-onnx folder with include/ and jniLibs/<abi>/, or lib/ on a desktop")
 
@@ -39,6 +41,20 @@ endfunction()
 
 add_library(assessforge_core SHARED cpu_affinity_manager.cpp cpu_affinity_jni.cpp)
 assessforge_common(assessforge_core)
+
+set(PDFIUM_LIB "${ASSESSFORGE_PDFIUM_DIR}/libpdfium.so")
+if(ANDROID)
+    set(PDFIUM_LIB "${ASSESSFORGE_PDFIUM_DIR}/jniLibs/${ANDROID_ABI}/libpdfium.so")
+endif()
+if(EXISTS "${PDFIUM_LIB}")
+    add_library(pdfium SHARED IMPORTED)
+    set_target_properties(pdfium PROPERTIES IMPORTED_LOCATION "${PDFIUM_LIB}" IMPORTED_NO_SONAME ON)
+    add_library(assessforge_pdf SHARED pdf_reader_jni.cpp)
+    assessforge_common(assessforge_pdf)
+    target_link_libraries(assessforge_pdf PRIVATE pdfium)
+else()
+    message(FATAL_ERROR "PDFium not found at '${PDFIUM_LIB}'. Run ./gradlew :core:native:fetchNativeDeps.")
+endif()
 
 if(ASSESSFORGE_STUB_NATIVE)
     message(STATUS "AssessForge: building without llama.cpp and sherpa-onnx")

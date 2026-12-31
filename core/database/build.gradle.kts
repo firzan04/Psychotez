@@ -23,6 +23,7 @@ room3 {
 }
 
 dependencies {
+    api(project(":core:rules"))
     api(libs.room3.runtime)
     implementation(libs.sqlite.bundled)
     ksp(libs.room3.compiler)

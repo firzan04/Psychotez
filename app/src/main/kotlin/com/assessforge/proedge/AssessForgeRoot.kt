@@ -1,78 +1,86 @@
 package com.assessforge.proedge
 
-import androidx.activity.compose.BackHandler
+import android.net.Uri
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.core.os.LocaleListCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.assessforge.proedge.assets.AssetStudioScreen
 import com.assessforge.proedge.audio.AudioHealthScreen
+import com.assessforge.proedge.feature.library.BankScreen
+import com.assessforge.proedge.feature.library.BookPageScreen
+import com.assessforge.proedge.feature.library.LibraryNavigation
+import com.assessforge.proedge.feature.library.LibraryScreen
+import com.assessforge.proedge.feature.library.QuestionScreen
+import com.assessforge.proedge.feature.library.ReviewGroup
+import com.assessforge.proedge.feature.library.ReviewScreen
+import com.assessforge.proedge.feature.practice.SectionPracticeScreen
 import com.assessforge.proedge.home.HomeScreen
 import com.assessforge.proedge.home.HomeViewModel
+import com.assessforge.proedge.ui.App
+import com.assessforge.proedge.ui.ScreenFrame
+import com.assessforge.proedge.ui.tr
 import kotlinx.coroutines.delay
 
-enum class Screen(val title: Int) {
-    HOME(R.string.app_name), ASSETS(R.string.assets_title), AUDIO(R.string.audio_title)
+/** The places of the app. What a place needs to know travels in its route, so Android can bring it back after a restart. */
+object Routes {
+    const val HOME = "home"; const val ASSETS = "assets"; const val AUDIO = "audio"; const val LIBRARY = "library"
+    fun bank(id: String) = "bank/${Uri.encode(id)}"
+    fun question(id: String) = "question/${Uri.encode(id)}"
+    fun review(group: ReviewGroup) = "review/${group.name}"
+    fun page(sha: String, page: Int) = "page/$sha/$page"
+    fun practise(bankId: String, sectionId: String?) = "practise/${Uri.encode(bankId)}" + (sectionId?.let { "?section=${Uri.encode(it)}" } ?: "")
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AssessForgeRoot(home: HomeViewModel = hiltViewModel()) {
-    var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
-    val snackbar = remember { SnackbarHostState() }
+    val nav = rememberNavController(); val snackbar = remember { SnackbarHostState() }
     val state by home.state.collectAsStateWithLifecycle()
-    BackHandler(screen != Screen.HOME) { screen = Screen.HOME }
     AnnounceReadyPacks(state.justReady, snackbar) { home.onAction(HomeViewModel.Action.ReadyPackSeen(it)) }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(screen.title), style = MaterialTheme.typography.titleLarge) },
-                navigationIcon = {
-                    if (screen != Screen.HOME) {
-                        IconButton(onClick = { screen = Screen.HOME }) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
-                    }
-                },
-                actions = { LanguageButton() },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Palette.VoidBlack, scrolledContainerColor = Palette.ObsidianSurface),
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbar) },
-    ) { padding ->
-        val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
-        when (screen) {
-            Screen.HOME -> HomeScreen(state, home::onAction, open = { screen = it }, modifier)
-            Screen.ASSETS -> AssetStudioScreen(modifier)
-            Screen.AUDIO -> AudioHealthScreen(modifier)
+    val back: () -> Unit = { if (!nav.popBackStack()) nav.navigate(Routes.HOME) }
+    val library = remember(nav) {
+        object : LibraryNavigation {
+            override fun back() { nav.popBackStack() }
+            override fun bank(id: String) = nav.navigate(Routes.bank(id))
+            override fun question(id: String) = nav.navigate(Routes.question(id))
+            override fun review(group: ReviewGroup) = nav.navigate(Routes.review(group))
+            override fun bookPage(sha256: String, page: Int) = nav.navigate(Routes.page(sha256, page))
+            override fun practise(bankId: String, sectionId: String?) = nav.navigate(Routes.practise(bankId, sectionId))
         }
+    }
+    val language: @Composable RowScope.() -> Unit = { LanguageButton() }
+    val text = { name: String -> navArgument(name) { type = NavType.StringType } }
+    NavHost(nav, Routes.HOME, Modifier.background(App.colors.background)) {
+        composable(Routes.HOME) { ScreenFrame(tr(R.string.app_name), actions = language, snackbar = snackbar) { HomeScreen(state, home::onAction, open = { nav.navigate(it) }, it) } }
+        composable(Routes.ASSETS) { ScreenFrame(tr(R.string.assets_title), back, language, snackbar) { AssetStudioScreen(it) } }
+        composable(Routes.AUDIO) { ScreenFrame(tr(R.string.audio_title), back, language, snackbar) { AudioHealthScreen(it) } }
+        composable(Routes.LIBRARY) { LibraryScreen(library) }
+        composable("bank/{id}", listOf(text("id"))) { BankScreen(library) }
+        composable("question/{id}", listOf(text("id"))) { QuestionScreen(back) }
+        composable("review/{group}", listOf(text("group"))) { ReviewScreen(back) }
+        composable("page/{sha}/{page}", listOf(text("sha"), navArgument("page") { type = NavType.IntType })) { BookPageScreen(back) }
+        composable("practise/{bank}?section={section}", listOf(text("bank"), navArgument("section") { type = NavType.StringType; nullable = true })) { SectionPracticeScreen(back) }
     }
 }
 

@@ -20,9 +20,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.assessforge.proedge.BuildConfig
-import com.assessforge.proedge.Palette
+import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.R
-import com.assessforge.proedge.Screen
+import com.assessforge.proedge.ui.R as UiR
+import com.assessforge.proedge.Routes
 import com.assessforge.proedge.core.nativeai.NativeRuntime
 import com.assessforge.proedge.ui.InfoCard
 import com.assessforge.proedge.ui.Muted
@@ -31,7 +32,7 @@ import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.SystemPages
 
 @Composable
-fun HomeScreen(state: HomeViewModel.State, onAction: (HomeViewModel.Action) -> Unit, open: (Screen) -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(state: HomeViewModel.State, onAction: (HomeViewModel.Action) -> Unit, open: (String) -> Unit, modifier: Modifier = Modifier) {
     LifecycleResumeEffect(Unit) {
         onAction(HomeViewModel.Action.Resumed)
         onPauseOrDispose { }
@@ -43,17 +44,22 @@ fun HomeScreen(state: HomeViewModel.State, onAction: (HomeViewModel.Action) -> U
         Muted(stringResource(R.string.home_intro))
         NotificationBanner(state.phone.canNotify)
         InfoCard {
+            Text(stringResource(R.string.home_library), style = MaterialTheme.typography.titleMedium)
+            Muted(stringResource(R.string.home_library_text))
+            Button(onClick = { open(Routes.LIBRARY) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_library)) }
+        }
+        InfoCard {
             Text(stringResource(R.string.assets_title), style = MaterialTheme.typography.titleMedium)
             Muted(stringResource(R.string.home_assets_text))
-            StatusLine(R.drawable.ic_check, stringResource(R.string.home_packs_ready, state.ready, state.total), if (state.ready > 0) Palette.MintSuccess else Palette.SlateMuted)
-            if (state.working > 0) StatusLine(R.drawable.ic_download, pluralStringResource(R.plurals.home_packs_working, state.working, state.working), Palette.ElectricCyan)
-            if (state.failed > 0) StatusLine(R.drawable.ic_warning, pluralStringResource(R.plurals.home_packs_failed, state.failed, state.failed), Palette.SolarAmber)
-            Button(onClick = { open(Screen.ASSETS) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_assets)) }
+            StatusLine(UiR.drawable.ic_check, stringResource(R.string.home_packs_ready, state.ready, state.total), if (state.ready > 0) App.colors.good else App.colors.inkSoft)
+            if (state.working > 0) StatusLine(UiR.drawable.ic_download, pluralStringResource(R.plurals.home_packs_working, state.working, state.working), App.colors.accent)
+            if (state.failed > 0) StatusLine(UiR.drawable.ic_warning, pluralStringResource(R.plurals.home_packs_failed, state.failed, state.failed), App.colors.warn)
+            Button(onClick = { open(Routes.ASSETS) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_assets)) }
         }
         InfoCard {
             Text(stringResource(R.string.audio_title), style = MaterialTheme.typography.titleMedium)
             Muted(stringResource(R.string.home_audio_text))
-            OutlinedButton(onClick = { open(Screen.AUDIO) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_audio)) }
+            OutlinedButton(onClick = { open(Routes.AUDIO) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_audio)) }
         }
         BatteryCard(state.phone.batteryFree)
         SectionTitle(stringResource(R.string.home_phone))
@@ -67,8 +73,8 @@ fun HomeScreen(state: HomeViewModel.State, onAction: (HomeViewModel.Action) -> U
 fun NotificationBanner(canNotify: Boolean) {
     if (canNotify) return
     val context = LocalContext.current
-    InfoCard(border = Palette.SolarAmber) {
-        StatusLine(R.drawable.ic_warning, stringResource(R.string.notify_off_title), Palette.SolarAmber)
+    InfoCard(border = App.colors.warn) {
+        StatusLine(UiR.drawable.ic_warning, stringResource(R.string.notify_off_title), App.colors.warn)
         Muted(stringResource(R.string.notify_off_text))
         Button(onClick = { SystemPages.notifications(context) }) { Text(stringResource(R.string.notify_off_button)) }
     }
@@ -83,7 +89,7 @@ private fun BatteryCard(batteryFree: Boolean) {
         Text(stringResource(R.string.battery_title), style = MaterialTheme.typography.titleMedium)
         Muted(stringResource(R.string.battery_text))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (batteryFree) StatusLine(R.drawable.ic_check, stringResource(R.string.battery_done), Palette.MintSuccess)
+            if (batteryFree) StatusLine(UiR.drawable.ic_check, stringResource(R.string.battery_done), App.colors.good)
             else OutlinedButton(onClick = { SystemPages.battery(context) }) { Text(stringResource(R.string.battery_button)) }
             if (SystemPages.isXiaomi) OutlinedButton(onClick = { SystemPages.xiaomiPermissions(context) }) { Text(stringResource(R.string.battery_xiaomi)) }
         }
@@ -93,9 +99,9 @@ private fun BatteryCard(batteryFree: Boolean) {
 @Composable
 private fun AiCard(ai: HomeViewModel.AiState) = InfoCard {
     when (val status = ai.status) {
-        is NativeRuntime.AiStatus.Ready -> StatusLine(R.drawable.ic_check, stringResource(R.string.ai_ready), Palette.MintSuccess)
+        is NativeRuntime.AiStatus.Ready -> StatusLine(UiR.drawable.ic_check, stringResource(R.string.ai_ready), App.colors.good)
         is NativeRuntime.AiStatus.Unavailable -> {
-            StatusLine(R.drawable.ic_warning, stringResource(R.string.ai_missing), Palette.SolarAmber)
+            StatusLine(UiR.drawable.ic_warning, stringResource(R.string.ai_missing), App.colors.warn)
             Muted(status.reason)
         }
     }

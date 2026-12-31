@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="practice_title">Latihan</string>
+    <string name="practice_place">Soal %1$d dari %2$d</string>
+    <string name="practice_check">Cek</string>
+    <string name="practice_next">Lanjut</string>
+    <string name="practice_right">Benar</string>
+    <string name="practice_wrong">Belum tepat</string>
+    <string name="practice_partly">%1$d%% udah benar</string>
+    <string name="practice_no_why">Sumbernya nggak ngasih pembahasan buat soal ini.</string>
+    <string name="practice_none">Belum ada yang bisa dilatih di sini.</string>
+    <string name="practice_result">%1$d dari %2$d benar</string>
+    <string name="practice_result_text">Ini cuma soal hasil latihan barusan, bukan perbandingan kamu sama orang lain.</string>
+    <string name="practice_again">Sekali lagi</string>
+    <string name="practice_hint">Cara mengerjakan jenis ini</string>
+    <string name="practice_hint_close">Tutup</string>
+</resources>
