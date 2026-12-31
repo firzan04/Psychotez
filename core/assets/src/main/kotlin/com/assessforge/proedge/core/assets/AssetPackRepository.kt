@@ -152,12 +152,11 @@ class AssetPackRepository @Inject constructor(
         val roots = storage.roots()
         val known = catalog.packs + dao.all().filter { it.packId.startsWith(CUSTOM) }.map { it.toCustomPack() }
         val results = known.associateWith { pack -> alone(pack.id) { heal(pack, roots, deep) } }
-        val keep = known.map { it.id }.toSet() + IMPORT
         HealReport(
             ready = results.values.count { it == Healed.READY },
             finishing = results.values.count { it == Healed.FINISHING },
             damaged = results.filterValues { it == Healed.DAMAGED }.keys.map { it.name },
-            freedBytes = roots.sumOf { installer.removeOrphans(it.dir, keep) },
+            freedBytes = roots.sumOf { installer.removeOrphans(it.dir) { id -> id == IMPORT || find(id) != null } },
         )
     }
 

@@ -114,15 +114,20 @@ class PackInstaller(
     /** Deletes what is there of [pack], for "Cancel" and "Delete". */
     suspend fun delete(pack: AssetPack, root: File, alsoInstalled: Boolean) = locked(pack) { discard(Places(root, pack), alsoInstalled) }
 
-    /** Removes left-overs of packs that are neither in [known] nor custom. Returns the number of bytes freed. */
-    suspend fun removeOrphans(root: File, known: Set<String>): Long = withContext(io) {
-        root.listFiles().orEmpty().filter { file ->
+    /**
+     * Removes left-overs of packs that nobody knows any more. Returns the number of bytes freed.
+     *
+     * @param isKnown asked for every file at the moment of deleting it, because a pack can be added while this runs
+     */
+    suspend fun removeOrphans(root: File, isKnown: suspend (String) -> Boolean): Long = withContext(io) {
+        var freed = 0L
+        for (file in root.listFiles().orEmpty()) {
             val id = listOf(PART_INFO, PART, STAGING, REPLACED).firstOrNull { file.name.endsWith(it) }?.let(file.name::removeSuffix)
-            id != null && id !in known
-        }.sumOf { file ->
+            if (id == null || isKnown(id)) continue
             val bytes = file.walk().filter { it.isFile }.sumOf { it.length() }
-            if (file.deleteRecursively()) bytes else 0
+            if (file.deleteRecursively()) freed += bytes
         }
+        freed
     }
 
     private suspend fun <T> locked(pack: AssetPack, block: suspend () -> T): T =

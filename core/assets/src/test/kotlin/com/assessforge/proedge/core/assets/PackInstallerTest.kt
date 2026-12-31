@@ -408,8 +408,15 @@ class PackInstallerTest {
         File(root, "gone_tmp/deep").mkdirs()
         File(root, "gone_tmp/deep/file").writeBytes(ByteArray(10))
         File(root, "other/1").mkdirs()
-        assertEquals(30, installer().removeOrphans(root, setOf("known", "import")))
+        val known = mutableSetOf("known", "import")
+        assertEquals(30, installer().removeOrphans(root) { it in known })
         assertEquals(listOf("import.part", "known.part", "other"), root.list()!!.sorted())
+
+        // A model that the user adds while the check of all packs is still running keeps its download.
+        File(root, "gone.part").writeBytes(ByteArray(10))
+        File(root, "added.part").writeBytes(ByteArray(10))
+        assertEquals(10, installer().removeOrphans(root) { id -> known += "added"; id in known })
+        assertEquals(listOf("added.part", "import.part", "known.part", "other"), root.list()!!.sorted())
     }
 
     @Test fun `speed is an average and never a division by zero`() {
