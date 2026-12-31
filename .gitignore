@@ -1,0 +1,36 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+dist/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+.idea/
+*.iml
+.DS_Store
+__pycache__/
+
+# Third-party native code, fetched and checked by :core:native:fetchNativeDeps
+/.native-cache/
+
+# Signing keys. The one exception is the public debug key: see signing/README.md
+*.jks
+*.keystore
+*.p12
+!/signing/debug.keystore
+keystore.properties
+
+# Private content never goes into this repository
+*.pdf
+*.db
+*.db-wal
+*.db-shm
+/private/
+*.webp
+!**/res/**/*.webp
+*.gguf
+*.onnx
+# Random numbers in the shape of a model, made by scripts/make_tiny_model.py
+!/app/src/androidTest/assets/tiny-random.gguf

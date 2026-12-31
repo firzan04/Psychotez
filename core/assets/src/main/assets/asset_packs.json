@@ -1,0 +1,149 @@
+{
+  "packs": [
+    {
+      "id": "llm-qwen2.5-1.5b",
+      "name": "Qwen2.5 1.5B",
+      "category": "LLM",
+      "version": "q4_k_m",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "bytes": 1117320736,
+      "format": "SINGLE_FILE",
+      "license": "Apache-2.0",
+      "recommended": true
+    },
+    {
+      "id": "llm-smollm2-360m",
+      "name": "SmolLM2 360M",
+      "category": "LLM",
+      "version": "q8_0",
+      "url": "https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct-GGUF/resolve/main/smollm2-360m-instruct-q8_0.gguf",
+      "sha256": "48ab3034d0dd401fbc721eb1df3217902fee7dab9078992d66431f09b7750201",
+      "bytes": 386404992,
+      "format": "SINGLE_FILE",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "llm-qwen2.5-3b",
+      "name": "Qwen2.5 3B",
+      "category": "LLM",
+      "version": "q4_k_m",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf",
+      "sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+      "bytes": 2104932768,
+      "format": "SINGLE_FILE",
+      "license": "Qwen Research License (non-commercial)",
+      "minRamGb": 8
+    },
+    {
+      "id": "tts-id-news",
+      "name": "Piper Indonesia (news_tts)",
+      "category": "TTS",
+      "locale": "id-ID",
+      "version": "1",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-id_ID-news_tts-medium-int8.tar.bz2",
+      "sha256": "d7315f6bf6b61e75cc4397a934b3372fd7a8223bccb96ed817f7283649eebd89",
+      "bytes": 1,
+      "format": "TAR_BZ2",
+      "license": "see MODEL_CARD",
+      "recommended": true,
+      "needs": [
+        "*.onnx",
+        "tokens.txt",
+        "**/espeak-ng-data/phontab"
+      ]
+    },
+    {
+      "id": "tts-en-gb-alba",
+      "name": "Piper British (alba)",
+      "category": "TTS",
+      "locale": "en-GB",
+      "version": "1",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-alba-medium-int8.tar.bz2",
+      "sha256": "f7581d123ae977f64f3032bb247d4deeac8440e881d918d36fdd36d8f1030fb7",
+      "bytes": 1,
+      "format": "TAR_BZ2",
+      "license": "see MODEL_CARD",
+      "recommended": true,
+      "needs": [
+        "*.onnx",
+        "tokens.txt",
+        "**/espeak-ng-data/phontab"
+      ]
+    },
+    {
+      "id": "tts-en-us-lessac",
+      "name": "Piper American (lessac)",
+      "category": "TTS",
+      "locale": "en-US",
+      "version": "1",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-lessac-medium-int8.tar.bz2",
+      "sha256": "f1c6d0295cf16087b05f80fdca5b44daca5cd78e2c425d419a42ba34929805f9",
+      "bytes": 1,
+      "format": "TAR_BZ2",
+      "license": "see MODEL_CARD",
+      "recommended": true,
+      "needs": [
+        "*.onnx",
+        "tokens.txt",
+        "**/espeak-ng-data/phontab"
+      ]
+    },
+    {
+      "id": "tts-kokoro",
+      "name": "Kokoro (53 voices)",
+      "category": "TTS",
+      "locale": "en-GB",
+      "version": "1.0",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2",
+      "sha256": "72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653",
+      "bytes": 1,
+      "format": "TAR_BZ2",
+      "license": "Apache-2.0",
+      "needs": [
+        "*.onnx",
+        "tokens.txt",
+        "voices.bin",
+        "**/espeak-ng-data/phontab"
+      ],
+      "speakers": {
+        "en-GB": 21,
+        "en-US": 3
+      }
+    },
+    {
+      "id": "asr-live-en",
+      "name": "Zipformer Kroko (live captions)",
+      "category": "ASR",
+      "locale": "en-US",
+      "version": "2025-08-06",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06.tar.bz2",
+      "sha256": "c8676e5ff9ac2a85296e53ee0fd4d5fb1db6770e7a7647166eeafe349ade6834",
+      "bytes": 1,
+      "format": "TAR_BZ2",
+      "license": "CC-BY-SA",
+      "recommended": true,
+      "needs": [
+        "*encoder*.onnx",
+        "*decoder*.onnx",
+        "*joiner*.onnx",
+        "tokens.txt"
+      ],
+      "skip": [
+        "**/test_wavs/**"
+      ]
+    },
+    {
+      "id": "vad-silero",
+      "name": "Silero VAD",
+      "category": "ASR",
+      "version": "1",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+      "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+      "bytes": 1,
+      "format": "SINGLE_FILE",
+      "license": "MIT",
+      "recommended": true
+    }
+  ]
+}

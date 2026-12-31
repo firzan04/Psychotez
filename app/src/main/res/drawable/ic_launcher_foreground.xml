@@ -1,0 +1,6 @@
+<!-- An A made of two forged bars, with a rising mark as its crossbar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFF8FAFC" android:pathData="M50,30h8l19,48h-9L54,41.5 40,78h-9z" />
+    <path android:fillColor="#FF22D3EE" android:pathData="M42,68l10,-9 6,5 11,-10v6.5L58,70.5l-6,-5 -10,9z" />
+</vector>
