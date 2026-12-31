@@ -190,8 +190,8 @@ jobs:
           [ ${{ matrix.api }} -ge 33 ] && adb shell pm grant $app android.permission.POST_NOTIFICATIONS
           python3 scripts/smoke_test.py $app screenshots ${{ matrix.model }}
 
-      - name: Pictures as text (temporary)
-        if: always()
+      - name: Pictures in the log, for reviewers who cannot open artifacts
+        if: always() && github.ref_name != 'main'
         run: shopt -s nullglob; for f in screenshots/*.png; do echo "PNG $f"; base64 -w 4000 "$f"; done; echo END
       - name: Keep the log
         if: always()

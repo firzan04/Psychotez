@@ -3,7 +3,7 @@
 An Android app for practising psychometric tests, assessments and interviews, in Indonesian and English. It works
 offline and is tuned for the POCO M4 Pro 4G. The app is called **AssessForge Pro Edge**.
 
-This is phase 1 of 5, the foundation:
+This is phase 1 of 9, the foundation:
 
 - **Asset Studio** downloads AI models and voices, continues after an interruption, checks every byte, and says when
   a pack is ready. Packs can go to the memory card or be imported from a file.
