@@ -12,7 +12,9 @@ val hasReleaseKey = releaseKey.all { it != null }
 
 android {
     namespace = "com.assessforge.proedge"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = libs.versions.compileSdkMinor.get().toInt() }
+    }
     ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {

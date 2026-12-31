@@ -8,7 +8,7 @@ the specification in each case, because it is newer and more detailed. Nothing h
 
 | Topic | Brief | Specifications | In the code |
 | --- | --- | --- | --- |
-| Target Android version | 35 | 36 | 36. Compiled against 37, which the current AndroidX libraries ask for |
+| Target Android version | 35 | 36 | 36. Compiled against 37.1, which the current AndroidX libraries ask for |
 | Databases | One Room database with 16 tables | `content.db` (replaceable) and `progress.db` (backed up) | A third small file, `device.db`, for the two tables that describe this phone: packs and audio check |
 | Database library | Room 2 | Room 3 with its own SQLite | Room 3 |
 | Processor flags | `-march=armv8.2-a+dotprod+fp16` for everything | Not mentioned | None for the app. llama.cpp is built in several versions and loads the best one at start: the same speed on the Helio G96, and no crash on older phones |

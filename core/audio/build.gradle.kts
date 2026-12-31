@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "com.assessforge.proedge.core.audio"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = libs.versions.compileSdkMinor.get().toInt() }
+    }
     defaultConfig { minSdk = libs.versions.minSdk.get().toInt() }
     buildTypes { debug { matchingFallbacks += "release" } } // :core:native has no debug variant
     compileOptions {

@@ -92,7 +92,9 @@ val fetchNativeDeps by tasks.registering(FetchNativeDeps::class) {
 
 android {
     namespace = "com.assessforge.proedge.core.nativeai"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = libs.versions.compileSdkMinor.get().toInt() }
+    }
     ndkVersion = libs.versions.ndk.get()
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
