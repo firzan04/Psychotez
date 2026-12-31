@@ -69,6 +69,8 @@
     <string name="state_failed_archive">This pack is damaged. Download it again.</string>
     <string name="state_failed_space">Not enough storage: %1$s too little.</string>
     <string name="state_failed_storage">The storage cannot be used.</string>
+    <string name="state_custom_gone">The file is not on this phone. Import it again.</string>
+    <string name="assets_remove">Remove from the list</string>
     <string name="model_test">Try it</string>
     <string name="model_loading">Loading the model…</string>
     <string name="model_speed">%1$.1f words or word parts per second</string>

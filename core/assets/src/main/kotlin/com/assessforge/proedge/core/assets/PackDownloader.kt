@@ -14,6 +14,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -48,6 +49,7 @@ internal class PackDownloader(
         var failures = 0
         while (true) {
             if (known != null && part.length() == known) return@withContext
+            if (pack.url.toHttpUrlOrNull() == null) throw PermanentDownloadException("this file did not come from the internet, import it again")
             val before = part.length()
             try {
                 onProgress(Progress(before, known, 0, connecting = true))

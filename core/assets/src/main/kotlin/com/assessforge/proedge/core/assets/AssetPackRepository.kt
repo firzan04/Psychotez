@@ -15,6 +15,7 @@ import com.assessforge.proedge.core.database.PackState
 import com.assessforge.proedge.core.database.StorageTier
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 data class PackStatus(val pack: AssetPack, val row: AssetPackRow)
@@ -51,6 +54,10 @@ class AssetPackRepository @Inject constructor(
     private val workManager get() = WorkManager.getInstance(context)
     internal val importState = MutableStateFlow<ImportStatus?>(null)
 
+    /** One change at a time per pack, so that a check at the start cannot overwrite a download that just began. */
+    private val gates = ConcurrentHashMap<String, Mutex>()
+    private suspend fun <T> alone(packId: String, block: suspend () -> T): T = gates.getOrPut(packId) { Mutex() }.withLock { block() }
+
     val catalog: AssetCatalog by lazy {
         context.assets.open(AssetCatalog.FILE_NAME).use { AssetCatalog.parse(it.readBytes().decodeToString()) }
     }
@@ -71,9 +78,13 @@ class AssetPackRepository @Inject constructor(
     suspend fun find(packId: String): AssetPack? = catalog[packId] ?: dao.find(packId)?.takeIf { packId.startsWith(CUSTOM) }?.toCustomPack()
 
     /** Starts or continues. [clean] throws away what is there and starts from zero. */
-    suspend fun download(packId: String, clean: Boolean = false) {
-        val pack = find(packId) ?: return
-        if (isActive(packId)) return
+    suspend fun download(packId: String, clean: Boolean = false) = alone(packId) {
+        val pack = find(packId)
+        if (pack != null && !isActive(packId)) start(pack, clean)
+    }
+
+    private suspend fun start(pack: AssetPack, clean: Boolean) {
+        val packId = pack.id
         val old = dao.find(packId)
         val tier = storage.settings.value.tier.takeIf { storage.dir(it) != null } ?: StorageTier.INTERNAL
         if (clean) storage.roots().forEach { installer.delete(pack, it.dir, alsoInstalled = true) }
@@ -88,7 +99,9 @@ class AssetPackRepository @Inject constructor(
     }
 
     /** Stops the job and deletes what had been downloaded. */
-    suspend fun cancel(packId: String) {
+    suspend fun cancel(packId: String) = alone(packId) { stop(packId) }
+
+    private suspend fun stop(packId: String) {
         workManager.cancelUniqueWork(workName(packId))
         workManager.getWorkInfosForUniqueWorkFlow(workName(packId)).first { infos -> infos.all { it.state.isFinished } }
         val pack = find(packId) ?: return
@@ -98,12 +111,13 @@ class AssetPackRepository @Inject constructor(
         dao.save(newRow(pack).copy(state = PackState.CANCELLED, storageTier = row.storageTier))
     }
 
-    suspend fun delete(packId: String) {
-        if (isActive(packId)) cancel(packId)
-        val pack = find(packId) ?: return
-        // The row goes first, so that nobody opens a file that is being deleted.
-        if (packId.startsWith(CUSTOM)) dao.delete(packId) else dao.save(newRow(pack))
-        storage.roots().forEach { installer.delete(pack, it.dir, alsoInstalled = true) }
+    suspend fun delete(packId: String) = alone(packId) {
+        if (isActive(packId)) stop(packId)
+        find(packId)?.let { pack ->
+            // The row goes first, so that nobody opens a file that is being deleted.
+            if (packId.startsWith(CUSTOM)) dao.delete(packId) else dao.save(newRow(pack))
+            storage.roots().forEach { installer.delete(pack, it.dir, alsoInstalled = true) }
+        }
     }
 
     /** Wi-Fi only on or off also counts for jobs that are waiting for a network now. */
@@ -130,55 +144,61 @@ class AssetPackRepository @Inject constructor(
      * "Self-Heal & Verify All" button, which reads every byte.
      */
     suspend fun selfHeal(deep: Boolean): HealReport = withContext(Dispatchers.IO) {
-        var ready = 0
-        var finishing = 0
-        val damaged = mutableListOf<String>()
         val roots = storage.roots()
         val known = catalog.packs + dao.all().filter { it.packId.startsWith(CUSTOM) }.map { it.toCustomPack() }
-        for (pack in known) {
-            val old = dao.find(pack.id)
-            val jobs = jobs(pack.id).filter { !it.state.isFinished }
-            if (jobs.isNotEmpty()) {
-                // The app was killed during a download, and WorkManager has not started it again yet.
-                if (jobs.none { it.state == WorkInfo.State.RUNNING } && old != null) dao.save(old.copy(state = PackState.QUEUED, bytesPerSecond = 0))
-                continue
-            }
-            val fresh = newRow(pack).copy(storageTier = old?.storageTier ?: StorageTier.INTERNAL)
-            val found = roots.map { it to installer.inspect(pack, it.dir, deep) }
-            val whole = found.firstNotNullOfOrNull { (root, disk) -> (disk as? PackOnDisk.Ready)?.let { root to it } }
-            val broken = found.firstNotNullOfOrNull { (root, disk) -> (disk as? PackOnDisk.Damaged)?.let { root to it } }
-            val part = found.mapNotNull { (root, disk) -> (disk as? PackOnDisk.Absent)?.let { root to it.partBytes } }.maxByOrNull { it.second }?.takeIf { it.second > 0 }
-            when {
-                whole != null -> {
-                    ready++
-                    dao.save(finishedRow(pack, whole.first.tier, whole.second.dir, whole.second.installed, seen = old?.state == PackState.COMPLETED && old.completionSeen))
-                }
-                broken != null -> {
-                    damaged += pack.name
-                    dao.save(fresh.copy(state = PackState.FAILED_CORRUPT_ARCHIVE, storageTier = broken.first.tier, errorMessage = "damaged: ${broken.second.files.take(3).joinToString()}"))
-                }
-                part != null && part.second == pack.bytes -> {
-                    finishing++
-                    dao.save(fresh.copy(state = PackState.QUEUED, storageTier = part.first.tier, bytesDownloaded = part.second))
-                    enqueue(pack, ExistingWorkPolicy.KEEP, needsNetwork = false)
-                }
-                part != null -> dao.save(
-                    fresh.copy(
-                        state = if (old != null && old.state.isFailed) old.state else PackState.FAILED_NETWORK, storageTier = part.first.tier,
-                        bytesDownloaded = part.second, errorMessage = old?.errorMessage ?: "interrupted",
-                    ),
-                )
-                old != null && (old.state.isFailed || old.state == PackState.CANCELLED) -> Unit // keeps its message
-                // On a memory card that is out: say nothing is there, but do not forget where it was.
-                else -> dao.save(fresh)
-            }
-        }
+        val results = known.associateWith { pack -> alone(pack.id) { heal(pack, roots, deep) } }
         val keep = known.map { it.id }.toSet() + IMPORT
-        HealReport(ready, finishing, damaged, roots.sumOf { installer.removeOrphans(it.dir, keep) })
+        HealReport(
+            ready = results.values.count { it == Healed.READY },
+            finishing = results.values.count { it == Healed.FINISHING },
+            damaged = results.filterValues { it == Healed.DAMAGED }.keys.map { it.name },
+            freedBytes = roots.sumOf { installer.removeOrphans(it.dir, keep) },
+        )
     }
 
-    internal suspend fun startImported(pack: AssetPack, tier: StorageTier, file: File) {
-        if (isActive(pack.id)) cancel(pack.id)
+    private enum class Healed { READY, FINISHING, DAMAGED, NOTHING }
+
+    private suspend fun heal(pack: AssetPack, roots: List<StorageRoot>, deep: Boolean): Healed {
+        val old = dao.find(pack.id)
+        val jobs = jobs(pack.id).filter { !it.state.isFinished }
+        if (jobs.isNotEmpty()) {
+            // The app was killed during a download, and WorkManager has not started it again yet.
+            if (jobs.none { it.state == WorkInfo.State.RUNNING } && old != null) dao.save(old.copy(state = PackState.QUEUED, bytesPerSecond = 0))
+            return Healed.NOTHING
+        }
+        val fresh = newRow(pack).copy(storageTier = old?.storageTier ?: StorageTier.INTERNAL)
+        val found = roots.map { it to installer.inspect(pack, it.dir, deep) }
+
+        found.firstNotNullOfOrNull { (root, disk) -> (disk as? PackOnDisk.Ready)?.let { root to it } }?.let { (root, disk) ->
+            dao.save(finishedRow(pack, root.tier, disk.dir, disk.installed, seen = old?.state == PackState.COMPLETED && old.completionSeen))
+            return Healed.READY
+        }
+        found.firstNotNullOfOrNull { (root, disk) -> (disk as? PackOnDisk.Damaged)?.let { root to it } }?.let { (root, disk) ->
+            dao.save(fresh.copy(state = PackState.FAILED_CORRUPT_ARCHIVE, storageTier = root.tier, errorMessage = "damaged: ${disk.files.take(3).joinToString()}"))
+            return Healed.DAMAGED
+        }
+        val (root, partBytes) = found.map { (root, disk) -> root to (disk as PackOnDisk.Absent).partBytes }.maxByOrNull { it.second } ?: return Healed.NOTHING
+        when {
+            partBytes > 0 && partBytes == pack.bytes -> {
+                dao.save(fresh.copy(state = PackState.QUEUED, storageTier = root.tier, bytesDownloaded = partBytes))
+                enqueue(pack, ExistingWorkPolicy.KEEP, needsNetwork = false)
+                return Healed.FINISHING
+            }
+            partBytes > 0 -> dao.save(
+                fresh.copy(
+                    state = if (old != null && old.state.isFailed) old.state else PackState.FAILED_NETWORK, storageTier = root.tier,
+                    bytesDownloaded = partBytes, errorMessage = old?.errorMessage ?: "interrupted",
+                ),
+            )
+            old != null && (old.state.isFailed || old.state == PackState.CANCELLED) -> Unit // keeps its message
+            // Also for a pack on a memory card that is out: it cannot be used now, and comes back with the card.
+            else -> dao.save(fresh)
+        }
+        return Healed.NOTHING
+    }
+
+    internal suspend fun startImported(pack: AssetPack, tier: StorageTier, file: File) = alone(pack.id) {
+        if (isActive(pack.id)) stop(pack.id)
         installer.adoptFile(pack, file.parentFile!!, file)
         dao.save(newRow(pack).copy(state = PackState.QUEUED, storageTier = tier, bytesDownloaded = pack.bytes))
         enqueue(pack, ExistingWorkPolicy.REPLACE, needsNetwork = false)

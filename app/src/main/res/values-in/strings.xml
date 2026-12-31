@@ -68,6 +68,8 @@
     <string name="state_failed_archive">Paket ini rusak. Unduh ulang, ya.</string>
     <string name="state_failed_space">Memori kurang %1$s.</string>
     <string name="state_failed_storage">Penyimpanan tidak bisa dipakai.</string>
+    <string name="state_custom_gone">Filenya tidak ada di HP ini. Impor lagi, ya.</string>
+    <string name="assets_remove">Hapus dari daftar</string>
     <string name="model_test">Coba</string>
     <string name="model_loading">Memuat model…</string>
     <string name="model_speed">%1$.1f kata atau potongan kata per detik</string>

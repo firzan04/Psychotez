@@ -47,6 +47,7 @@ import com.assessforge.proedge.Palette
 import com.assessforge.proedge.R
 import com.assessforge.proedge.assets.AssetStudioViewModel.Action
 import com.assessforge.proedge.core.assets.AssetPackDownloadWorker
+import com.assessforge.proedge.core.assets.AssetPackRepository
 import com.assessforge.proedge.core.assets.HealReport
 import com.assessforge.proedge.core.assets.ImportStatus
 import com.assessforge.proedge.core.assets.PackCategory
@@ -107,7 +108,7 @@ fun AssetStudioScreen(modifier: Modifier = Modifier, viewModel: AssetStudioViewM
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text(stringResource(R.string.assets_delete_title, status.pack.name)) },
-            text = { Text(stringResource(if (status.pack.id.startsWith("custom-")) R.string.assets_delete_custom else R.string.assets_delete_text, fileSize(status.pack.bytes))) },
+            text = { Text(stringResource(if (status.pack.id.startsWith(AssetPackRepository.CUSTOM)) R.string.assets_delete_custom else R.string.assets_delete_text, fileSize(status.pack.bytes))) },
             confirmButton = { TextButton(onClick = { deleting = null; viewModel.onAction(Action.Delete(status.pack.id)) }) { Text(stringResource(R.string.assets_delete)) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.keep)) } },
         )
@@ -150,10 +151,13 @@ private fun PackCard(status: PackStatus, state: AssetStudioViewModel.State, onAc
         Text(pack.name, style = MaterialTheme.typography.titleMedium)
         Muted(listOfNotNull(pack.locale, fileSize(pack.bytes), pack.license.ifEmpty { null }, if (pack.recommended) stringResource(R.string.assets_recommended) else null).joinToString(" · "))
         if (pack.minRamGb > state.memoryGb && row.state != PackState.COMPLETED) StatusLine(R.drawable.ic_warning, stringResource(R.string.assets_needs_memory, pack.minRamGb), Palette.SolarAmber)
-        PackStateLine(status, state.settings.wifiOnly)
+        // A model the user brought along cannot be downloaded again.
+        val gone = pack.id.startsWith(AssetPackRepository.CUSTOM) && !row.state.isWorking && row.state != PackState.COMPLETED
+        if (gone) Failure(stringResource(R.string.state_custom_gone), row.errorMessage) else PackStateLine(status, state.settings.wifiOnly)
         state.modelTest?.takeIf { it.packId == pack.id }?.let { ModelTestLine(it) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when {
+                gone -> OutlinedButton(onClick = { onAction(Action.Delete(pack.id)) }) { Text(stringResource(R.string.assets_remove)) }
                 row.state.isWorking -> OutlinedButton(onClick = { onAction(Action.Cancel(pack.id)) }) { Text(stringResource(R.string.cancel)) }
                 row.state == PackState.COMPLETED -> {
                     if (pack.category == PackCategory.LLM) OutlinedButton(onClick = { onAction(Action.TestModel(pack.id)) }, enabled = state.modelTest?.running != true) { Text(stringResource(R.string.model_test)) }
