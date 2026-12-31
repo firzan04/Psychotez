@@ -162,7 +162,8 @@ while find("Checking…"):
     if time.time() > deadline:
         raise SystemExit("FAILED: the audio check does not end")
     time.sleep(3)
-card = show("tts-id-news")
+show("tts-id-news")
+scroll()  # away from the lower edge, where parts of the card are missing
 picture("5-audio-check")
 if wait_in_card("tts-id-news", ["Works", "Damaged"], 30) != "Works":
     raise SystemExit("FAILED: the Indonesian voice does not work in the release build")

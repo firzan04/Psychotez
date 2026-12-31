@@ -10,6 +10,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.text.format.Formatter
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -68,8 +70,15 @@ class PackNotifications @Inject constructor(@param:ApplicationContext private va
             .build(),
     )
 
-    /** Needed when Android did not allow a foreground service. Otherwise the service takes its notification away itself. */
-    fun removeProgress(pack: AssetPack) = manager.cancel(progressKey(pack).hashCode())
+    /**
+     * Needed when Android did not allow a foreground service. Otherwise the service takes its notification away itself,
+     * but a job that ends within a second can overtake it, so the second look comes a little later.
+     */
+    fun removeProgress(pack: AssetPack) {
+        val id = progressKey(pack).hashCode()
+        manager.cancel(id)
+        Handler(Looper.getMainLooper()).postDelayed({ manager.cancel(id) }, SECOND_LOOK_MILLIS)
+    }
 
     private fun progressKey(pack: AssetPack) = "progress:${pack.id}"
 
@@ -132,6 +141,7 @@ class PackNotifications @Inject constructor(@param:ApplicationContext private va
     }
 
     companion object {
+        private const val SECOND_LOOK_MILLIS = 1_500L
         const val CHANNEL_PROGRESS = "assessforge_download_progress"
         const val CHANNEL_DONE = "assessforge_download_done"
     }

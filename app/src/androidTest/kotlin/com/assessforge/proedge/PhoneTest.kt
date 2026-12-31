@@ -24,6 +24,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -33,6 +34,7 @@ import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -90,8 +92,9 @@ class PhoneTest {
             assertEquals("the app still has to announce it", false, row.completionSeen)
 
             val manager = context.getSystemService(NotificationManager::class.java)
-            withTimeout(10_000) { while (manager.activeNotifications.none { it.notification.channelId == PackNotifications.CHANNEL_DONE }) delay(100) }
-            withTimeout(10_000) { while (manager.activeNotifications.any { it.notification.channelId == PackNotifications.CHANNEL_PROGRESS }) delay(100) }
+            fun channels() = manager.activeNotifications.map { "${it.notification.channelId} flags ${it.notification.flags}" }
+            withTimeoutOrNull(10_000) { while (channels().none { PackNotifications.CHANNEL_DONE in it }) delay(100) } ?: fail("not announced: ${channels()}")
+            withTimeoutOrNull(10_000) { while (channels().any { PackNotifications.CHANNEL_PROGRESS in it }) delay(100) } ?: fail("left over: ${channels()}")
             assertEquals(NotificationManager.IMPORTANCE_HIGH, manager.getNotificationChannel(PackNotifications.CHANNEL_DONE).importance)
 
             parts.packs().delete(id)

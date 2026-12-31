@@ -195,7 +195,9 @@ jobs:
         run: shopt -s nullglob; for f in screenshots/*.png; do echo "PNG $f"; base64 -w 4000 "$f"; done; echo END
       - name: Keep the log
         if: always()
-        run: adb logcat -d > logcat.txt || true
+        run: |
+          adb logcat -d > logcat.txt || true
+          grep -E 'AndroidRuntime|WM-|AssetPack|NotificationService' logcat.txt | tail -n 80 || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
