@@ -1,5 +1,6 @@
 package com.assessforge.proedge
 
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ActivityScenario
@@ -92,7 +93,8 @@ class PhoneTest {
             assertEquals("the app still has to announce it", false, row.completionSeen)
 
             val manager = context.getSystemService(NotificationManager::class.java)
-            fun channels() = manager.activeNotifications.map { "${it.notification.channelId} flags ${it.notification.flags}" }
+            // Android puts a summary of its own over several notifications of one app. It borrows the channel of one of them.
+            fun channels() = manager.activeNotifications.filter { it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }.map { "${it.notification.channelId} flags ${it.notification.flags}" }
             withTimeoutOrNull(10_000) { while (channels().none { PackNotifications.CHANNEL_DONE in it }) delay(100) } ?: fail("not announced: ${channels()}")
             withTimeoutOrNull(10_000) { while (channels().any { PackNotifications.CHANNEL_PROGRESS in it }) delay(100) } ?: fail("left over: ${channels()}")
             assertEquals(NotificationManager.IMPORTANCE_HIGH, manager.getNotificationChannel(PackNotifications.CHANNEL_DONE).importance)

@@ -122,7 +122,8 @@ internal class PcmStream(private val sampleRate: Int) : AutoCloseable {
         .setAudioAttributes(SPEECH_ATTRIBUTES)
         .setAudioFormat(format(sampleRate))
         .setTransferMode(AudioTrack.MODE_STREAM)
-        .setBufferSizeInBytes(maxOf(AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT), sampleRate)) // 250 ms
+        // 250 ms. Android refuses a size that would cut a sample in two, as 22,050 bytes would.
+        .setBufferSizeInBytes(maxOf(AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT), sampleRate / 4 * Float.SIZE_BYTES))
         .build()
     private var written = 0L
     @Volatile private var paused = false
