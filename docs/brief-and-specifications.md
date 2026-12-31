@@ -1,7 +1,8 @@
 # Where the build brief and the specifications differ
 
-The build brief describes the whole app in one document. Four later specifications (question database, adaptive
-practice, interactive screens, personality instruments) go deeper and sometimes decide differently. Phase 1 follows
+The build brief describes the whole app in one document. Later specifications (question database, adaptive
+practice, interactive screens, personality instruments, and a full plan that joins them) go deeper and sometimes
+decide differently. Phase 1 follows
 the specification in each case, because it is newer and more detailed. Nothing here is hard to change.
 
 ## Decided in phase 1
@@ -12,6 +13,8 @@ the specification in each case, because it is newer and more detailed. Nothing h
 | Databases | One Room database with 16 tables | `content.db` (replaceable) and `progress.db` (backed up) | A third small file, `device.db`, for the two tables that describe this phone: packs and audio check |
 | Database library | Room 2 | Room 3 with its own SQLite | Room 3 |
 | Processor flags | `-march=armv8.2-a+dotprod+fp16` for everything | Not mentioned | None for the app. llama.cpp is built in several versions and loads the best one at start: the same speed on the Helio G96, and no crash on older phones |
+| Background camera and microphone | Permissions for both services | Recording stops when the app leaves the screen | Both service permissions left out. Camera and microphone themselves are declared, and nothing asks for them yet |
+| Space check before a download | 2.3 times the file size | The exact need | The exact need for every pack in the catalogue, 2.3 times for others |
 | Theme | Black background | Light and dark colours | Black for now. The two sets have to be merged in the design system of phase 5 |
 
 ## Decided in phase 1, brief unclear or outdated

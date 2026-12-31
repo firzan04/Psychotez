@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later. Only the user's results and settings are backed up (both come with phase 2), and to the
+     cloud only when the phone can encrypt them. Naming a file excludes all others: packs, the question bank and
+     device.db never leave the phone. -->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="database" path="progress.db" />
+        <include domain="database" path="progress.db-wal" />
+        <include domain="file" path="datastore/settings.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="progress.db" />
+        <include domain="database" path="progress.db-wal" />
+        <include domain="file" path="datastore/settings.preferences_pb" />
+    </device-transfer>
+</data-extraction-rules>

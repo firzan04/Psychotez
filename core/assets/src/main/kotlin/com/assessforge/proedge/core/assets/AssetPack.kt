@@ -23,6 +23,8 @@ data class AssetPack(
     /** Exact size of the download, or 0 when it is not known. */
     val bytes: Long,
     val format: PackFormat,
+    /** Size of the files that stay after unpacking, or 0 when it is not known. */
+    val unpackedBytes: Long = 0,
     val license: String,
     val fileName: String = url.substringAfterLast('/'),
     /** For a voice or a recogniser: the language, such as id-ID. */

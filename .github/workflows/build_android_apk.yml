@@ -11,9 +11,6 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  VERSION_CODE: ${{ github.run_number }}
-
 jobs:
   guard:
     name: Nothing private in the repository
@@ -152,13 +149,10 @@ jobs:
           java-version: 17
           cache: gradle
       # The C++ part has no lint, so this job leaves it out.
-      - run: ./gradlew :app:lintArm64Debug :core:assets:lintDebug :core:audio:lintDebug :core:database:lintDebug -PUSE_STUB_NATIVE=true --continue
-      - if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: lint-reports
-          retention-days: 7
-          path: "**/build/reports/lint-results*"
+      - run: ./gradlew :app:lintArm64Debug -PUSE_STUB_NATIVE=true
+      - name: Findings
+        if: always()
+        run: cat app/build/reports/lint-results-arm64Debug.txt
 
   emulator:
     name: Install and use (Android ${{ matrix.android }})
@@ -196,6 +190,9 @@ jobs:
           [ ${{ matrix.api }} -ge 33 ] && adb shell pm grant $app android.permission.POST_NOTIFICATIONS
           python3 scripts/smoke_test.py $app screenshots ${{ matrix.model }}
 
+      - name: Pictures as text (temporary)
+        if: always()
+        run: for f in screenshots/*.png; do echo "PNG $f"; base64 -w 4000 "$f"; done; echo END
       - name: Keep the log
         if: always()
         run: adb logcat -d > logcat.txt || true

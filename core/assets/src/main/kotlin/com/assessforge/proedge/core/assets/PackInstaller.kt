@@ -152,15 +152,19 @@ class PackInstaller(
         if (missing > 0) fail(PackState.FAILED_DISK_SPACE, "$missing bytes too few on the storage", missing)
     }
 
-    /** An archive needs room for itself and for its content. A single file is only renamed. */
+    /** While an archive is unpacked, it and its content both need room. A single file is only renamed. */
     private fun missingBytes(pack: AssetPack, places: Places): Long {
-        val factor = if (pack.format == PackFormat.SINGLE_FILE) 1.05 else 2.3
-        return (pack.bytes * factor).toLong() - places.part.length() - freeBytes(places.root)
+        val needed = when {
+            pack.format == PackFormat.SINGLE_FILE -> pack.bytes + SPARE
+            pack.unpackedBytes > 0 -> pack.bytes + pack.unpackedBytes + SPARE
+            else -> (pack.bytes * 2.3).toLong() // a guess for packs that do not say more
+        }
+        return needed - places.part.length() - freeBytes(places.root)
     }
 
     private fun diskFull(pack: AssetPack, places: Places): InstallResult.Failed {
         places.staging.deleteRecursively()
-        return InstallResult.Failed(PackState.FAILED_DISK_SPACE, "the storage is full", missingBytes(pack, places).coerceAtLeast(MIN_FREE))
+        return InstallResult.Failed(PackState.FAILED_DISK_SPACE, "the storage is full", missingBytes(pack, places).coerceAtLeast(SPARE))
     }
 
     private suspend fun download(pack: AssetPack, places: Places, onProgress: (PackProgress) -> Unit) = try {
@@ -277,6 +281,8 @@ class PackInstaller(
         const val PART_INFO = ".part.json"
         const val STAGING = "_tmp"
         const val REPLACED = "_old"
-        const val MIN_FREE = 50_000_000L
+
+        /** Left free, because Android itself misbehaves on a completely full phone. */
+        const val SPARE = 50_000_000L
     }
 }

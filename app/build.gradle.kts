@@ -10,6 +10,13 @@ fun secret(name: String): String? = providers.environmentVariable(name).orNull?.
 val releaseKey = listOf("KEYSTORE_FILE", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD").map(::secret)
 val hasReleaseKey = releaseKey.all { it != null }
 
+// Android refuses an update with a lower number. The time of the last commit only grows, and it is the same in CI and
+// on every computer. Without git (a downloaded ZIP of the source) the number is 1.
+val minutesSince2026 = providers.exec {
+    commandLine("git", "show", "-s", "--format=%ct", "HEAD")
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { text -> text.trim().toLongOrNull()?.let { ((it - 1_767_225_600) / 60).toInt() } ?: 1 }
+
 android {
     namespace = "com.assessforge.proedge"
     compileSdk {
@@ -21,7 +28,7 @@ android {
         applicationId = "com.assessforge.proedge"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = secret("VERSION_CODE")?.toInt() ?: 1
+        versionCode = minutesSince2026.get()
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -86,7 +93,8 @@ android {
         resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/9/OSGI-INF/MANIFEST.MF")
     }
     lint {
-        abortOnError = true
+        checkDependencies = true // one report for all modules
+        textReport = true
         checkReleaseBuilds = false // lint is a step of its own in CI
     }
 }

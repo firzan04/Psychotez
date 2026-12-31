@@ -77,7 +77,7 @@ abstract class FetchNativeDeps : DefaultTask() {
     }
 }
 
-val fetchNativeDeps by tasks.registering(FetchNativeDeps::class) {
+val fetchNativeDeps = tasks.register<FetchNativeDeps>("fetchNativeDeps") {
     description = "Downloads the pinned llama.cpp and sherpa-onnx."
     group = "build setup"
     llamaCommit = "f5e6915c28f10330885fcb9243a93ae98d3115ab"

@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11. Only the user's results are backed up. See backup_rules_12.xml. -->
-<full-backup-content>
-    <include domain="database" path="progress.db" />
-</full-backup-content>

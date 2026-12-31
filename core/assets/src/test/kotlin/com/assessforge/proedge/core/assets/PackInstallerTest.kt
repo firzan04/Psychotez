@@ -296,6 +296,8 @@ class PackInstallerTest {
     @Test fun `too little storage stops before the first request`() {
         val failed = assertFailed(PackState.FAILED_DISK_SPACE, install(pack(format = PackFormat.ZIP), installer(free = 1_000_000)))
         assertEquals((gguf.size * 2.3).toLong() - 1_000_000, failed.missingBytes)
+        val exact = assertFailed(PackState.FAILED_DISK_SPACE, install(pack(format = PackFormat.ZIP).copy(unpackedBytes = 900_000), installer(free = 1_000_000)))
+        assertEquals(gguf.size + 900_000 + 50_000_000 - 1_000_000L, exact.missingBytes)
         assertEquals(0, files.ranges.size)
     }
 
@@ -425,6 +427,7 @@ class PackInstallerTest {
         for (pack in catalogue.packs) {
             assertTrue(pack.id, pack.url.startsWith("https://"))
             assertTrue(pack.id, pack.bytes > 0)
+            assertTrue(pack.id, pack.format == PackFormat.SINGLE_FILE || pack.unpackedBytes > 0)
             (pack.needs + pack.skip).forEach(::PathPattern)
             if (pack.category == PackCategory.TTS) assertTrue(pack.id, pack.locale != null)
         }

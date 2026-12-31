@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11. See data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="database" path="progress.db" requireFlags="clientSideEncryption" />
+    <include domain="database" path="progress.db-wal" requireFlags="clientSideEncryption" />
+    <include domain="file" path="datastore/settings.preferences_pb" requireFlags="clientSideEncryption" />
+</full-backup-content>

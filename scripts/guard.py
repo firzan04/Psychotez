@@ -11,7 +11,8 @@ import zipfile
 
 LIMIT = 1_000_000
 DEBUG_KEY = "signing/debug.keystore"
-APK_ASSETS = {"assets/asset_packs.json", "assets/dexopt/baseline.prof", "assets/dexopt/baseline.profm"}
+APK_ASSETS = {"assets/asset_packs.json", "assets/PublicSuffixDatabase.list",  # the second one belongs to OkHttp
+              "assets/dexopt/baseline.prof", "assets/dexopt/baseline.profm"}
 APK_LIBRARIES = ["libassessforge_core.so", "libassessforge_ai.so", "libllama.so", "libggml.so", "libggml-base.so",
                  "libsherpa-onnx-c-api.so", "libonnxruntime.so", "libc++_shared.so"]
 SECRETS = {
