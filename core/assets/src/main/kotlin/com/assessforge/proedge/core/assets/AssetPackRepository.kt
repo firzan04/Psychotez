@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class PackStatus(val pack: AssetPack, val row: AssetPackRow)
 
@@ -80,6 +81,10 @@ class AssetPackRepository @Inject constructor(
     /** Starts or continues. [clean] throws away what is there and starts from zero. */
     suspend fun download(packId: String, clean: Boolean = false) = alone(packId) {
         val pack = find(packId)
+        if (dao.find(packId)?.state?.isWorking == false) {
+            // The worker has written its result and ends within a moment. A quick tap on "Retry" must not get lost in it.
+            withTimeoutOrNull(5_000) { workManager.getWorkInfosForUniqueWorkFlow(workName(packId)).first { infos -> infos.all { it.state.isFinished } } }
+        }
         if (pack != null && !isActive(packId)) start(pack, clean)
     }
 

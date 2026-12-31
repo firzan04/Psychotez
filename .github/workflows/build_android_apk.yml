@@ -192,7 +192,7 @@ jobs:
 
       - name: Pictures as text (temporary)
         if: always()
-        run: for f in screenshots/*.png; do echo "PNG $f"; base64 -w 4000 "$f"; done; echo END
+        run: shopt -s nullglob; for f in screenshots/*.png; do echo "PNG $f"; base64 -w 4000 "$f"; done; echo END
       - name: Keep the log
         if: always()
         run: adb logcat -d > logcat.txt || true

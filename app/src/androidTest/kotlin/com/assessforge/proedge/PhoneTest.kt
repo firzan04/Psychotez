@@ -2,6 +2,7 @@ package com.assessforge.proedge
 
 import android.app.NotificationManager
 import android.content.Context
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -124,7 +125,7 @@ class PhoneTest {
     }
 
     /** A missing voice, then a broken one: something is heard both times, and the check names the missing file. */
-    @Test fun brokenVoiceFallsBackAndIsNamed() = run {
+    @Test fun brokenVoiceFallsBackAndIsNamed() = onScreen {
         val missing = parts.audio().speak("Halo", "id-ID")
         assertTrue("$missing", missing is SpeechResult.Spoken && missing.choice.layer != VoiceLayer.NEURAL)
 
@@ -151,13 +152,18 @@ class PhoneTest {
         }
     }
 
-    @Test fun effectsAndSoundFilesPlay() = run {
+    @Test fun effectsAndSoundFilesPlay() = onScreen {
         SoundEffect.entries.forEach { parts.audio().play(it); delay(30) }
         parts.audioHealth().check(deep = true)
         val rows = parts.audioHealth().rows.first()
         assertEquals(SoundEffect.entries.size, rows.count { it.voiceOrSfxId.startsWith("sfx:") && it.status == AudioHealth.OK })
         val clip = rows.first { it.voiceOrSfxId == "clip:media3" }
         assertEquals(clip.toString(), AudioHealth.OK, clip.status)
+    }
+
+    /** Since Android 15, only an app that the user can see gets the sound. */
+    private fun onScreen(block: suspend () -> Unit) {
+        ActivityScenario.launch(MainActivity::class.java).use { run(block) }
     }
 
     private suspend fun addPack(name: String, url: String, sha256: String): String {

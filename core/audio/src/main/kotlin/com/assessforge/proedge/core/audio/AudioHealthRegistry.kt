@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Keeps a list of every voice and sound with its state, so that a silent one is found before it is needed. */
 @Singleton
@@ -96,13 +97,15 @@ class AudioHealthRegistry @Inject constructor(
     }
 
     /** Proves that Media3 can open and finish a file on this phone. The clip is a click of 18 ms. */
-    private suspend fun clipRow(now: Long): AudioHealthRow {
+    private suspend fun clipRow(now: Long): AudioHealthRow? {
         val file = testClip()
         val problem = try {
-            engine.playClip(Uri.fromFile(file))
-            null
+            val ended = withTimeoutOrNull(10_000) { engine.playClip(Uri.fromFile(file)) }
+            if (ended == null) "the sound does not end" else null
         } catch (stopped: CancellationException) {
             throw stopped
+        } catch (_: AudioBusyException) {
+            return null // says nothing about the player
         } catch (error: Exception) {
             error.message ?: error::class.simpleName
         }

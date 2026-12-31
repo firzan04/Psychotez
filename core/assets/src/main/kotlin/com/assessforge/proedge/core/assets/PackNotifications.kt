@@ -47,7 +47,7 @@ class PackNotifications @Inject constructor(@param:ApplicationContext private va
         manager.getNotificationChannel(CHANNEL_DONE)?.importance != NotificationManager.IMPORTANCE_NONE
 
     fun foregroundInfo(pack: AssetPack, progress: PackProgress, cancel: PendingIntent): ForegroundInfo = foreground(
-        "progress:${pack.id}",
+        progressKey(pack),
         base(CHANNEL_PROGRESS)
             .setContentTitle(context.getString(R.string.assets_downloading, pack.name))
             .setContentText(describe(progress))
@@ -67,6 +67,11 @@ class PackNotifications @Inject constructor(@param:ApplicationContext private va
             .addAction(0, context.getString(R.string.assets_cancel), cancel)
             .build(),
     )
+
+    /** Needed when Android did not allow a foreground service. Otherwise the service takes its notification away itself. */
+    fun removeProgress(pack: AssetPack) = manager.cancel(progressKey(pack).hashCode())
+
+    private fun progressKey(pack: AssetPack) = "progress:${pack.id}"
 
     fun update(info: ForegroundInfo) = post(info.notificationId, info.notification)
 

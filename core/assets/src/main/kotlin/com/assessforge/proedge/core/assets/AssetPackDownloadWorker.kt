@@ -71,9 +71,11 @@ class AssetPackDownloadWorker @AssistedInject constructor(
                 }
             }
         } catch (stopped: CancellationException) {
+            notifications.removeProgress(pack)
             withContext(NonCancellable) { afterStop(pack, root) }
             throw stopped
         }
+        notifications.removeProgress(pack)
 
         return when (result) {
             is InstallResult.Ready -> {

@@ -18,7 +18,11 @@ import kotlinx.coroutines.withContext
 /** Layer 3: sound files and the sound of videos. Media3 pauses, ducks and reacts to unplugged headphones by itself. */
 @OptIn(UnstableApi::class) // choosing the decoders is not yet a stable part of Media3
 internal class ClipPlayer(private val context: Context) {
-    /** Returns when the file has ended. Cancelling stops it. */
+    /**
+     * Returns when the file has ended, or earlier when the headphones are pulled out. Cancelling stops it.
+     *
+     * @throws AudioBusyException when another app, such as a phone call, keeps the sound. Media3 itself would wait forever.
+     */
     suspend fun play(uri: Uri) = withContext(Dispatchers.Main) {
         val ended = CompletableDeferred<Unit>()
         // If the phone's own decoder fails, Media3 tries the next one instead of staying silent.
@@ -29,6 +33,13 @@ internal class ClipPlayer(private val context: Context) {
         try {
             player.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) { if (playbackState == Player.STATE_ENDED) ended.complete(Unit) }
+                override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                    if (playWhenReady) return
+                    when (reason) {
+                        Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS -> ended.completeExceptionally(AudioBusyException())
+                        Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY -> ended.complete(Unit)
+                    }
+                }
                 override fun onPlayerError(error: PlaybackException) { ended.completeExceptionally(error) }
             })
             player.setMediaItem(MediaItem.fromUri(uri))
