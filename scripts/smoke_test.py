@@ -25,6 +25,18 @@ def adb(*arguments, binary=False):
 def screen():
     """All visible elements as (text, left, top, right, bottom)."""
     for _ in range(5):
+        items = read_screen()
+        hung = next((item[0] for item in items if "isn't responding" in item[0]), None)
+        if hung is None or "AssessForge" in hung:
+            return items
+        # The emulator is slow after its start, and Android's own home screen gives up. That is not this app.
+        print("closing:", hung)
+        tap(next(item for item in items if item[0] in ("Close app", "Wait")))
+    raise SystemExit("cannot get past the messages of other apps")
+
+
+def read_screen():
+    for _ in range(5):
         adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
         text = adb("exec-out", "cat", "/sdcard/ui.xml")
         try:
