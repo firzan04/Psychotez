@@ -25,7 +25,7 @@ the bottom of the page. Test builds are signed with a public debug key and insta
 
 ## Build it yourself
 
-You need JDK 17 or newer, git, and the Android SDK (Android Studio brings it).
+You need JDK 17 or newer (21 to run the tests of the app on the computer), git, and the Android SDK (Android Studio brings it).
 
 ```
 ./build_apk.sh            # Windows: build_apk.bat

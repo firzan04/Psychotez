@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
           cache: gradle
 
       - name: Cache the native libraries
@@ -148,7 +148,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
           cache: gradle
       # The C++ part has no lint, so this job leaves it out.
       - run: ./gradlew :app:lintArm64Debug -PUSE_STUB_NATIVE=true
