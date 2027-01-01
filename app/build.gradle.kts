@@ -21,9 +21,10 @@ val minutesSince2026 = providers.exec {
 
 // Gradle fetches the Android that Robolectric runs on, so that its cache and its mirrors also hold for this file.
 val robolectricAndroid: Configuration by configurations.creating { isTransitive = false }
+val robolectricOldest: Configuration by configurations.creating { isTransitive = false } // of its own, or only the newer one would win
 val testAndroid = layout.buildDirectory.dir("robolectric")
 val fetchTestAndroid = tasks.register<Sync>("fetchTestAndroid") {
-    from(robolectricAndroid)
+    from(robolectricAndroid, robolectricOldest)
     into(testAndroid)
 }
 
@@ -170,6 +171,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     robolectricAndroid(libs.robolectric.android)
+    robolectricOldest(libs.robolectric.oldest)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
