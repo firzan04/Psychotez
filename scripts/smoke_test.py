@@ -282,6 +282,30 @@ def button(text, seconds=20):
     raise SystemExit(f"FAILED: no '{text}' to tap: {[item[0] for item in screen()]}")
 
 
+def start(text, seconds=60):
+    """Presses Start on the page of a pack and again on the card of its first part, until the first question shows text."""
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        check_alive()
+        items = screen()
+        if hit := find(text, among=items):
+            return hit
+        if press := next((item for item in items if item[0] == "Start"), None):
+            tap(press)
+        time.sleep(1)
+    picture("timeout")
+    raise SystemExit(f"FAILED: no '{text}' after {seconds} s: {[item[0] for item in screen()]}")
+
+
+def first_of(texts, tries=6):
+    """Scrolls down until one of these buttons is there."""
+    for _ in range(tries):
+        if hit := next((item for item in screen() if item[0] in texts), None):
+            return hit
+        scroll()
+    return None
+
+
 def see_result():
     """Ends the open test from its X and opens the result."""
     adb("shell", "input", "keyevent", "BACK")
@@ -301,8 +325,7 @@ show("On-device AI is in this build")
 to_top()
 tap(show("Start practising"))
 tap(show("Same or different", 30))
-tap(button("Start"))
-wait_for("1/", 30)
+start("Flag this question")
 picture("1a-question")
 see_result()
 picture("1b-result")
@@ -310,11 +333,10 @@ for _ in range(2):
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(1)
 tap(show("Coding test", 40))
-tap(button("Start"))
-wait_for("1/4", 30)
+start("1/4")
 for number in range(1, 5):
-    names = [item[0] for item in screen()]
-    if "Run" in names:  # a task about a database
+    task = first_of(["Run", "Try the examples"])
+    if task and task[0] == "Run":  # a task about a database
         tap(button("Code editor"))
         adb("shell", "input", "text", "SELECT%s1")
         if not any(item[0] == "Run" for item in screen()):
@@ -322,8 +344,8 @@ for number in range(1, 5):
         tap(button("Run"))
         wait_for("Rows: 1", 30, look=True)
         print("ran a statement")
-    elif "Try the examples" in names:
-        tap(button("Try the examples"))
+    elif task:
+        tap(task)
         time.sleep(3)
         if find("did not start"):
             raise SystemExit("FAILED: the JavaScript engine did not start")
