@@ -5,6 +5,10 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// The task itself and not its path as text: Gradle 9.9 stops for ever when it has to look up a path while it builds.
+evaluationDependsOn(":core:native")
+val fetchNativeDeps = project(":core:native").tasks.named("fetchNativeDeps")
+
 /** :core:native downloads it together with the other libraries. */
 val tesseract: Directory = rootProject.layout.projectDirectory.dir(".native-cache/tesseract")
 
@@ -28,7 +32,7 @@ dependencies {
     implementation(project(":core:native"))
     api(project(":core:database"))
     api(project(":core:ui"))
-    implementation(files(tesseract.file("tesseract.jar")).builtBy(":core:native:fetchNativeDeps"))
+    implementation(files(tesseract.file("tesseract.jar")).builtBy(fetchNativeDeps))
     implementation(libs.androidx.core)
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.hilt.work)
@@ -42,4 +46,4 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 
-tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(":core:native:fetchNativeDeps") }
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(fetchNativeDeps) }
