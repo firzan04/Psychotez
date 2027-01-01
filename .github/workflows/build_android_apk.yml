@@ -59,8 +59,8 @@ jobs:
       - name: Unit tests
         timeout-minutes: 25
         run: |
-          # Tests that stand still say nothing. After ten minutes the log gets what every thread of theirs waits for.
-          (sleep 600; for p in $(pgrep -f GradleWorkerMain); do jcmd "$p" GC.heap_info || true; jstack "$p" || true; done) &
+          # Tests that stand still say nothing. After ten minutes the log gets what their threads wait for, three times over.
+          (sleep 600; for i in 1 2 3; do for p in $(pgrep -f GradleWorkerMain); do jcmd "$p" GC.heap_info || true; jstack "$p" | grep -A 60 -E '^"(SDK|Default|WM)' || true; done; sleep 90; done) &
           trap "kill $! || true" EXIT
           ./gradlew :core:rules:test :core:assets:testDebugUnitTest :core:audio:testDebugUnitTest \
             :app:testArm64DebugUnitTest --continue --no-configuration-cache
