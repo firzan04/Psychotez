@@ -54,6 +54,9 @@ class Walker<A : ComponentActivity>(private val app: AppRule<A>, private val pre
         runCatching { (if (dialog) lists.onLast() else lists.onFirst()).performScrollToNode(what) }.isSuccess
     }
 
+    /** Waits for something that is not a text on the screen. */
+    fun until(what: String, met: () -> Boolean) = app.waitUntil(what, 20_000) { Shadows.shadowOf(Looper.getMainLooper()).idle(); met() }
+
     /** Lets the clock of the phone run, and that of the screen with it. */
     fun pass(seconds: Int) = repeat(seconds * 5) { Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200)); app.mainClock.advanceTimeBy(200) }
 
@@ -83,8 +86,8 @@ class Walker<A : ComponentActivity>(private val app: AppRule<A>, private val pre
     }
 
     /** Fills in whatever the question on the screen asks for. */
-    fun answerSomething() {
-        val button = hasText("Check") and hasClickAction()
+    fun answerSomething(check: String = "Check") {
+        val button = hasText(check) and hasClickAction()
         fun ready() = app.onAllNodes(button and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         val key = hasContentDescription("1") and hasClickAction()
         if (app.onAllNodes(key).fetchSemanticsNodes().isNotEmpty()) app.onAllNodes(key).onFirst().performScrollTo().performClick()

@@ -208,4 +208,11 @@
     </plurals>
     <string name="question_hint">How to solve this kind</string>
     <string name="bank_questionnaires">Open the questionnaires</string>
+    <string name="second_same">A second solution agrees with the key.</string>
+    <string name="second_unclear">The model’s answer fits none of the options. That says nothing about the key.</string>
+    <string name="second_differs">The model gets another answer: %1$s</string>
+    <string name="second_computed">The app worked out %1$s itself and trusts its own calculation. Report the question if you still think that something is wrong.</string>
+    <string name="second_ask">The key says %1$s. Models make mistakes too, so read both ways before you choose. The key stays until you change it.</string>
+    <string name="second_keep">Keep %1$s</string>
+    <string name="second_none">This question has no key yet. A suggestion counts only after you have chosen it.</string>
 </resources>

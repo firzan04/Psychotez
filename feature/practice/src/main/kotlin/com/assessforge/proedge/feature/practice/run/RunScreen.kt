@@ -122,7 +122,7 @@ private fun RunContent(run: Run, state: RunViewModel.State, model: RunViewModel,
                 Phase.PAUSED -> PausedPanel(Modifier.fillMaxSize(), model::resume)
                 Phase.OVERVIEW -> Overview(run, model::goTo)
                 Phase.RUNNING, Phase.CHECKED ->
-                    if (question != null) { QuestionBody(question, run.slot.answer ?: question.body.response.emptyAnswer(), run.phase == Phase.CHECKED, scroll, onAnswer = model::onAnswer); if (drawing) Scratchpad(model.drawings[place].orEmpty(), tool, scroll) { model.drawings[place] = it } }
+                    if (question != null) { QuestionBody(question, run.slot.answer ?: question.body.response.emptyAnswer(), run.phase == Phase.CHECKED, scroll, help = run.mode == RunMode.TRAINING, onAnswer = model::onAnswer); if (drawing) Scratchpad(model.drawings[place].orEmpty(), tool, scroll) { model.drawings[place] = it } }
                     else if (state.loaded && state.part == run.part && state.at == run.at) Box(Modifier.padding(16.dp)) { InfoCard { Words(tr(R.string.run_book_gone)) } }
                     else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 Phase.FINISHED -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }

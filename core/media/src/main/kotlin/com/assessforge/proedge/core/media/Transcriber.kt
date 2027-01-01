@@ -26,15 +26,18 @@ class HeardFile(val lengthMs: Long, val speech: List<Span>, val good: Int?, val 
 /** Turns a finished recording into text, piece by piece. Between two pieces any other heavy work gets its turn. */
 @Singleton
 class Transcriber @Inject constructor(private val ears: Ears, private val track: SoundTrack, private val heavy: HeavyWork, private val audio: UnifiedAudioEngine) {
-    /** @param progress gets a share from 0 to 1 */
-    suspend fun read(file: File, lang: Lang, progress: (Float) -> Unit = {}): HeardFile = withContext(Dispatchers.Default) {
+    /**
+     * @param words false when the words are already known from somewhere else
+     * @param progress gets a share from 0 to 1
+     */
+    suspend fun read(file: File, lang: Lang, words: Boolean = true, progress: (Float) -> Unit = {}): HeardFile = withContext(Dispatchers.Default) {
         val cutter = SpeechCutter(SENTENCE_END_MS); val loudness = Loudness(); val pieces = ArrayList<Piece>()
         val length = ears.finder().use { finder ->
             val n = track.read(file) { window -> val speech = finder.push(window); pieces += cutter.push(window, speech); loudness.push(window, speech >= 0.5f) }
             pieces += cutter.end(); n
         }
         val speech = spans(cutter.flags); currentCoroutineContext().ensureActive()
-        HeardFile(length, speech, loudness.percent, write(pieces, speech, lang, progress))
+        HeardFile(length, speech, loudness.percent, if (words) write(pieces, speech, lang, progress) else null)
     }
 
     private suspend fun write(pieces: List<Piece>, speech: List<Span>, lang: Lang, progress: (Float) -> Unit): Transcript? {

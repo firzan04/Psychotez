@@ -123,6 +123,25 @@
     <string name="iv_patience_short">Setelah hening sebentar</string>
     <string name="iv_patience_long">Setelah hening agak lama</string>
     <string name="iv_patience_button">Cuma lewat tombol</string>
+    <string name="iv_lead">Siapa yang tanya setelah jawabanmu</string>
+    <string name="iv_lead_phone">Aplikasi</string>
+    <string name="iv_lead_model">Model AI</string>
+    <string name="iv_lead_live">Gemini, lewat suara</string>
+    <string name="iv_lead_phone_text">Semua pertanyaan sudah ditulis dari awal. Jalan tanpa internet.</string>
+    <string name="iv_lead_model_phone">Setelah kamu menjawab, %1$s di HP-mu tanya satu hal soal jawabanmu. Nggak ada yang keluar dari HP.</string>
+    <string name="iv_lead_model_home">Setelah kamu menjawab, %1$s di komputer rumahmu tanya satu hal soal jawabanmu. Teks jawabanmu dikirim ke sana.</string>
+    <string name="iv_lead_model_cloud">Setelah kamu menjawab, %1$s tanya satu hal soal jawabanmu. Teks jawabanmu dikirim ke penyedianya, rekamannya nggak.</string>
+    <string name="iv_lead_live_text">Gemini memakai pertanyaan yang sama dan ngobrol langsung sama kamu. Suaramu dikirim ke Google selama kamu bicara, rekamannya tetap di HP. Paling lama %1$d menit.</string>
+    <string name="iv_live_limit">Batas bulan ini sudah tercapai, jadi Gemini nggak jalan. Pilih aplikasi, atau naikkan batasnya di pengaturan AI.</string>
+    <string name="iv_live_connecting">Menghubungi Gemini</string>
+    <string name="iv_live_caption">Yang dipahami Gemini muncul di sini.</string>
+    <string name="iv_live_cut">Sambungan ke Gemini putus. Aplikasinya lanjut ke pertanyaan berikutnya.</string>
+    <string name="iv_live_not_now">Gemini lagi nggak bisa memimpin wawancara ini, jadi aplikasinya yang bertanya.</string>
+    <string name="iv_model_thinking">Modelnya lagi memikirkan pertanyaan soal jawabanmu</string>
+    <string name="iv_model_skip">Nggak usah tunggu</string>
+    <string name="iv_model_silent">Kali ini modelnya nggak punya pertanyaan. Yang ini sudah ditulis dari awal.</string>
+    <string name="iv_model_too_short">Jawabanmu terlalu pendek buat modelnya. Pertanyaan ini sudah ditulis dari awal.</string>
+    <string name="iv_asked_by_model">Pertanyaan ini dari model AI.</string>
     <string name="iv_no_voice">HP ini belum punya suara buat bahasa ini. Pertanyaannya cuma ditampilkan.</string>
     <string name="iv_no_voice_get">Cek suaranya</string>
     <string name="iv_no_questions">Nggak ada pertanyaan yang cocok dengan pilihan ini.</string>
@@ -343,6 +362,9 @@
     </plurals>
     <plurals name="iv_text_waiting">
         <item quantity="other">%1$d jawaban masih ditulis</item>
+    </plurals>
+    <plurals name="iv_live_left">
+        <item quantity="other">Gemini lanjut waktu kamu berhenti bicara. Sisa sekitar %1$d menit.</item>
     </plurals>
     <plurals name="iv_pauses">
         <item quantity="other">%1$d jeda panjang</item>

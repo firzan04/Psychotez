@@ -9,6 +9,7 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
+import okhttp3.ConnectionSpec
 import okhttp3.OkHttpClient
 
 @Module
@@ -18,6 +19,7 @@ internal object AssetsModule {
     @Singleton
     fun packInstaller(): PackInstaller = PackInstaller(
         client = OkHttpClient.Builder()
+            .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS)) // the app may speak plain http, but only to a computer at home
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .build(),

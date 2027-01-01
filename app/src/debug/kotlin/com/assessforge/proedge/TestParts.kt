@@ -1,6 +1,12 @@
 package com.assessforge.proedge
 
+import com.assessforge.proedge.core.ai.AiDesk
+import com.assessforge.proedge.core.ai.AiSettings
+import com.assessforge.proedge.core.ai.KeySafe
+import com.assessforge.proedge.core.ai.ModelList
+import com.assessforge.proedge.core.ai.PhoneModel
 import com.assessforge.proedge.core.assets.AssetPackRepository
+import com.assessforge.proedge.core.assets.HeavyWork
 import com.assessforge.proedge.core.assets.StorageRootProvider
 import com.assessforge.proedge.core.audio.AudioHealthRegistry
 import com.assessforge.proedge.core.audio.UnifiedAudioEngine
@@ -14,15 +20,15 @@ import com.assessforge.proedge.core.importer.DemoSet
 import com.assessforge.proedge.core.importer.ImportFolders
 import com.assessforge.proedge.core.importer.LibraryRepository
 import com.assessforge.proedge.core.importer.SheetImporter
-import com.assessforge.proedge.core.session.Feeder
-import com.assessforge.proedge.core.session.QuestionLoader
-import com.assessforge.proedge.core.session.RunStore
 import com.assessforge.proedge.core.media.Microphone
 import com.assessforge.proedge.core.media.SoundTrack
 import com.assessforge.proedge.core.media.StudioCamera
 import com.assessforge.proedge.core.media.TakeCheck
 import com.assessforge.proedge.core.media.Transcriber
 import com.assessforge.proedge.core.media.Transcripts
+import com.assessforge.proedge.core.session.Feeder
+import com.assessforge.proedge.core.session.QuestionLoader
+import com.assessforge.proedge.core.session.RunStore
 import com.assessforge.proedge.feature.code.JsRunner
 import com.assessforge.proedge.feature.interview.InterviewStore
 import com.assessforge.proedge.feature.personality.PersonalityStore
@@ -70,4 +76,10 @@ interface TestParts {
     fun microphone(): Microphone
     fun reminders(): Reminders
     fun javaScript(): JsRunner
+    fun desk(): AiDesk
+    fun phoneModel(): PhoneModel
+    fun keys(): KeySafe
+    fun aiSettings(): AiSettings
+    fun models(): ModelList
+    fun heavy(): HeavyWork
 }

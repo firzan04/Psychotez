@@ -136,6 +136,7 @@ dependencies {
     implementation(project(":core:engine"))
     implementation(project(":core:media"))
     implementation(project(":core:ui"))
+    implementation(project(":core:ai"))
     implementation(project(":feature:library"))
     implementation(project(":feature:practice"))
     implementation(project(":feature:spatial"))
@@ -147,6 +148,7 @@ dependencies {
     implementation(project(":feature:personality"))
     implementation(project(":feature:interview"))
     implementation(project(":feature:code"))
+    implementation(project(":feature:assistant"))
 
     implementation(libs.androidx.core)
     implementation(libs.androidx.appcompat)
@@ -172,6 +174,8 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.sqlite.bundled.jvm)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.androidx.work.testing)
 
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.runner)

@@ -48,6 +48,7 @@ import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.ui.ResultCard
 import com.assessforge.proedge.ui.RunButtons
 import com.assessforge.proedge.ui.RunFacts
+import com.assessforge.proedge.ui.LocalModelHelp
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.StatusLine
@@ -62,6 +63,7 @@ import com.assessforge.proedge.ui.question.Why
 import com.assessforge.proedge.ui.tabular
 import com.assessforge.proedge.ui.tr
 import dagger.hilt.android.lifecycle.HiltViewModel
+import id.psychotez.ai.askWhy
 import id.psychotez.content.model.emptyAnswer
 import id.psychotez.pack.Score
 import id.psychotez.progress.EndState
@@ -113,6 +115,7 @@ internal fun Summary(r: RunResult, onBack: () -> Unit, onAgain: (String) -> Unit
         }
         if (r.pack.sections.size > 1) item(key = "parts") { InfoCard { CardTitle(tr(R.string.result_parts)); r.pack.sections.forEachIndexed { i, s -> val score = r.score(i); Column { Words(s.title.of(lang), weight = FontWeight.Medium); if (score.all > 0) Counts(score); if (score.unscored > 0) Muted(tr(R.string.result_unscored, score.unscored)) } } } }
         if (r.away.isNotEmpty()) item(key = "away") { AwayCard(r.away.map { it.position + 1 to it.ms }) }
+        item(key = "prepare") { remember(r, lang) { r.questions.mapNotNull { q -> q.question?.askWhy(q.answer, lang) } }.let { LocalModelHelp.current?.Prepare(it) } }
         item(key = "note") { NoteCard(r.run.note.orEmpty(), onNote) }
         item(key = "list") {
             InfoCard {

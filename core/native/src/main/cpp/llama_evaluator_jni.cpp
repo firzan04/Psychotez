@@ -110,6 +110,8 @@ std::string format_chat(const llama_model *model, const std::string &system, con
         }
         if (size >= 0) {
             out.resize(static_cast<size_t>(size));
+            // Some models think aloud first, for minutes on a phone. Their own format switches that off with an empty thought.
+            if (own_template != nullptr && std::string(own_template).find("<think>\\n\\n</think>") != std::string::npos) out += "<think>\n\n</think>\n\n";
             return out;
         }
     }

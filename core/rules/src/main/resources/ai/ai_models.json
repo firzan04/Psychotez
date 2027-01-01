@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "checkedOn": "2026-12-31",
+  "providers": {
+    "anthropic": {"base": "https://api.anthropic.com", "version": "2026-10-21"},
+    "gemini": {"base": "https://generativelanguage.googleapis.com", "version": "v1beta"}
+  },
+  "models": [
+    {"id": "claude-opus-5-6", "name": "Claude Opus 5.6", "provider": "anthropic", "default": true, "usdIn": 4.0, "usdOut": 20.0, "effort": "low", "beta": ["server-side-fallback-2026-07-01"], "fallbacks": "default", "kept": true},
+    {"id": "claude-sonnet-5-6", "name": "Claude Sonnet 5.6", "provider": "anthropic", "usdIn": 2.0, "usdOut": 10.0, "effort": "low", "beta": ["server-side-fallback-2026-07-01"], "fallbacks": "default"},
+    {"id": "claude-haiku-5-5", "name": "Claude Haiku 5.5", "provider": "anthropic", "usdIn": 0.1, "usdOut": 0.5, "effort": "low"},
+    {"id": "gemini-3.5-flash-lite", "name": "Gemini 3.5 Flash-Lite", "provider": "gemini", "default": true, "usdIn": 0.3, "usdOut": 2.5},
+    {"id": "gemini-3.8-flash", "name": "Gemini 3.8 Flash", "provider": "gemini", "usdIn": 1.5, "usdOut": 7.5},
+    {"id": "gemini-3.8-live", "name": "Gemini 3.8 Live", "provider": "gemini", "live": true, "usdPerMinuteIn": 0.005, "usdPerMinuteOut": 0.018}
+  ]
+}

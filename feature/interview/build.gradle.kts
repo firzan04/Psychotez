@@ -24,6 +24,7 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:engine"))
     implementation(project(":core:media"))
+    implementation(project(":core:ai"))
     implementation(libs.camera.compose)
     implementation(libs.media3.common)
     implementation(libs.media3.exoplayer)

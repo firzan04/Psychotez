@@ -88,4 +88,7 @@ internal object DatabaseModule {
 
     @Provides
     fun mediaFileDao(database: DeviceDatabase): MediaFileDao = database.media()
+
+    @Provides
+    fun aiDao(database: DeviceDatabase): AiDao = database.ai()
 }

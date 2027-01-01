@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
-    <!-- The tests download from a server on the phone itself, without https. -->
-    <application android:networkSecurityConfig="@xml/network_debug" tools:targetApi="24" />
-</manifest>

@@ -46,6 +46,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.assessforge.proedge.assets.AssetStudioScreen
 import com.assessforge.proedge.audio.AudioHealthScreen
+import com.assessforge.proedge.feature.assistant.AssistantHelp
+import com.assessforge.proedge.feature.assistant.AssistantNavigation
+import com.assessforge.proedge.feature.assistant.AssistantScreen
+import com.assessforge.proedge.feature.assistant.HomePcScreen
+import com.assessforge.proedge.feature.assistant.KeyScreen
+import com.assessforge.proedge.feature.assistant.ModelListScreen
 import com.assessforge.proedge.feature.etray.EtrayResultScreen
 import com.assessforge.proedge.feature.etray.EtrayScreen
 import com.assessforge.proedge.feature.games.sheet.NumberSheetResultScreen
@@ -112,12 +118,14 @@ import com.assessforge.proedge.feature.today.TrainingScreen
 import com.assessforge.proedge.home.HomeScreen
 import com.assessforge.proedge.home.HomeViewModel
 import com.assessforge.proedge.ui.App
+import com.assessforge.proedge.ui.LocalModelHelp
 import com.assessforge.proedge.ui.LocalSkills
 import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.TextAtMost
 import com.assessforge.proedge.ui.Words
 import com.assessforge.proedge.ui.tr
+import id.psychotez.ai.AiPlace
 import id.psychotez.content.model.Lang
 import id.psychotez.engine.AbilityDomain
 import id.psychotez.pack.Runner
@@ -133,6 +141,8 @@ object Routes {
     const val ASSETS = "assets"; const val AUDIO = "audio"; const val LIBRARY = "library"; const val PACKS = "packs"; const val FORMS = "forms"
     const val PERSONALITY = "personality"; const val CAREER = "career"
     const val INTERVIEWS = "interviews"; const val VOICE_BRIEF = "voicebrief"; const val MIRROR = "mirror"; const val READY = "ready"; const val STORIES = "stories"; const val VIDEO = "video"; const val RECORDINGS = "recordings"
+    const val ASSISTANT = "assistant"; const val HOME_PC = "homepc"; const val MODELS = "models"
+    fun aiKey(place: AiPlace) = "aikey/${place.name}"
     fun bank(id: String) = "bank/${Uri.encode(id)}"
     fun question(id: String) = "question/${Uri.encode(id)}"
     fun review(group: ReviewGroup) = "review/${group.name}"
@@ -178,7 +188,8 @@ fun AssessForgeRoot(root: RootViewModel = hiltViewModel()) {
         // Until the settings are read nobody knows where to start. That takes a few milliseconds.
         val first = started ?: return@Column; val entry by nav.currentBackStackEntryAsState(); val place = entry?.destination?.route?.takeWhile { it != '?' && it != '/' }
         val tabs = place != null && place !in ALONE && !WindowInsets.isImeVisible
-        Box(Modifier.weight(1f).then(if (tabs) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) { CompositionLocalProvider(LocalSkills provides root.skills) { Places(nav, if (first) Routes.TODAY else Routes.START, snackbar) } }
+        val help = remember(nav) { AssistantHelp({ nav.navigate(Routes.ASSISTANT) }, { nav.navigate(Routes.aiKey(it)) }) }
+        Box(Modifier.weight(1f).then(if (tabs) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) { CompositionLocalProvider(LocalSkills provides root.skills, LocalModelHelp provides help) { Places(nav, if (first) Routes.TODAY else Routes.START, snackbar) } }
         // Kept here, because the bar itself goes away while a session fills the screen.
         var last by rememberSaveable { mutableStateOf(Tab.TODAY) }; val root = Tab.entries.find { it.route == place }; LaunchedEffect(root) { root?.let { last = it } }
         if (tabs) Tabs(nav, root ?: last) { last = it }
@@ -298,6 +309,15 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
             override fun sounds() = nav.navigate(Routes.AUDIO)
         }
     }
+    val assistant = remember(nav) {
+        object : AssistantNavigation {
+            override fun back() = back()
+            override fun key(place: AiPlace) = nav.navigate(Routes.aiKey(place))
+            override fun home() = nav.navigate(Routes.HOME_PC)
+            override fun models() = nav.navigate(Routes.MODELS)
+            override fun packs() = nav.navigate(Routes.ASSETS)
+        }
+    }
     // A finished run gives way to its result, so that Back does not open it again. The same goes for "Once more".
     val toPack: (String) -> Unit = { pack -> nav.navigate(Routes.pack(pack)) { popUpTo(Routes.PACKS) } }
     val language: @Composable RowScope.() -> Unit = { LanguageButton() }
@@ -321,6 +341,10 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
         composable(Routes.MORE) { ScreenFrame(tr(R.string.tab_more), actions = language, snackbar = snackbar) { HomeScreen(state, home::onAction, open = { nav.navigate(it) }, it) } }
         composable(Routes.ASSETS) { ScreenFrame(tr(R.string.assets_title), back, language, snackbar) { AssetStudioScreen(it) } }
         composable(Routes.AUDIO) { ScreenFrame(tr(R.string.audio_title), back, language, snackbar) { AudioHealthScreen(it) } }
+        composable(Routes.ASSISTANT) { AssistantScreen(assistant) }
+        composable("aikey/{place}", listOf(text("place"))) { KeyScreen(assistant) }
+        composable(Routes.HOME_PC) { HomePcScreen(assistant) }
+        composable(Routes.MODELS) { ModelListScreen(back) }
         composable("library?find={find}", listOf(maybe("find"))) { LibraryScreen(library) }
         composable(Routes.PERSONALITY) { PersonalityHubScreen(personality) }
         composable("instrument/{instrument}", listOf(text("instrument"))) { InstrumentScreen(personality) }

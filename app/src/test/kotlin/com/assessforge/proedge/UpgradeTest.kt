@@ -2,12 +2,14 @@ package com.assessforge.proedge
 
 import android.app.Application
 import androidx.room3.Room
+import androidx.room3.RoomDatabase
 import androidx.room3.useReaderConnection
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.assessforge.proedge.core.database.DeviceDatabase
 import id.psychotez.progress.ProgressDatabase
 import java.io.File
 import kotlinx.coroutines.flow.first
@@ -27,7 +29,7 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = Application::class)
 class UpgradeTest {
-    private val schemas = File("../core/database/schemas/id.psychotez.progress.ProgressDatabase")
+    private fun schemas(name: String) = File("../core/database/schemas/$name").listFiles()!!.sortedBy { it.nameWithoutExtension.toInt() }
     private fun SQLiteConnection.build(schema: JsonObject) {
         val db = schema.getValue("database").jsonObject
         for (e in db.getValue("entities").jsonArray.map { it.jsonObject }) { val name = e.getValue("tableName").jsonPrimitive.content; for (sql in listOf(e.getValue("createSql")) + e["indices"]?.jsonArray.orEmpty().map { it.jsonObject.getValue("createSql") }) execSQL(sql.jsonPrimitive.content.replace("\${TABLE_NAME}", name)) }
@@ -35,12 +37,16 @@ class UpgradeTest {
     }
 
     @Test fun everyOlderFile() = runBlocking {
-        val versions = schemas.listFiles()!!.map { it.nameWithoutExtension.toInt() }.sorted(); assertTrue("$versions", versions.size >= 3)
-        for (v in versions) {
-            val file = ApplicationProvider.getApplicationContext<Application>().getDatabasePath("old-$v.db").also { it.parentFile!!.mkdirs() }
-            BundledSQLiteDriver().open(file.path).let { c -> c.build(Json.parseToJsonElement(schemas.resolve("$v.json").readText()).jsonObject); c.close() }
-            val db = Room.databaseBuilder<ProgressDatabase>(ApplicationProvider.getApplicationContext(), file.path).setDriver(BundledSQLiteDriver()).build()
-            assertEquals("version $v", versions.last(), db.useReaderConnection { it.usePrepared("PRAGMA user_version") { s -> s.step(); s.getLong(0).toInt() } }); assertTrue(db.personality().attempts().first().isEmpty()); db.close()
+        open<ProgressDatabase>("id.psychotez.progress.ProgressDatabase", atLeast = 3) { assertTrue(it.personality().attempts().first().isEmpty()) }
+        open<DeviceDatabase>("com.assessforge.proedge.core.database.DeviceDatabase", atLeast = 3) { assertTrue(it.assetPacks().all().isEmpty() && it.ai().refs().isEmpty()) }
+    }
+    private suspend inline fun <reified D : RoomDatabase> open(name: String, atLeast: Int, look: suspend (D) -> Unit) {
+        val files = schemas(name); val last = files.last().nameWithoutExtension.toInt(); assertTrue("$files", files.size >= atLeast)
+        for (schema in files) {
+            val file = ApplicationProvider.getApplicationContext<Application>().getDatabasePath("old-${schema.nameWithoutExtension}-${D::class.simpleName}.db").also { it.parentFile!!.mkdirs() }
+            BundledSQLiteDriver().open(file.path).let { c -> c.build(Json.parseToJsonElement(schema.readText()).jsonObject); c.close() }
+            val db = Room.databaseBuilder<D>(ApplicationProvider.getApplicationContext(), file.path).setDriver(BundledSQLiteDriver()).build()
+            assertEquals("${schema.name} of $name", last, db.useReaderConnection { it.usePrepared("PRAGMA user_version") { s -> s.step(); s.getLong(0).toInt() } }); look(db); db.close()
         }
     }
 }

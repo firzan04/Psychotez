@@ -124,7 +124,7 @@ class InterviewScreensTest {
 
     /** The app asks, hears the answer end, asks once more, and goes on. Nine seconds pass until the app knows that this computer has no voice. A second passes before "Start", because the page before it has a button with the same word and goes away slowly. */
     @Test fun voice() = walk.through {
-        runBlocking { store.keepFormat(InterviewFormats.voice.copy(questions = 2)) }; hub(); tap("Voice interview"); waitFor("The answer ends"); picture("voice-brief"); pass(9); tapButton("Start"); waitFor("Headphones work best"); pass(1); tapButton("Start")
+        runBlocking { store.keepFormat(InterviewFormats.voice.copy(questions = 2)) }; hub(); tap("Voice interview"); waitFor("The answer ends"); picture("voice-brief"); pass(9); tapButton("Start"); waitFor("Question 1 of"); pass(1); tapButton("Start")
         fun answer(real: Long = 200) { stage.microphone.talking = true; Thread.sleep(real); stage.microphone.talking = false }
         waitFor("The app is asking"); pass(12); waitFor("Your turn"); stage.microphone.talking = true; Thread.sleep(100); picture("voice"); stage.microphone.talking = false; waitFor("One more question about your answer"); assertEquals(TakeEnd.GOOD, takes().single().end)
         // Speaking while the app still asks: the answer begins at once.
@@ -134,7 +134,7 @@ class InterviewScreensTest {
         tapButton("Go on"); pass(12); waitFor("Your turn"); answer(); waitFor("One more question about your answer"); pass(12); waitFor("Your turn"); answer(); waitFor("The interview"); assertEquals(5, takes().size); read(); waitFor("words a minute"); tap("take 2"); waitFor("Sound only"); picture("voice-answer")
     }
 
-    @Test fun noMicrophone() = walk.through { stage.microphone.taken = true; hub(); tap("Voice interview"); tapButton("Start"); waitFor("Headphones work best"); pass(1); tapButton("Start"); waitFor("The microphone does not answer"); picture("no-microphone"); assertTrue(takes().isEmpty()) }
+    @Test fun noMicrophone() = walk.through { stage.microphone.taken = true; hub(); tap("Voice interview"); tapButton("Start"); waitFor("Question 1 of"); pass(1); tapButton("Start"); waitFor("The microphone does not answer"); picture("no-microphone"); assertTrue(takes().isEmpty()) }
 
     /** Without a speech pack there is no text, but there are pauses and loudness. */
     @Test fun noPack() = walk.through {
@@ -159,7 +159,7 @@ class InterviewScreensTest {
         val old = File(folder, "pump.id.srt").apply { writeBytes("1\n00:00:00,000 --> 00:00:02,000\nTutup katupnya, \u201cpelan\u201d.\n".toByteArray(charset("windows-1252"))) }
         hub(); tap("Your own video"); waitFor("only keeps the link"); picture("video-empty"); pick("Choose a file", film); waitFor("cannot decode H.265 (HEVC)"); picture("video-codec")
         pick("Add subtitles (.srt)", english); waitFor("Then open the drain."); pick("Add subtitles (.srt)", old); waitFor("Tutup katupnya, \u201cpelan\u201d."); picture("video-subtitles"); assertFalse("two files at most", sees("Add subtitles (.srt)"))
-        button("Remove pump.en.srt"); waitFor("Add subtitles (.srt)"); assertFalse(sees("Then open the drain.")); pick("Add subtitles (.srt)", film); waitFor("pump.mp4 holds no subtitles"); picture("video-bad")
+        button("Remove pump.en.srt"); waitFor("Add subtitles (.srt)"); app.waitUntil(5_000) { !sees("Then open the drain.") }; pick("Add subtitles (.srt)", film); waitFor("pump.mp4 holds no subtitles"); picture("video-bad")
         pick("Choose another file", File(folder, "gone.mp4")); waitFor("no longer there"); pick("Choose another file", english); waitFor("cannot open this file"); picture("video-closed")
     }
     @Test fun dayBeforeTheTest() {

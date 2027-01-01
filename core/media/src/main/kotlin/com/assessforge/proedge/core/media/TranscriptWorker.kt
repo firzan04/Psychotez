@@ -75,10 +75,13 @@ class Transcripts @Inject constructor(@param:ApplicationContext private val cont
     private suspend fun read(take: InterviewTakeRow, show: (Writing) -> Unit): InterviewTakeRow {
         val file = take.mediaId?.let { media.find(it) } ?: return take.copy(transcriptState = TranscriptState.FAILED); val run = dao.run(take.runId) ?: return take.copy(transcriptState = TranscriptState.FAILED)
         return try {
-            val heard = transcriber.read(File(file.path), Lang.valueOf(run.language)) { share -> Writing(take.takeId, share).let { mutableNow.value = it; show(it) } }
+            val before = take.transcriptJson?.let { InterviewJson.decodeFromString(Transcript.serializer(), it) }; val lang = Lang.valueOf(run.language)
+            val heard = transcriber.read(File(file.path), lang, words = before?.live != true) { share -> Writing(take.takeId, share).let { mutableNow.value = it; show(it) } }
             val rules = dao.words().first().mapNotNull { w -> w.replacement?.let { w.word to it } }.toMap()
-            val text = heard.transcript?.let { t -> t.copy(said = t.said.map { it.copy(text = correct(it.text, rules)) }) }
-            finish(take, text, heard.speech, heard.good, heard.lengthMs)
+            // A spoken conversation with a model brings its own words. Only their places in the recording are still missing.
+            val said = if (before?.live == true) before.over(heard.speech, heard.lengthMs) else heard.transcript
+            val text = said?.let { t -> t.copy(said = t.said.map { it.copy(text = correct(it.text, rules)) }, asked = before?.asked) }
+            finish(take, text, text ?: Transcript(lang, "", emptyList(), heard.speech, before?.asked), heard.speech, heard.good, heard.lengthMs)
         } catch (error: IOException) {
             Log.w(TAG, "take not read: ${error.message}"); take.copy(transcriptState = TranscriptState.FAILED)
         } catch (error: IllegalStateException) {
@@ -86,12 +89,12 @@ class Transcripts @Inject constructor(@param:ApplicationContext private val cont
             Log.w(TAG, "take not read", error); take.copy(transcriptState = TranscriptState.FAILED)
         }
     }
-    private fun finish(take: InterviewTakeRow, text: Transcript?, speech: List<Span>, good: Int?, lengthMs: Long): InterviewTakeRow {
+    private fun finish(take: InterviewTakeRow, text: Transcript?, kept: Transcript, speech: List<Span>, good: Int?, lengthMs: Long): InterviewTakeRow {
         val limit = take.answerLimitMs
         return take.copy(
             transcriptState = if (text == null) TranscriptState.FACTS else TranscriptState.DONE,
             // Without text the places of the pauses are still worth keeping, for the marks on the time line.
-            transcriptJson = InterviewJson.encodeToString(Transcript.serializer(), text ?: Transcript(Lang.EN, "", emptyList(), speech)),
+            transcriptJson = InterviewJson.encodeToString(Transcript.serializer(), kept),
             factsJson = InterviewJson.encodeToString(id.psychotez.interview.AnswerFacts.serializer(), answerFacts(lengthMs, limit, text, speech, good)),
         )
     }

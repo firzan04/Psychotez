@@ -22,8 +22,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** @property peakDb how loud it is right now */
 data class VoiceLevel(val peakDb: Float = -90f, val speaking: Boolean = false)
@@ -37,6 +40,9 @@ class VoiceLink @Inject constructor(private val microphone: Microphone, private 
     private sealed interface Mode { data object Idle : Mode; class Talk(val barge: BargeIn, val heard: CompletableDeferred<Unit>) : Mode
         class Answer(val wav: WavFile, val cutter: SpeechCutter, val sentences: SpeechCutter, val longestMs: Long, val patienceMs: Int?, val early: Boolean, val end: CompletableDeferred<VoiceAnswer>) : Mode { var begun = false; var spoke = false; @Volatile var pressed = false; var silentMs = 0 } }
     @Volatile private var mode: Mode = Mode.Idle
+    /** The answer that the captions belong to. Its last sentence is still being written when it is over. */
+    @Volatile private var last: Mode.Answer? = null
+    private val unwritten = MutableStateFlow(0)
     private val memory = ArrayDeque<FloatArray>()
     private val mutableLevel = MutableStateFlow(VoiceLevel()); val level: StateFlow<VoiceLevel> = mutableLevel.asStateFlow()
     private val mutableCaption = MutableStateFlow(""); val caption: StateFlow<String> = mutableCaption.asStateFlow()
@@ -59,13 +65,13 @@ class VoiceLink @Inject constructor(private val microphone: Microphone, private 
                         is Mode.Talk -> if (now.barge.push(speech >= 0.5f, meanDb(window))) now.heard.complete(Unit)
                         is Mode.Answer -> {
                             if (of !== now) { of = now; fixed = "" }
-                            now.take(window, speech) { piece -> if (bySentence) sentences.trySend(now to piece) }
+                            now.take(window, speech) { piece -> if (bySentence) { unwritten.update { it + 1 }; sentences.trySend(now to piece) } }
                             live?.push(window)?.let { c -> val text = (fixed + " " + c.text).trim(); if (c.ended) fixed = text; if (mode === now) mutableCaption.value = text }
                         }
                     }
                 }
             } finally {
-                (mode as? Mode.Answer)?.let { it.wav.close(); it.end.cancel() }; mode = Mode.Idle; finder.close(); live?.close(); sentences.close()
+                (mode as? Mode.Answer)?.let { it.wav.close(); it.end.cancel() }; mode = Mode.Idle; unwritten.value = 0; finder.close(); live?.close(); sentences.close()
             }
         }
     }
@@ -85,9 +91,11 @@ class VoiceLink @Inject constructor(private val microphone: Microphone, private 
         var open: CarefulEars? = null
         try {
             for ((of, piece) in sentences) {
-                if (mode !== of) continue // the answer is over
-                val text = heavy.run(HeavyWork.Job.TRANSCRIPT) { val now = open ?: ears.careful(lang)?.also { open = it }; now?.write(piece.samples)?.let(::cleanHeard).orEmpty() }
-                if (mode === of && text.isNotEmpty()) mutableCaption.value = (mutableCaption.value + " " + text).trim()
+                if (last === of) { // otherwise another answer has begun
+                    val text = heavy.run(HeavyWork.Job.TRANSCRIPT) { val now = open ?: ears.careful(lang)?.also { open = it }; now?.write(piece.samples)?.let(::cleanHeard).orEmpty() }
+                    if (last === of && text.isNotEmpty()) mutableCaption.value = (mutableCaption.value + " " + text).trim()
+                }
+                unwritten.update { (it - 1).coerceAtLeast(0) }
             }
         } finally { open?.close() }
     }
@@ -104,10 +112,12 @@ class VoiceLink @Inject constructor(private val microphone: Microphone, private 
     suspend fun answer(file: File, longestMs: Long, patienceMs: Int?, early: Boolean): VoiceAnswer {
         mutableCaption.value = ""
         val now = Mode.Answer(WavFile(file), SpeechCutter(patienceMs ?: 1_400), SpeechCutter(750), longestMs, patienceMs, early, CompletableDeferred())
-        mode = now
+        last = now; mode = now
         try { return now.end.await() } finally { if (mode === now) mode = Mode.Idle }
     }
+    /** What the last answer said, as far as it was understood. Waits a moment for its last sentence. */
+    suspend fun heard(): String { withTimeoutOrNull(WRITTEN_MS) { unwritten.first { it == 0 } }; return caption.value }
     fun finish() { (mode as? Mode.Answer)?.pressed = true }
 
-    private companion object { /** One second and a bit. */ const val BACK = SPEECH_RATE * 11 / 10 / WINDOW }
+    private companion object { const val WRITTEN_MS = 6_000L; /** One second and a bit. */ const val BACK = SPEECH_RATE * 11 / 10 / WINDOW }
 }

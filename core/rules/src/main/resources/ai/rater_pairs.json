@@ -1,0 +1,37 @@
+[
+  {
+    "lang": "ID",
+    "technical": false,
+    "question": "Ceritakan satu masalah di tempat kerja yang kamu selesaikan sendiri.",
+    "weak": "Ya kami biasa saja menyelesaikan masalah. Kami kerja bersama dan akhirnya beres. Pokoknya semua lancar dan orang senang.",
+    "strong": "Bulan Maret laporan stok di gudang selalu selisih, padahal audit tinggal dua minggu. Tugas saya mencari sebabnya. Saya bandingkan catatan tiga shift, dan ternyata barang retur dihitung dua kali. Saya putuskan memakai satu formulir untuk retur, karena dua formulir membuat orang bingung. Saya latih tiga petugas selama satu jam. Setelah dua minggu selisihnya turun dari 42 menjadi 3 barang, dan auditor menyetujui laporan kami. Saya belajar bahwa sebab harus dicari dulu sebelum orang disalahkan."
+  },
+  {
+    "lang": "EN",
+    "technical": false,
+    "question": "Tell me about a time when you had to convince somebody.",
+    "weak": "I am good at convincing people. I think communication is very important, and people usually agree with me in the end.",
+    "strong": "Last year our team wanted to skip the test week, because the customer was waiting. I was responsible for quality. I made a list of the five faults we had found in the week before, and I showed how long each repair would take after the launch. My manager was worried about the date, so I offered to test only the two riskiest parts in three days. She agreed. We found one serious fault, repaired it, and the launch was only three days late. Since then the short test is part of every plan."
+  },
+  {
+    "lang": "ID",
+    "technical": true,
+    "question": "Mengapa data harus dicadangkan di tempat yang berbeda?",
+    "weak": "Supaya aman. Data itu penting sekali, jadi harus dicadangkan.",
+    "strong": "Cadangan di tempat yang sama bisa hilang bersama data aslinya, misalnya karena kebakaran, pencurian atau virus yang mengunci semua komputer. Kalau cadangan ada di tempat lain, satu kejadian tidak merusak keduanya. Batasnya, cadangan itu juga harus dicoba, karena berkas yang tidak bisa dibuka tidak berguna. Di kantor lama saya, kami menyimpan satu salinan di gedung kedua dan mencoba memulihkannya setiap bulan. Satu kali kami menemukan salinan yang rusak dan langsung membuat yang baru."
+  },
+  {
+    "lang": "EN",
+    "technical": true,
+    "question": "Why do you check a pressure gauge against a second one?",
+    "weak": "Because the rules say so and it is always better to check things twice.",
+    "strong": "A single gauge can drift slowly, and nobody sees it, because the needle still moves. A second gauge that was calibrated shows the difference. Without it you could run a line above its limit and believe that everything is fine. It does not help when both gauges hang on the same blocked pipe, so I also look at the flow. In my last job the two values differed by half a bar. We took the old gauge out, and its spring was worn."
+  },
+  {
+    "lang": "ID",
+    "technical": false,
+    "question": "Ceritakan satu kesalahan yang kamu buat, dan apa yang kamu lakukan setelah itu.",
+    "weak": "Saya jarang membuat kesalahan. Mungkin kelemahan saya terlalu teliti. Tapi itu sebenarnya bagus untuk perusahaan.",
+    "strong": "Di minggu kedua kerja, saya mengirim daftar harga lama ke satu pelanggan besar. Saya sadar satu jam kemudian waktu memeriksa email. Saya langsung menelepon pelanggan itu, menjelaskan kesalahan saya, dan mengirim daftar yang benar. Lalu saya memberi tahu atasan saya sebelum dia mendengarnya dari orang lain. Supaya tidak terulang, saya memberi tanggal di nama setiap berkas dan menghapus versi lama dari folder bersama. Pelanggan itu tetap memesan 200 unit, dan sampai sekarang tim saya memakai cara memberi nama itu."
+  }
+]

@@ -6,8 +6,19 @@ import kotlinx.serialization.Serializable
 /** Words with their place in the recording, in milliseconds. */
 @Serializable data class Said(val start: Long, val end: Long, val text: String)
 @Serializable data class Span(val start: Long, val end: Long) { val length get() = end - start }
-/** @property model which recogniser wrote it. @property speech where somebody speaks. Pauses are counted from it, not from the words */
-@Serializable data class Transcript(val lang: Lang, val model: String, val said: List<Said>, val speech: List<Span> = emptyList()) { val text get() = said.joinToString(" ") { it.text } }
+/**
+ * @property model which recogniser wrote it
+ * @property speech where somebody speaks. Pauses are counted from it, not from the words
+ * @property asked the question, when it is not one of the prepared ones
+ */
+@Serializable data class Transcript(val lang: Lang, val model: String, val said: List<Said>, val speech: List<Span> = emptyList(), val asked: String? = null) {
+    val text get() = said.joinToString(" ") { it.text }
+    /** The words came from the server of a spoken conversation, and not from a recogniser of the app. */
+    val live get() = model == LIVE && said.isNotEmpty()
+    /** Gives the sentences their places in the recording, as far as that can be told without times. */
+    fun over(speech: List<Span>, lengthMs: Long) = copy(said = sentences(Said(speech.firstOrNull()?.start ?: 0, speech.lastOrNull()?.end ?: lengthMs, text)), speech = speech)
+    companion object { const val LIVE = "live" }
+}
 
 /** One piece of text as sentences. The recogniser gives no time for each word, so the time is shared out by length. */
 fun sentences(piece: Said): List<Said> {

@@ -144,4 +144,7 @@
         <item quantity="one">%1$d pack is being finished without a new download.</item>
         <item quantity="other">%1$d packs are being finished without a new download.</item>
     </plurals>
+    <string name="home_assistant">Help from AI models</string>
+    <string name="home_assistant_text">A model on your phone, on your own computer, or with your own key. It explains and comments, and it never changes a score.</string>
+    <string name="home_open_assistant">Choose the models</string>
 </resources>

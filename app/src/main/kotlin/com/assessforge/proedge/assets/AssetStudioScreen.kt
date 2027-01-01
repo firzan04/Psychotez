@@ -151,7 +151,7 @@ private fun PackCard(status: PackStatus, state: AssetStudioViewModel.State, onAc
     InfoCard(border = if (row.state == PackState.COMPLETED) App.colors.good else App.colors.outline.copy(alpha = 0.45f)) {
         Text(pack.name, style = MaterialTheme.typography.titleMedium)
         Muted(listOfNotNull(pack.locale, fileSize(pack.bytes), pack.license.ifEmpty { null }, if (pack.recommended) stringResource(R.string.assets_recommended) else null).joinToString(" · "))
-        if (pack.minRamGb > state.memoryGb && row.state != PackState.COMPLETED) StatusLine(UiR.drawable.ic_warning, stringResource(R.string.assets_needs_memory, pack.minRamGb), App.colors.warn)
+        /* A phone sold with 6 GB shows a little less. */ if (pack.minRamGb > state.memoryGb + 1 && row.state != PackState.COMPLETED) StatusLine(UiR.drawable.ic_warning, stringResource(R.string.assets_needs_memory, pack.minRamGb), App.colors.warn)
         // A model the user brought along cannot be downloaded again.
         val gone = pack.id.startsWith(AssetPackRepository.CUSTOM) && !row.state.isWorking && row.state != PackState.COMPLETED
         if (gone) Failure(stringResource(R.string.state_custom_gone), row.errorMessage) else PackStateLine(status, state.settings.wifiOnly)

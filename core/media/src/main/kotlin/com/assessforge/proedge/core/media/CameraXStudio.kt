@@ -74,6 +74,7 @@ internal class CameraXStudio @Inject constructor(
     @Volatile private var recording: Recording? = null
 
     override suspend fun open(owner: LifecycleOwner, use: CameraUse, lessDetail: Boolean) {
+        heavy.cameraOpens()
         if (use != CameraUse.RECORD) return show(owner, use, lessDetail)
         heavy.run(HeavyWork.Job.CAMERA) { audio.releaseIdle(); show(owner, use, lessDetail) }
     }

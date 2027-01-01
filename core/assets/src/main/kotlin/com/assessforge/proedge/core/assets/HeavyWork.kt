@@ -1,5 +1,6 @@
 package com.assessforge.proedge.core.assets
 
+import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,11 @@ class HeavyWork @Inject constructor() {
     private val mutableNow = MutableStateFlow<Job?>(null)
     /** What runs at the moment. */
     val now: StateFlow<Job?> = mutableNow.asStateFlow()
+
+    private val beforeCamera = CopyOnWriteArrayList<suspend () -> Unit>()
+    /** [act] stops what can be done later and gives its memory back. It runs each time before the camera opens, and must not wait for this lock. */
+    fun onCamera(act: suspend () -> Unit) { beforeCamera += act }
+    suspend fun cameraOpens() = beforeCamera.forEach { it() }
 
     suspend fun <T> run(job: Job, block: suspend () -> T): T { lock.lock(); return held(job, block) }
 

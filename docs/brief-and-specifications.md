@@ -93,8 +93,16 @@ the specification in each case, because it is newer and more detailed. Nothing h
 | Files of the voice interview | Not named | WAV, which a closed app cannot leave half written |
 | Check before a test | On the last day | Also when the plan for the test has no parts yet |
 
-## Still to decide, before the phase that needs it
+## Decided in phase 7
 
-| Topic | Brief | Specifications | Phase |
-| --- | --- | --- | --- |
-| API key storage | `EncryptedSharedPreferences` | Not mentioned | 7. That library is deprecated. Android Keystore with a small encrypted file does the same |
+| Topic | Specifications | In the code |
+| --- | --- | --- |
+| API key storage | `EncryptedSharedPreferences` in the brief, one small encrypted file later | A file per key in `noBackupFilesDir`, locked with AES-GCM by a key that never leaves the Android Keystore. The library of the brief is deprecated |
+| Format for the small model on the phone | JSON with one-letter names | Plain lines with fixed beginnings, which the grammar writes. In tests with both Qwen3.5 models, JSON fields stayed empty or held only a comma. Larger models at home and in the cloud still answer in JSON |
+| What the small model is asked for | Also the rule behind a question, the kind of mistake, and what to practise | Steps, why the key is right, and why the answer is wrong. For the other three it guessed |
+| Ratings by the small model | Five marks with quotes that it copies | It names the number of a sentence and says "clear", "partly" or "none". The app turns that into marks, and the quote is the sentence itself, so it cannot be invented |
+| Recommended model | 2B for phones with 8 GB, 0.8B for 6 GB | 2B from 6 GB on. It explained most of 48 test questions well and sorted all five pairs of the rater check, the 0.8B did neither. The 0.8B stays in the list for phones with less memory |
+| More checks of a text | Five | Also: calculations in the text are worked out again, the text has to arrive at the number of the key, and an easy version may neither lose nor add a number, nor repeat the question |
+| A question after an interview answer | No limits on its content | Questions about family, health, religion, origin and politics are not shown |
+| Cognitive Abilities 1 | Its content never leaves the phone | Questions of this file are never offered to a computer at home or to a cloud model |
+| Saved texts and costs | Not placed | In `device.db`, which no backup holds |

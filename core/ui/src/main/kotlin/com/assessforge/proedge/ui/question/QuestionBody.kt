@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.assessforge.proedge.ui.App
+import com.assessforge.proedge.ui.AskModel
 import com.assessforge.proedge.ui.BlockView
 import com.assessforge.proedge.ui.InfoCard
 import com.assessforge.proedge.ui.Muted
@@ -50,7 +51,11 @@ import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.Words
 import com.assessforge.proedge.ui.question.QuestionPane
 import com.assessforge.proedge.ui.question.RenderMode
+import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.tr
+import id.psychotez.ai.askEasy
+import id.psychotez.ai.askRating
+import id.psychotez.ai.askWhy
 import id.psychotez.content.model.Answer
 import id.psychotez.content.model.Block
 import id.psychotez.content.model.ItemType
@@ -62,13 +67,16 @@ import id.psychotez.pack.Question
 @Composable
 fun ExampleBody(q: Question, scroll: ScrollState) = QuestionBody(q, q.body.response.emptyAnswer(), true, scroll, example = true) {}
 
-/** A whole question: its material on top or on the left, the question and its answers below or on the right. */
+/**
+ * A whole question: its material on top or on the left, the question and its answers below or on the right.
+ * @param help a model may say the question again in easy words. Never in a test
+ */
 @Composable
-fun QuestionBody(q: Question, answer: Answer, checked: Boolean, scroll: ScrollState, example: Boolean = false, onAnswer: (Answer) -> Unit) {
+fun QuestionBody(q: Question, answer: Answer, checked: Boolean, scroll: ScrollState, example: Boolean = false, help: Boolean = false, onAnswer: (Answer) -> Unit) {
     val split = q.shared.isNotEmpty() && q.shared.none { it is Block.Speech }; val wide = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp && it.screenWidthDp >= 600 }
     @Composable fun ask(modifier: Modifier) = Column(modifier.verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         QuestionPane(if (split) emptyList() else q.shared, q.body, q.type, answer, mode = if (checked) RenderMode.REVIEW else RenderMode.ANSWER, key = q.key.takeIf { checked }, task = q.task, onAnswer = onAnswer)
-        if (checked) Why(q, answer, example)
+        if (checked) Why(q, answer, example) else if (help) EasyWords(q)
     }
     if (!split) ask(Modifier.fillMaxSize())
     else if (wide) Row(Modifier.fillMaxSize()) { Material(q, Modifier.weight(1f).fillMaxHeight()); ask(Modifier.weight(1f).fillMaxHeight()) }
@@ -105,4 +113,8 @@ fun Why(q: Question, answer: Answer?, example: Boolean = false) {
         q.hint?.let { Words(tr(R.string.answer_hint), weight = FontWeight.SemiBold); Words(it) }
         if (key != null && (q.type == ItemType.RATING || q.type == ItemType.FORCED_CHOICE)) Muted(tr(R.string.answer_workplace))
     }
+    val lang = langOf(); if (!example) { remember(q, answer, lang) { q.askWhy(answer, lang) }?.let { AskModel(it) }; remember(q, answer, lang) { q.askRating(answer, lang) }?.let { AskModel(it) } }
 }
+
+@Composable
+private fun EasyWords(q: Question) { val lang = langOf(); remember(q, lang) { q.askEasy(lang) }?.let { AskModel(it) } }

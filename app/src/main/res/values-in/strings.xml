@@ -139,4 +139,7 @@
     <plurals name="heal_finishing">
         <item quantity="other">%1$d paket diselesaikan tanpa unduh ulang.</item>
     </plurals>
+    <string name="home_assistant">Bantuan model AI</string>
+    <string name="home_assistant_text">Modelnya bisa di HP, di komputermu, atau pakai <i>key</i>-mu sendiri. Tugasnya menjelaskan dan memberi komentar, nilaimu nggak pernah diubah.</string>
+    <string name="home_open_assistant">Pilih model</string>
 </resources>

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.assessforge.proedge.ui.App
+import com.assessforge.proedge.ui.AskModel
 import com.assessforge.proedge.ui.BlockView
 import com.assessforge.proedge.ui.CardList
 import com.assessforge.proedge.ui.CardTitle
@@ -29,15 +30,20 @@ import com.assessforge.proedge.ui.InfoCard
 import com.assessforge.proedge.ui.LocalFigures
 import com.assessforge.proedge.ui.MainButton
 import com.assessforge.proedge.ui.Muted
+import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.WarningLine
 import com.assessforge.proedge.ui.Words
-import com.assessforge.proedge.ui.tr
 import com.assessforge.proedge.ui.question.AnswerArea
 import com.assessforge.proedge.ui.question.RenderMode
-import com.assessforge.proedge.ui.R as UiR
+import com.assessforge.proedge.ui.tr
+import id.psychotez.ai.AiResult
+import id.psychotez.ai.KeyOpinion
+import id.psychotez.ai.askKey
+import id.psychotez.ai.compare
+import id.psychotez.ai.keyOf
 import id.psychotez.content.db.SourcePlace
 import id.psychotez.content.db.StoredQuestion
 import id.psychotez.content.model.AnswerKey
@@ -69,6 +75,7 @@ fun QuestionScreen(onBack: () -> Unit, model: QuestionViewModel = hiltViewModel(
                 if (shown) {
                     question.conflict?.let { (printed, computed) -> item { ConflictBanner(printed.short(question.body), computed.short(question.body), { model.useKey(computed) }, { model.useKey(printed) }, null) } }
                     item { KeyCard(question) }
+                    if (question.item.usage == Usage.PRACTICE) item { SecondSolution(question, lang, model::report.takeIf { question.item.status == ItemStatus.ACTIVE }, model::useKey) }
                     if (question.explanation.isNotEmpty()) item { InfoCard { CardTitle(tr(R.string.question_explanation)); BlockView(question.explanation) } }
                     question.hint?.let { hint -> item { InfoCard { CardTitle(tr(R.string.question_hint)); Words(hint) } } }
                 }
@@ -111,6 +118,23 @@ private fun KeyCard(question: StoredQuestion) = InfoCard {
         if (origin == question.item.activeKeyOrigin) StatusLine(UiR.drawable.ic_check, text, App.colors.good) else Muted(text)
     }
     if (question.item.activeKeyOrigin != null) Muted(tr(R.string.key_counts, tr(question.item.activeKeyOrigin!!.label())))
+}
+
+/** Another answer, by a model that does not see the key. It never changes anything by itself. */
+@Composable
+internal fun SecondSolution(question: StoredQuestion, lang: Lang, onReport: (() -> Unit)?, onUse: (AnswerKey) -> Unit) {
+    val i = question.item; val q = remember(question) { question.asQuestion() }; var kept by rememberSaveable(i.id) { mutableStateOf(false) }
+    remember(q, lang) { q.askKey(lang) }?.let { ask -> AskModel(ask) { r ->
+        if (r !is AiResult.Solution) return@AskModel; val theirs = remember(r) { q.keyOf(r) }; val opinion = remember(r) { q.compare(r, computed = i.activeKeyOrigin == KeyOrigin.COMPUTED) }; val answer = theirs?.short(question.body) ?: r.answer; val ours = question.key?.short(question.body).orEmpty()
+        when (opinion) {
+            KeyOpinion.SAME -> StatusLine(UiR.drawable.ic_check, tr(R.string.second_same), App.colors.good)
+            KeyOpinion.UNCLEAR -> StatusLine(UiR.drawable.ic_warning, tr(R.string.second_unclear), App.colors.warn)
+            KeyOpinion.COMPUTED_WINS -> InfoCard(border = App.colors.warn) { WarningLine(tr(R.string.second_differs, answer)); Words(tr(R.string.second_computed, ours)); if (onReport != null) SideButton(tr(R.string.question_report), onClick = onReport) }
+            KeyOpinion.ASK -> if (!kept && theirs != null) InfoCard(border = App.colors.warn) { WarningLine(tr(R.string.second_differs, answer)); Words(tr(R.string.second_ask, ours)); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { MainButton(tr(R.string.second_keep, ours)) { kept = true }; SideButton(tr(R.string.conflict_computed, answer)) { onUse(theirs) } } }
+            // There is no key yet. The suggestion counts only after the user took it.
+            null -> if (theirs != null) InfoCard { Words(tr(R.string.second_none)); MainButton(tr(R.string.conflict_computed, answer)) { onUse(theirs) } } else StatusLine(UiR.drawable.ic_warning, tr(R.string.second_unclear), App.colors.warn)
+        }
+    } }
 }
 
 internal fun KeyOrigin.label() = when (this) {

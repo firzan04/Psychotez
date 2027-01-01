@@ -196,4 +196,11 @@
     </plurals>
     <string name="question_hint">Cara mengerjakan jenis ini</string>
     <string name="bank_questionnaires">Buka kuesionernya</string>
+    <string name="second_same">Jawaban kedua cocok sama kuncinya.</string>
+    <string name="second_unclear">Jawaban modelnya nggak cocok sama pilihan mana pun. Itu belum berarti kuncinya salah.</string>
+    <string name="second_differs">Modelnya dapat jawaban lain: %1$s</string>
+    <string name="second_computed">Aplikasinya menghitung sendiri dan dapat %1$s, jadi itu yang dipakai. Kalau menurutmu masih ada yang aneh, laporkan soalnya.</string>
+    <string name="second_ask">Kuncinya %1$s. Model juga bisa salah, jadi baca dulu dua-duanya sebelum memilih. Kuncinya tetap sampai kamu ganti.</string>
+    <string name="second_keep">Tetap %1$s</string>
+    <string name="second_none">Soal ini belum punya kunci. Saran model baru dihitung setelah kamu pilih.</string>
 </resources>

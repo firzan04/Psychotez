@@ -1,5 +1,6 @@
 package com.assessforge.proedge.feature.interview
 
+import com.assessforge.proedge.core.ai.AiDesk
 import com.assessforge.proedge.core.database.MediaFileRow
 import com.assessforge.proedge.core.database.MediaKind
 import com.assessforge.proedge.core.engine.EngineStore
@@ -77,7 +78,7 @@ class Found(val takes: Int, val saved: Int)
 @Singleton
 class InterviewStore @Inject constructor(
     private val dao: InterviewDao, private val content: ContentDatabase, private val books: QuestionStore, private val engine: EngineStore,
-    val media: MediaFiles, private val check: TakeCheck, private val transcripts: Transcripts, private val clock: SessionClock,
+    val media: MediaFiles, private val check: TakeCheck, private val transcripts: Transcripts, private val clock: SessionClock, private val desk: AiDesk,
 ) {
     fun now() = clock.wall()
     fun elapsed() = clock.elapsed()
@@ -120,7 +121,7 @@ class InterviewStore @Inject constructor(
         if (dao.takesOf(runId).first().none { it.end?.kept == true }) return deleteRun(runId)
         if (run.endedAt == null) dao.save(run.copy(endedAt = now(), endState = state)); transcripts.start()
     }
-    suspend fun deleteRun(id: String) { for (t in dao.takesOf(id).first()) t.mediaId?.let { media.delete(it) }; dao.dropRun(id) }
+    suspend fun deleteRun(id: String) { for (t in dao.takesOf(id).first()) { t.mediaId?.let { media.delete(it) }; desk.drop(t.takeId) }; dao.dropRun(id) }
 
     // ---------- takes ----------
     fun take(id: String): Flow<InterviewTakeRow?> = dao.take(id).distinctUntilChanged()
@@ -141,7 +142,7 @@ class InterviewStore @Inject constructor(
         running -= take.takeId
         if (end.kept) engine.worked("int:${take.takeId}", ((take.prepareMs + durationMs) / 1000).toInt())
     }
-    suspend fun deleteTake(take: InterviewTakeRow) { take.mediaId?.let { media.delete(it) }; dao.dropTake(take.takeId); if (dao.takesOf(take.runId).first().isEmpty()) dao.dropRun(take.runId) }
+    suspend fun deleteTake(take: InterviewTakeRow) { take.mediaId?.let { media.delete(it) }; desk.drop(take.takeId); dao.dropTake(take.takeId); if (dao.takesOf(take.runId).first().isEmpty()) dao.dropRun(take.runId) }
     /** A take in which nobody said anything. It leaves no trace. */
     suspend fun deleteEmpty(take: InterviewTakeRow) { dao.dropTake(take.takeId); running -= take.takeId }
     /** Time spent watching counts as practice once a day for each answer. */

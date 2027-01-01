@@ -31,6 +31,7 @@ import com.assessforge.proedge.core.database.MediaFileRow
 import com.assessforge.proedge.core.media.Transcripts
 import com.assessforge.proedge.feature.interview.InterviewStore.Companion.events
 import com.assessforge.proedge.feature.interview.InterviewStore.Companion.facts
+import com.assessforge.proedge.feature.interview.InterviewStore.Companion.transcript
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.AskDialog
 import com.assessforge.proedge.ui.CardList
@@ -64,7 +65,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** The question or the follow-up that a take belongs to. */
-internal fun InterviewTakeRow.asked(p: InterviewPrompt?, run: Interview): String? = p?.let { if (followUp == 0) it.prompt.of(run.lang) else it.followUps.getOrNull((followUp + place) % it.followUps.size.coerceAtLeast(1))?.of(run.lang) }
+internal fun InterviewTakeRow.question(p: InterviewPrompt?, run: Interview): String? = transcript?.asked ?: p?.asked(run.lang, place, followUp)
 
 @HiltViewModel
 class RunModel @Inject constructor(saved: SavedStateHandle, private val store: InterviewStore) : ViewModel() {
@@ -85,7 +86,7 @@ fun InterviewRunScreen(go: InterviewNavigation, model: RunModel = hiltViewModel(
         CardList(modifier) {
             item(key = "about") { InfoCard { CardTitle(run.format.label()); Muted(date(run.row.startedAt)); if (run.row.endState == EndState.INTERRUPTED) StatusLine(UiR.drawable.ic_warning, tr(R.string.iv_run_cut), App.colors.warn); Muted(tr(R.string.iv_run_hint)) } }
             for (t in run.kept.sortedWith(compareBy({ it.place }, { it.followUp }, { it.takeNo }))) item(key = t.takeId) { InfoCard(onClick = { go.take(t.takeId) }) {
-                Muted(tr(R.string.iv_run_place, t.place + 1, t.takeNo)); Words(t.asked(prompts[t.promptId], run) ?: tr(R.string.iv_prompt_gone), weight = FontWeight.SemiBold)
+                Muted(tr(R.string.iv_run_place, t.place + 1, t.takeNo)); Words(t.question(prompts[t.promptId], run) ?: tr(R.string.iv_prompt_gone), weight = FontWeight.SemiBold)
                 Muted(listOfNotNull(clock(t.answerMs), t.facts?.pace?.let { tr(R.string.iv_fact_pace_value, it).toString() }, t.facts?.let { trCount(R.plurals.iv_pauses, it.pauses).toString() }).joinToString(" · "))
                 if (t.transcriptState == TranscriptState.WAITING || t.transcriptState == TranscriptState.RUNNING) StatusLine(UiR.drawable.ic_clock, tr(R.string.iv_writing), App.colors.accent)
                 if (t.events.any { it.kind.noticed }) StatusLine(UiR.drawable.ic_warning, tr(R.string.iv_run_marks), App.colors.warn)
@@ -106,7 +107,7 @@ class CompareModel @Inject constructor(saved: SavedStateHandle, private val stor
     init { viewModelScope.launch {
         val a = store.take(checkNotNull(saved["first"])).first(); val b = store.take(checkNotNull(saved["second"])).first(); val run = b?.let { store.run(it.runId).first() }; if (a == null || b == null || run == null) { gone.value = true; return@launch }
         suspend fun side(t: InterviewTakeRow) = Side(t, t.mediaId?.let { store.media.find(it) })
-        state.value = State(side(a), side(b), b.asked(store.prompt(b.promptId, run.lang), run), store.isBook(b.promptId))
+        state.value = State(side(a), side(b), b.question(store.prompt(b.promptId, run.lang), run), store.isBook(b.promptId))
     } }
     fun uri(file: MediaFileRow) = store.media.uri(file)
 }

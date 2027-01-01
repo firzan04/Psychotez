@@ -24,7 +24,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -52,24 +51,27 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.assessforge.proedge.core.session.PracticeContent
 import com.assessforge.proedge.ui.App
+import com.assessforge.proedge.ui.AskModel
 import com.assessforge.proedge.ui.IconAction
 import com.assessforge.proedge.ui.InfoCard
-import com.assessforge.proedge.ui.MainButton
 import com.assessforge.proedge.ui.Muted
+import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.Words
 import com.assessforge.proedge.ui.codeColours
 import com.assessforge.proedge.ui.codeStyle
+import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.question.BoardScreen
 import com.assessforge.proedge.ui.question.BoardView
 import com.assessforge.proedge.ui.tr
-import com.assessforge.proedge.ui.R as UiR
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import id.psychotez.ai.AiAsk
+import id.psychotez.ai.Program as AiProgram
 import id.psychotez.board.CodeBoard
 import id.psychotez.board.CodeDraft
 import id.psychotez.board.CodeRef
@@ -126,6 +128,7 @@ class CodeView @Inject constructor(private val content: PracticeContent, private
             r.fast?.let { StatusLine(if (it) UiR.drawable.ic_tick else UiR.drawable.ic_warning, tr(if (it) R.string.code_fast else R.string.code_slow, t.speedTest?.ms ?: 0), if (it) App.colors.good else App.colors.warn) }; r.error?.let { Muted(it) }
         }
         (t.reference ?: t.solution)?.let { Words(tr(R.string.code_one_way), weight = FontWeight.SemiBold); Program(it, language) }
+        if (state.text.isNotBlank()) { val lang = langOf(); AskModel(remember(t, state, lang) { AiAsk.Review("code:${t.id}", AiProgram(t.prompt.of(lang), language, state.text, state.run.told()), lang) }) }
     }
 
     /** A phone without the engine: the user reads a finished program and says what it gives back. */
@@ -136,6 +139,8 @@ class CodeView @Inject constructor(private val content: PracticeContent, private
     }
 }
 
+/** What the tests of the app said, in one line each, for a model that cannot run anything. */
+private fun CodeRun?.told(): List<String> = if (this == null) emptyList() else listOfNotNull("$passed of $all tests passed", fast?.let { if (it) "fast enough with a large input" else "too slow with a large input" }, error?.let { "error: ${it.take(300)}" })
 private fun CodeTask.reading(): CodeTest = tests.filter { !it.hidden }.maxBy { it.`in`.toString().length }
 private fun CodeTask.call(test: CodeTest) = "$entry(${test.`in`.joinToString(", ")})"
 private fun reads(t: CodeTask, typed: String) = runCatching { Json.parseToJsonElement(typed.trim()) == t.reading().out }.getOrDefault(false)

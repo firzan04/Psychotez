@@ -10,6 +10,8 @@ import id.psychotez.content.model.KeyOrigin
 import id.psychotez.content.model.Lang
 import id.psychotez.content.model.PairDecision
 import id.psychotez.content.model.Usage
+import id.psychotez.pack.Question
+import id.psychotez.pack.QuestionRef
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -27,6 +29,8 @@ class StoredQuestion(val item: ItemEntity, val body: ItemBody, val lang: Lang, v
     val id get() = item.id
     /** The one that counts. */
     val key: AnswerKey? get() = item.activeKeyOrigin?.let(keys::get)
+    /** In the form in which a run shows it. */
+    fun asQuestion() = Question(QuestionRef.Book(item.id, item.skillId, bank = item.bankId), body, item.type, shared, key, explanation, task, hint)
     /** What the source says and what the app works out, when they differ. */
     val conflict: Pair<AnswerKey, AnswerKey>? get() {
         val printed = keys[KeyOrigin.PRINTED] ?: return null; val computed = keys[KeyOrigin.COMPUTED] ?: return null

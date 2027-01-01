@@ -57,6 +57,11 @@ fun HomeScreen(state: HomeViewModel.State, onAction: (HomeViewModel.Action) -> U
             Button(onClick = { open(Routes.ASSETS) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_assets)) }
         }
         InfoCard {
+            Text(stringResource(R.string.home_assistant), style = MaterialTheme.typography.titleMedium)
+            Muted(stringResource(R.string.home_assistant_text))
+            OutlinedButton(onClick = { open(Routes.ASSISTANT) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_assistant)) }
+        }
+        InfoCard {
             Text(stringResource(R.string.audio_title), style = MaterialTheme.typography.titleMedium)
             Muted(stringResource(R.string.home_audio_text))
             OutlinedButton(onClick = { open(Routes.AUDIO) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_audio)) }

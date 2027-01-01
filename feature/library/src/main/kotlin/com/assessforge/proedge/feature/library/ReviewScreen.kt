@@ -167,6 +167,7 @@ fun ReviewScreen(onBack: () -> Unit, model: ReviewViewModel = hiltViewModel()) {
                 shown.place?.let { place -> item(key = "page${shown.question.id}") { InfoCard { Muted(tr(R.string.review_original, titleOf(place.name), place.page)); PagePicture(model.pictures, place.sourceSha256, place.page, shown.question.body.stem.firstWords(), Modifier.fillMaxWidth().height(300.dp)) } } }
                 shown.question.conflict?.let { (printed, computed) -> item { WarningLine(tr(R.string.conflict_short, printed.short(shown.question.body), computed.short(shown.question.body))) } }
                 questionToRead(shown.question, state.answer, model::answer)
+                if (model.group == ReviewGroup.NO_KEY || model.group == ReviewGroup.CONFIRM) item(key = "second${shown.question.id}") { SecondSolution(shown.question, lang, null) { key -> key.asAnswer()?.let(model::answer) } }
                 shown.other?.let { other -> item { CardTitle(tr(R.string.review_other)) }; questionToRead(other, null) {} }
             }
         }

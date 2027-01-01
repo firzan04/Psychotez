@@ -42,6 +42,7 @@ import com.assessforge.proedge.feature.interview.InterviewStore.Companion.facts
 import com.assessforge.proedge.feature.interview.InterviewStore.Companion.transcript
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.AskDialog
+import com.assessforge.proedge.ui.AskModel
 import com.assessforge.proedge.ui.CardList
 import com.assessforge.proedge.ui.CardTitle
 import com.assessforge.proedge.ui.Fact
@@ -56,13 +57,18 @@ import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.Words
+import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.question.Chip
 import com.assessforge.proedge.ui.tr
 import dagger.hilt.android.lifecycle.HiltViewModel
+import id.psychotez.ai.AiAsk
+import id.psychotez.ai.Evidence
+import id.psychotez.ai.SpokenAnswer
 import id.psychotez.interview.AnswerFacts
 import id.psychotez.interview.InterviewPrompt
 import id.psychotez.interview.MarkKind
 import id.psychotez.interview.Point
+import id.psychotez.interview.PromptKind
 import id.psychotez.interview.TakeEnd
 import id.psychotez.interview.TimeMark
 import id.psychotez.interview.marks
@@ -83,7 +89,12 @@ import kotlinx.coroutines.launch
 class TakeModel @Inject constructor(saved: SavedStateHandle, private val store: InterviewStore, private val transcripts: Transcripts, private val ears: Ears) : ViewModel() {
     private val takeId: String = checkNotNull(saved["take"])
     class About(val run: Interview, val prompt: InterviewPrompt?, val file: MediaFileRow?, val others: List<InterviewTakeRow>, val before: List<AnswerFacts>, val writer: Recogniser)
-    data class State(val take: InterviewTakeRow, val about: About, val points: Map<Point, Int>, val share: Float?)
+    data class State(val take: InterviewTakeRow, val about: About, val points: Map<Point, Int>, val share: Float?) {
+        val question: String? get() = take.question(about.prompt, about.run)
+        /** A few words give a model nothing to read. The user's own points come first on the page, so that they are not copied from it. */
+        val spoken: SpokenAnswer? get() = take.transcript?.takeIf { take.transcriptState == TranscriptState.DONE && Evidence.words(it.text).size >= FEWEST_WORDS }?.let { t -> question?.let { SpokenAnswer(it, t.text, about.prompt?.kind == PromptKind.TECHNICAL) } }
+        private companion object { const val FEWEST_WORDS = 20 }
+    }
     private val about = MutableStateFlow<About?>(null); val gone = MutableStateFlow(false)
     val state = combine(store.take(takeId), about, store.ratings(takeId), transcripts.now) { t, a, p, n -> if (t == null || a == null) null else State(t, a, p, n?.takeIf { it.takeId == takeId }?.share) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     private val mutableSaid = MutableStateFlow<Int?>(null); val said = mutableSaid.asStateFlow()
@@ -122,7 +133,7 @@ fun TakeScreen(go: InterviewNavigation, model: TakeModel = hiltViewModel()) {
         if (s == null) return@ScreenFrame Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         val t = s.take; val transcript = t.transcript; val all = remember(t) { marks(transcript, transcript?.speech.orEmpty(), t.events) }; val prompt = s.about.prompt
         CardList(modifier) {
-            item(key = "question") { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Words(prompt?.let { p -> if (t.followUp == 0) p.prompt.of(s.about.run.lang) else p.followUps.getOrNull((t.followUp + t.place) % p.followUps.size.coerceAtLeast(1))?.of(s.about.run.lang) } ?: tr(R.string.iv_prompt_gone), weight = FontWeight.SemiBold); Muted(tr(R.string.iv_take_line, t.takeNo, date(t.createdAt))) } }
+            item(key = "question") { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Words(s.question ?: tr(R.string.iv_prompt_gone), weight = FontWeight.SemiBold); if (s.question != null && transcript?.asked != null) Muted(tr(R.string.iv_asked_by_model)); Muted(tr(R.string.iv_take_line, t.takeNo, date(t.createdAt))) } }
             if (t.end != TakeEnd.GOOD) t.end?.let { e -> item(key = "end") { StatusLine(UiR.drawable.ic_warning, tr(e.label), App.colors.warn) } }
             item(key = "player") { if (clip == null) InfoCard { Words(tr(R.string.iv_not_here)) } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { ClipPicture(clip); if (clip.problem == null) ClipControls(clip, all) } }
             if (clip != null) item(key = "add") { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { SideButton(tr(R.string.iv_add_filler)) { model.mark(MarkKind.FILLER, clip.at) }; SideButton(tr(R.string.iv_add_note)) { clip.pause(); writing = clip.at } } }
@@ -131,6 +142,7 @@ fun TakeScreen(go: InterviewNavigation, model: TakeModel = hiltViewModel()) {
             t.facts?.let { f -> item(key = "facts") { Facts(f, t.events.count { it.kind == MarkKind.FILLER }, s.about.before) } }
             if (all.any { it.kind != MarkKind.PAUSE && it.kind != MarkKind.FILLER } || t.events.isNotEmpty()) item(key = "marks") { Marks(all.filter { it.kind.noticed || it.kind == MarkKind.NOTE || it in t.events }, clip, t.events, model::unmark) }
             if (prompt != null) item(key = "rate") { Rate(prompt.points, s.points) { p, n -> model.rate(s.points, p, n) } }
+            s.spoken?.let { a -> item(key = "model") { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { val lang = langOf(); AskModel(AiAsk.RateAnswer(t.takeId, a, lang)); AskModel(AiAsk.FollowUp(t.takeId, a, s.about.run.lang)) } } }
             item(key = "note") { NoteCard(t.notes, model::note) }
             if (s.about.others.isNotEmpty()) item(key = "others") { InfoCard { CardTitle(tr(R.string.iv_compare)); for (o in s.about.others.takeLast(4)) SideButton(tr(R.string.iv_compare_with, date(o.createdAt)), Modifier.fillMaxWidth()) { go.compare(o.takeId, t.takeId) } } }
             item(key = "file") { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

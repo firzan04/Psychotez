@@ -123,6 +123,25 @@
     <string name="iv_patience_short">After a short silence</string>
     <string name="iv_patience_long">After a longer silence</string>
     <string name="iv_patience_button">Only with the button</string>
+    <string name="iv_lead">Who asks after an answer</string>
+    <string name="iv_lead_phone">The app</string>
+    <string name="iv_lead_model">A model</string>
+    <string name="iv_lead_live">Gemini, by voice</string>
+    <string name="iv_lead_phone_text">Every question was written before. It works without a connection.</string>
+    <string name="iv_lead_model_phone">After an answer, %1$s on your phone asks one question about it. Nothing leaves the phone.</string>
+    <string name="iv_lead_model_home">After an answer, %1$s on your computer at home asks one question about it. The text of your answer goes there.</string>
+    <string name="iv_lead_model_cloud">After an answer, %1$s asks one question about it. The text of your answer goes to the provider, the recording does not.</string>
+    <string name="iv_lead_live_text">Gemini asks the same questions and talks with you. Your voice goes to Google while you speak, and the recordings stay on the phone. It ends after %1$d minutes at the latest.</string>
+    <string name="iv_live_limit">Your limit for this month is reached, so Gemini stays off. Choose the app, or raise the limit in the settings for AI.</string>
+    <string name="iv_live_connecting">Calling Gemini</string>
+    <string name="iv_live_caption">What Gemini understands appears here.</string>
+    <string name="iv_live_cut">The line to Gemini is cut. The app goes on with the next question.</string>
+    <string name="iv_live_not_now">Gemini cannot lead this interview right now, so the app asks the questions.</string>
+    <string name="iv_model_thinking">The model is thinking of a question about your answer</string>
+    <string name="iv_model_skip">Do not wait</string>
+    <string name="iv_model_silent">The model had no question this time. This one was written before.</string>
+    <string name="iv_model_too_short">Your answer was too short for the model. This question was written before.</string>
+    <string name="iv_asked_by_model">A model asked this question.</string>
     <string name="iv_no_voice">This phone has no voice for this language. The questions are only shown.</string>
     <string name="iv_no_voice_get">Check the voices</string>
     <string name="iv_no_questions">No question fits this choice.</string>
@@ -346,6 +365,10 @@
     <plurals name="iv_text_waiting">
         <item quantity="one">%1$d answer is still being written down</item>
         <item quantity="other">%1$d answers are still being written down</item>
+    </plurals>
+    <plurals name="iv_live_left">
+        <item quantity="one">Gemini ends the turn when you pause. About %1$d minute left.</item>
+        <item quantity="other">Gemini ends the turn when you pause. About %1$d minutes left.</item>
     </plurals>
     <plurals name="iv_pauses">
         <item quantity="one">%1$d long pause</item>

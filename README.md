@@ -3,8 +3,8 @@
 An Android app for practising psychometric tests, assessments and interviews, in Indonesian and English. It works
 offline and is tuned for the POCO M4 Pro 4G. The app is called **AssessForge Pro Edge**.
 
-These are phases 1 to 6 of 9: the foundation, the question library, the practice packs, the daily plan, the personality
-tests and the interviews:
+These are phases 1 to 7 of 9: the foundation, the question library, the practice packs, the daily plan, the personality
+tests, the interviews and the help from AI models:
 
 - **Today** makes a plan of 10, 30 or 60 minutes that adapts to the answers: new kinds of questions with a solved
   example, questions at the right level, reviews just before they are forgotten, speed drills and short tests. A streak
@@ -24,15 +24,19 @@ tests and the interviews:
   they show facts to work with: pauses, filler words, pace, loudness and the text of the answer, all worked out on the
   phone. There is a mirror, a check of camera, light and sound, and six drawn scenes from work. Nobody is judged by
   face or voice, and no recording ever leaves the phone.
+- **Help from AI models** explains a wrong answer, says a question in easier words, asks one more question in an
+  interview and comments on an answer. The model runs on the phone, on a computer in your own network, or at Claude or
+  Gemini with your own key, and you choose the place for each kind of task. It never changes a score, never sees
+  personality answers and is silent during a test. Plain code checks each text before it is shown. The app is complete
+  without any model.
 - **Asset Studio** downloads AI models and voices, continues after an interruption, checks every byte, and says when
   a pack is ready. Packs can go to the memory card or be imported from a file.
 - **Audio check** shows for every voice and sound whether it works. If a voice pack is missing or damaged, the
   phone's own voice takes over, and if there is none, a tone.
 - **On-device AI**: llama.cpp for language models and sherpa-onnx for voices and speech recognition.
 
-Help from AI models comes with the next phase. This repository holds rules and code, never the
-content of a book: PDFs and question banks stay on the user's phone. The demo questions and all questions in the tests
-were written for this project.
+This repository holds rules and code, never the content of a book: PDFs and question banks stay on the user's phone. The
+demo questions and all questions in the tests were written for this project.
 
 ## Get the app
 
@@ -62,6 +66,7 @@ only, `./build_apk.sh --stub debug` leaves the native AI out. For your own signi
 | `feature/spatial`, `feature/games` | Boards for shapes and logic, short games, number sheets |
 | `feature/personality` | Ten questionnaires with their results, career fields, two formats to practise |
 | `feature/interview` | Camera studio, voice interview, recordings with their text and facts, scenes |
+| `feature/assistant` | The pages for models, keys and costs, and the button that asks a model |
 | `feature/tapgrid`, `feature/etray`, `feature/code` | Tap grid, email inbox, SQL and JavaScript |
 | `core/session` | Starting, saving and ending a run. Packs, dialogues, code tasks and forms are JSON files in its assets |
 | `core/engine` | What the plan of a day needs from the databases, the log of all answers, and the reminder. The numbers behind it are in `core/rules`, in `engine/params-1.json` |
@@ -71,6 +76,7 @@ only, `./build_apk.sh --stub debug` leaves the native AI out. For your own signi
 | `core/native` | C++ bridges to llama.cpp, sherpa-onnx and PDFium, and thread pinning |
 | `core/assets` | Downloading, checking, unpacking and importing packs. The list of packs is `asset_packs.json` |
 | `core/media` | The camera, the microphone, recorded files, and turning speech into text |
+| `core/ai` | The way to a model on the phone, at home or in the cloud, the safe for keys, and the spoken interview with Gemini. What is asked and how an answer is checked is in `core/rules` |
 | `core/audio` | Voices, sound files, calculated tones, and the audio check |
 | `core/database` | `device.db`: what is installed on this phone. `content.db`: the questions. `progress.db`: what the user answered. The first two are never backed up |
 | `scripts` | Checks for CI, the emulator test, and the maker of the tiny test model |

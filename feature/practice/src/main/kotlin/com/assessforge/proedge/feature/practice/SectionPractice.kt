@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,8 +27,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.assessforge.proedge.core.importer.ContentPictures
 import com.assessforge.proedge.core.session.FreePractice
-import com.assessforge.proedge.ui.aboveAndroidsButtons
 import com.assessforge.proedge.ui.App
+import com.assessforge.proedge.ui.AskModel
 import com.assessforge.proedge.ui.BlockView
 import com.assessforge.proedge.ui.CardList
 import com.assessforge.proedge.ui.CardTitle
@@ -40,10 +41,13 @@ import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.Words
+import com.assessforge.proedge.ui.aboveAndroidsButtons
+import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.question.QuestionPane
 import com.assessforge.proedge.ui.question.RenderMode
 import com.assessforge.proedge.ui.tr
 import dagger.hilt.android.lifecycle.HiltViewModel
+import id.psychotez.ai.askWhy
 import id.psychotez.content.db.LibraryDao
 import id.psychotez.content.db.QuestionStore
 import id.psychotez.content.db.StoredQuestion
@@ -147,6 +151,7 @@ fun SectionPracticeScreen(onBack: () -> Unit, model: SectionPracticeModel = hilt
                         question.hint?.let { HintPart(it) }
                     }
                 } }
+                if (state.checked != null) item(key = "model") { val lang = langOf(); remember(question, answer, lang) { question.asQuestion().askWhy(answer, lang) }?.let { AskModel(it) } }
             }
         }
     }

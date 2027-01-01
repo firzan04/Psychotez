@@ -63,13 +63,22 @@ private val TURNS = listOf(PromptKind.MOTIVATION, PromptKind.BEHAVIOUR, PromptKi
  * @property newTakes how often an answer may be repeated. Null without a limit
  * @property strict notes disappear while the camera records
  * @property patienceMs only without a camera: silence that ends an answer. Null when only the button ends it
+ * @property lead only without a camera: who thinks of the questions after an answer
  */
 @Serializable data class InterviewFormat(
     val id: String, val title: Both, val style: String? = null, val questions: Int, val prepareSeconds: Int, val answerSeconds: Int, val newTakes: Int?, val strict: Boolean,
-    val origin: PackOrigin = PackOrigin.TEMPLATE, val checkedOn: String? = null, val note: Both? = null, val patienceMs: Int? = null,
+    val origin: PackOrigin = PackOrigin.TEMPLATE, val checkedOn: String? = null, val note: Both? = null, val patienceMs: Int? = null, val lead: Lead = Lead.PHONE,
 ) {
     val longestSeconds get() = questions * (prepareSeconds + answerSeconds)
     init { require(questions in 1..15 && answerSeconds in 10..600 && prepareSeconds in 0..300) }
+}
+@Serializable enum class Lead {
+    /** Every question was written before. */
+    PHONE,
+    /** A model thinks of the second question, from what it has just heard. */
+    MODEL,
+    /** Gemini leads the whole conversation by voice. */
+    LIVE,
 }
 object InterviewFormats {
     val PREPARE = listOf(0, 15, 30, 60); val ANSWER = listOf(60, 120, 180); val TAKES = listOf(0, 1, null)
