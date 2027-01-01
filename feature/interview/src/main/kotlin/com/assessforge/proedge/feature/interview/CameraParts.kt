@@ -1,12 +1,12 @@
 package com.assessforge.proedge.feature.interview
 
 import android.Manifest
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.compose.CameraXViewfinder
@@ -106,7 +106,7 @@ private fun Guide(good: Boolean) = Canvas(Modifier.fillMaxSize()) {
 /** The phone keeps the way it is held while the camera films, because turning it would end the recording. */
 @Composable
 internal fun HeldStill() {
-    val activity = LocalContext.current as? Activity ?: return
+    val activity = LocalActivity.current ?: return
     DisposableEffect(activity) { val before = activity.requestedOrientation; activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LOCKED; onDispose { activity.requestedOrientation = before } }
 }
 internal val CameraPicture.ready get() = state == CameraState.READY

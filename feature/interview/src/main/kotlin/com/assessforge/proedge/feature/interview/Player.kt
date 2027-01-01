@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -148,7 +149,8 @@ fun rememberClip(uri: Uri?, onDone: (Long) -> Unit = {}): Clip? {
 internal fun ClipPicture(clip: Clip, modifier: Modifier = Modifier) {
     val p = clip.problem
     if (p != null) return Box(modifier.fillMaxWidth().background(App.colors.surface).padding(20.dp), contentAlignment = Alignment.Center) { Words(if (p.gone) tr(R.string.iv_file_gone) else p.codec?.let { tr(R.string.iv_codec_missing, it) } ?: tr(R.string.iv_cannot_open), align = TextAlign.Center) }
-    if (clip.hasPicture != false) Box(modifier.fillMaxWidth().heightIn(max = 420.dp).aspectRatio(16f / 9f, matchHeightConstraintsFirst = false).background(Color.Black)) { ContentFrame(clip.player, Modifier.fillMaxSize()) }
+    // Up to Android 11 the place for a film clears everything that was drawn around it, unless it is clipped.
+    if (clip.hasPicture != false) Box(modifier.fillMaxWidth().heightIn(max = 420.dp).aspectRatio(16f / 9f, matchHeightConstraintsFirst = false).clipToBounds().background(Color.Black)) { ContentFrame(clip.player, Modifier.fillMaxSize()) }
     else Box(modifier.fillMaxWidth().height(72.dp).background(App.colors.surface), contentAlignment = Alignment.Center) { Words(tr(R.string.iv_sound_only)) }
 }
 

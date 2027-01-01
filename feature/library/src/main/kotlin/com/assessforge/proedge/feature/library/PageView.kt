@@ -38,6 +38,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.assessforge.proedge.core.importer.ContentPictures
+import com.assessforge.proedge.ui.aboveAndroidsButtons
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.IconAction
 import com.assessforge.proedge.ui.Muted
@@ -92,7 +93,7 @@ fun BookPageScreen(onBack: () -> Unit, model: BookPageViewModel = hiltViewModel(
     var asText by rememberSaveable { mutableStateOf(false) }
     ScreenFrame(titleOf(book.second), onBack, bottom = {
         Surface(color = App.colors.surface) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().aboveAndroidsButtons().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(UiR.drawable.ic_back, tr(R.string.page_before), enabled = page > 1) { model.turn(page - 1) }
                 Muted(tr(R.string.page_of, page, book.first), Modifier.weight(1f))
                 SideButton(tr(if (asText) R.string.page_picture else R.string.page_text)) { asText = !asText }

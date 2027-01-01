@@ -71,10 +71,14 @@ fun RunBar(title: CharSequence, onClose: () -> Unit, progress: Float? = null, ac
     if (progress != null) LinearProgressIndicator({ progress }, Modifier.fillMaxWidth())
 }
 
+/** Keeps the content of a bar at the bottom out of the buttons of Android. The colour of the bar goes on below them. */
+@Composable
+fun Modifier.aboveAndroidsButtons() = windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+
 /** The bar below a running test. */
 @Composable
 fun RunButtons(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) = Surface(color = App.colors.surface) {
-    Row(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).defaultMinSize(minHeight = 68.dp).padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+    Row(modifier.fillMaxWidth().aboveAndroidsButtons().defaultMinSize(minHeight = 68.dp).padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = content)
 }
 
 /** The screen stays on while a clock runs. */

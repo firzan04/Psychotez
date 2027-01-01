@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.assessforge.proedge.core.engine.EngineStore
+import com.assessforge.proedge.ui.aboveAndroidsButtons
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.CardList
 import com.assessforge.proedge.ui.CardTitle
@@ -67,7 +68,7 @@ fun CareerScreen(go: PersonalityNavigation, model: CareerModel = hiltViewModel()
     val ranked = loaded?.career?.ranking.orEmpty().isNotEmpty()
     // With large letters the bar would cover the screen, so the notice then follows the first card.
     val bar = ranked && LocalDensity.current.fontScale <= 1.3f
-    ScreenFrame(tr(R.string.per_career_title), go::back, bottom = { if (bar) Surface(color = App.colors.surface, tonalElevation = 2.dp) { Words(tr(R.string.per_heuristic), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium) } }) { modifier ->
+    ScreenFrame(tr(R.string.per_career_title), go::back, bottom = { if (bar) Surface(color = App.colors.surface, tonalElevation = 2.dp) { Words(tr(R.string.per_heuristic), Modifier.fillMaxWidth().aboveAndroidsButtons().padding(horizontal = 16.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium) } }) { modifier ->
         val s = loaded ?: return@ScreenFrame Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }; val c = s.career
         CardList(modifier) {
             item(key = "state") { InfoCard {

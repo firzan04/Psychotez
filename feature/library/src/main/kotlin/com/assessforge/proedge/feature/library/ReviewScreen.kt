@@ -26,6 +26,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.assessforge.proedge.core.importer.ContentPictures
+import com.assessforge.proedge.ui.aboveAndroidsButtons
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.AskDialog
 import com.assessforge.proedge.ui.BlockView
@@ -142,7 +143,7 @@ fun ReviewScreen(onBack: () -> Unit, model: ReviewViewModel = hiltViewModel()) {
     val shown = state.shown
     ScreenFrame(tr(model.group.title), onBack, snackbar = snackbar, bottom = {
         if (shown != null) Surface(color = App.colors.surface) {
-            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.fillMaxWidth().aboveAndroidsButtons().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (model.group) {
                     ReviewGroup.CONFIRM, ReviewGroup.NO_KEY -> MainButton(tr(R.string.review_yes), enabled = state.answer?.asKey(shown.question.body.response) != null, onClick = model::confirm)
                     ReviewGroup.TEXT -> MainButton(tr(R.string.review_text_ok), onClick = model::acceptText)

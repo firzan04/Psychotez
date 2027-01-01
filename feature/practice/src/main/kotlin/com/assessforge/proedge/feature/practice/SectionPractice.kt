@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.assessforge.proedge.core.importer.ContentPictures
 import com.assessforge.proedge.core.session.FreePractice
+import com.assessforge.proedge.ui.aboveAndroidsButtons
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.BlockView
 import com.assessforge.proedge.ui.CardList
@@ -114,7 +115,7 @@ fun SectionPracticeScreen(onBack: () -> Unit, model: SectionPracticeModel = hilt
     val question = state.question; val answer = state.answer
     ScreenFrame(if (question == null) tr(R.string.practice_title) else tr(R.string.practice_place, state.at + 1, state.total), onBack, bottom = {
         if (question != null && answer != null) Surface(color = App.colors.surface) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().aboveAndroidsButtons().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (state.checked == null) MainButton(tr(UiR.string.answer_check), Modifier.weight(1f), enabled = question.body.response.isComplete(answer), onClick = model::check)
                 else MainButton(tr(UiR.string.answer_next), Modifier.weight(1f), onClick = model::next)
             }
