@@ -76,6 +76,7 @@ interface LibraryNavigation {
     fun bookPage(sha256: String, page: Int)
     /** Starts practice with the questions of one section, or of a whole bank. */
     fun practise(bankId: String, sectionId: String?)
+    fun personality()
 }
 
 enum class ReviewGroup(internal val title: Int) { CONFIRM(R.string.review_confirm), NO_KEY(R.string.review_no_key), REPEATS(R.string.review_repeats), TEXT(R.string.review_text) }

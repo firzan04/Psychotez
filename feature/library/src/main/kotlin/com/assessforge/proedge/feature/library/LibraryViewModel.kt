@@ -1,6 +1,7 @@
 package com.assessforge.proedge.feature.library
 
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.assessforge.proedge.core.importer.DemoSet
@@ -33,7 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @HiltViewModel
-class LibraryViewModel @Inject constructor(private val dao: LibraryDao, private val library: LibraryRepository, private val sheets: SheetImporter, private val demo: DemoSet) : ViewModel() {
+class LibraryViewModel @Inject constructor(saved: SavedStateHandle, private val dao: LibraryDao, private val library: LibraryRepository, private val sheets: SheetImporter, private val demo: DemoSet) : ViewModel() {
     data class Work(val running: ImportProgress? = null, val copies: List<String> = emptyList(), val notices: List<LibraryNotice> = emptyList())
     data class State(
         val loaded: Boolean = false, val banks: List<BankCard> = emptyList(), val books: List<BookCard> = emptyList(),
@@ -46,7 +47,8 @@ class LibraryViewModel @Inject constructor(private val dao: LibraryDao, private 
     }
     data class Found(val query: String = "", val questions: List<QuestionHit> = emptyList(), val pages: List<BookHit> = emptyList())
 
-    val query = MutableStateFlow("")
+    /** Another screen may have sent the user here to look something up. */
+    val query = MutableStateFlow(saved.get<String>("find").orEmpty())
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     val found: StateFlow<Found> = query.debounce(250).mapLatest { text -> search(text) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Found())

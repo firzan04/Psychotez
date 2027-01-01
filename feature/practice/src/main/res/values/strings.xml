@@ -228,4 +228,6 @@
     <string name="cv_words_ok">All the key words of the advert are in the CV.</string>
     <string name="cv_words_no">Not in the CV: %1$s</string>
     <string name="cv_words_tip">Add them only if they are true.</string>
+    <string name="packs_personality">Personality and career fields</string>
+    <string name="packs_personality_text">Ten questionnaires, career fields, and two formats to practise</string>
 </resources>

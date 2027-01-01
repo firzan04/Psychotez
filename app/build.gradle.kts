@@ -143,6 +143,7 @@ dependencies {
     implementation(project(":feature:etray"))
     implementation(project(":feature:today"))
     implementation(project(":feature:results"))
+    implementation(project(":feature:personality"))
     implementation(project(":feature:code"))
 
     implementation(libs.androidx.core)

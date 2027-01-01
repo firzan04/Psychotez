@@ -21,6 +21,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.assessforge.proedge.core.importer.ContentPictures
 import com.assessforge.proedge.core.importer.ImportFolders
+import com.assessforge.proedge.feature.personality.Book
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.AssessForgeTheme
 import com.assessforge.proedge.ui.LocalFigures
@@ -33,11 +34,19 @@ import id.psychotez.content.model.Answer
 import id.psychotez.content.model.Lang
 import id.psychotez.content.model.asAnswer
 import id.psychotez.content.model.emptyAnswer
+import id.psychotez.personality.Instrument
+import id.psychotez.personality.ScoringData
+import id.psychotez.progress.PracticeFormat
 import java.io.File
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -72,5 +81,33 @@ class RealQuestionsTest {
             }
         }
         db.close()
+    }
+}
+
+/** The ten questionnaires with the person's own book. Skipped without a real library. Its pictures show the book, so they stay on this computer. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], qualifiers = "en-w393dp-h873dp-440dpi")
+class RealPersonalityTest {
+    private val folder = System.getenv("PSYCHOTEZ_LIBRARY")?.let(::File)
+    private val book = object : ExternalResource() {
+        override fun before() { assumeTrue("no real library here", folder != null); val app = ApplicationProvider.getApplicationContext<Application>(); folder!!.resolve("content.db").copyTo(app.noBackupFilesDir.resolve("content.db"), overwrite = true) }
+    }
+    private val first = Prepared(); private val app = createAndroidComposeRule<MainActivity>()
+    @get:Rule val order: RuleChain = RuleChain.outerRule(book).around(first).around(app)
+
+    @Test fun everyItemIsComplete() = runBlocking {
+        val store = first.parts.personality(); val stock = store.book.first()
+        for (i in Instrument.entries) {
+            assertEquals("$i", Book.READY, stock[i]); val items = store.items(i, Lang.ID); assertEquals("$i", Instrument.ITEMS, items.size)
+            val options = when (i) { Instrument.P1, Instrument.P3, Instrument.P4, Instrument.P7 -> 4; Instrument.P8, Instrument.P9 -> 3; Instrument.P2 -> 5; Instrument.P10 -> 1; else -> 2 }
+            items.forEachIndexed { n, item -> assertEquals("$i ${n + 1}", options, item.options.size); assertTrue("$i ${n + 1}", item.options.all { it.blocks.isNotEmpty() }); if (i == Instrument.P7) assertTrue("$i ${n + 1}", item.why.isNotEmpty() && item.stem.isNotEmpty()) }
+        }
+        assertTrue(store.formats.first().values.all { it }); for (f in PracticeFormat.entries) { val s = store.statements(f, Lang.ID); assertFalse("$f", s.own); assertTrue("$f", s.blocks.all { b -> b.size == (if (f == PracticeFormat.SOVA) 4 else 1) && b.all(String::isNotBlank) }) }
+    }
+
+    @Test fun pictures() {
+        val walk = Walker(app, "real-"); walk.tapButton("Practise"); walk.tap("Personality and career fields")
+        for (i in Instrument.entries) { walk.tap(ScoringData.current.name(i).of(Lang.EN)); walk.tapButton("Start"); walk.waitFor("1 of"); walk.picture("$i"); walk.back(); walk.back() }
+        for (f in listOf("104 statements", "30 blocks")) { walk.tap(f); walk.tapButton("Start"); walk.waitFor("1 of"); walk.picture(f.take(3)); walk.back(); walk.tapButton("Leave and come back later") }
     }
 }

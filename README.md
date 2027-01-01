@@ -53,6 +53,7 @@ only, `./build_apk.sh --stub debug` leaves the native AI out. For your own signi
 | `feature/library` | Adding files, question banks, review, search |
 | `feature/practice` | Packs, the screen that runs questions, results, application forms |
 | `feature/spatial`, `feature/games` | Boards for shapes and logic, short games, number sheets |
+| `feature/personality` | Ten questionnaires with their results, career fields, two formats to practise |
 | `feature/tapgrid`, `feature/etray`, `feature/code` | Tap grid, email inbox, SQL and JavaScript |
 | `core/session` | Starting, saving and ending a run. Packs, dialogues, code tasks and forms are JSON files in its assets |
 | `core/engine` | What the plan of a day needs from the databases, the log of all answers, and the reminder. The numbers behind it are in `core/rules`, in `engine/params-1.json` |

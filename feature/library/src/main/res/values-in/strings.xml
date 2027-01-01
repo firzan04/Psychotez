@@ -195,4 +195,5 @@
         <item quantity="other">%1$d halaman nggak bisa dibaca</item>
     </plurals>
     <string name="question_hint">Cara mengerjakan jenis ini</string>
+    <string name="bank_questionnaires">Buka kuesionernya</string>
 </resources>

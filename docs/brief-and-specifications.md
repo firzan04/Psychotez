@@ -67,6 +67,18 @@ the specification in each case, because it is newer and more detailed. Nothing h
 | Days before a test | A readiness check | Comes with phase 6. Until then the card names what to check |
 | Questions about personality in the daily plan | Not practised | Left out. They come with phase 5 as a place of their own |
 
+## Decided in phase 5
+
+| Topic | Specifications | In the code |
+| --- | --- | --- |
+| Questions of the ten questionnaires | Imported from the book | The same. The app holds only keys and positions, as letters and numbers, and its own names for scales. Without the book the questionnaires stay closed |
+| Statements for the two formats | From the book files | From the book when it is there. Otherwise 104 statements and 30 blocks written for this app, so that the format can be practised by anybody |
+| Practice pack "Personality, 104 statements" of phase 3 | A pack | Now the format practice, which can switch between six and five options and shows what the way of answering looked like |
+| Cards of the strengths sort | Saved when placed | Cards that are only in a pile are saved too, so a closed app loses nothing |
+| Notice under the career fields | Always in sight | A bar at the lower edge. With very large letters it would cover the screen, so it then follows the first card |
+| Employers and the short text of every field in the source | Listed | Left out, because they are text of the book |
+| Comparison above a result | One sentence for all | The judgement test counts right answers, so its sentence says that |
+
 ## Still to decide, before the phase that needs it
 
 | Topic | Brief | Specifications | Phase |

@@ -228,4 +228,6 @@
     <string name="cv_words_ok">Semua kata penting dari iklan ada di CV.</string>
     <string name="cv_words_no">Belum ada di CV: %1$s</string>
     <string name="cv_words_tip">Tambahkan hanya kalau memang benar.</string>
+    <string name="packs_personality">Kepribadian dan bidang karier</string>
+    <string name="packs_personality_text">Sepuluh kuesioner, bidang karier, dan dua format buat latihan</string>
 </resources>

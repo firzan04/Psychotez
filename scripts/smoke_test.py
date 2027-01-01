@@ -390,6 +390,24 @@ adb("shell", "am", "force-stop", APP)
 adb("shell", "am", "start", "-W", "-n", f"{APP}/com.assessforge.proedge.MainActivity")
 time.sleep(4)
 
+# A long questionnaire keeps every answer, also when the app is closed in the middle.
+def statements():
+    tab("Practise")
+    tap(show("Personality and career fields"))
+    tap(show("104 statements", 20))
+
+
+statements()
+tap(show("Start"))
+tap(wait_for("describes me very well", 30))
+wait_for("2 of 104", 30)
+picture("1d-statements")
+adb("shell", "am", "force-stop", APP)
+adb("shell", "am", "start", "-W", "-n", f"{APP}/com.assessforge.proedge.MainActivity")
+time.sleep(4)
+statements()
+show("Continue, 1 of 104")
+
 # A made-up list of questions, then the picture of a screen of this app as a scanned book.
 tab("More")
 tap(show("Open library"))

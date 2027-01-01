@@ -17,6 +17,7 @@ import id.psychotez.content.db.ReferenceDao
 import id.psychotez.content.db.ReviewStore
 import id.psychotez.progress.EngineDao
 import id.psychotez.progress.ProgressDao
+import id.psychotez.progress.PersonalityDao
 import id.psychotez.progress.ProgressDatabase
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +52,9 @@ internal object DatabaseModule {
 
     @Provides
     fun engineDao(database: ProgressDatabase): EngineDao = database.engine()
+
+    @Provides
+    fun personalityDao(database: ProgressDatabase): PersonalityDao = database.personality()
 
     @Provides
     fun itemDao(database: ContentDatabase): ItemDao = database.items()

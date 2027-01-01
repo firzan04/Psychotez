@@ -59,6 +59,13 @@ import com.assessforge.proedge.feature.library.LibraryScreen
 import com.assessforge.proedge.feature.library.QuestionScreen
 import com.assessforge.proedge.feature.library.ReviewGroup
 import com.assessforge.proedge.feature.library.ReviewScreen
+import com.assessforge.proedge.feature.personality.AnswerScreen
+import com.assessforge.proedge.feature.personality.CareerScreen
+import com.assessforge.proedge.feature.personality.FormatScreen
+import com.assessforge.proedge.feature.personality.InstrumentScreen
+import com.assessforge.proedge.feature.personality.PersonalityHubScreen
+import com.assessforge.proedge.feature.personality.PersonalityNavigation
+import com.assessforge.proedge.feature.personality.ProfileScreen
 import com.assessforge.proedge.feature.practice.PackBriefScreen
 import com.assessforge.proedge.feature.practice.PackEditorScreen
 import com.assessforge.proedge.feature.practice.PackListScreen
@@ -100,6 +107,8 @@ import com.assessforge.proedge.ui.tr
 import id.psychotez.content.model.Lang
 import id.psychotez.engine.AbilityDomain
 import id.psychotez.pack.Runner
+import id.psychotez.personality.Instrument
+import id.psychotez.progress.PracticeFormat
 import java.time.LocalDate
 import kotlinx.coroutines.delay
 
@@ -108,6 +117,7 @@ object Routes {
     const val TODAY = "today"; const val RESULTS = "results"; const val MORE = "more"
     const val START = "start"; const val DAILY = "daily"; const val CALENDAR = "calendar"; const val TRAINING = "training"; const val EXAM = "exam"; const val POSITION = "position"; const val LAYOUT = "layout"; const val ENGINE = "engine"
     const val ASSETS = "assets"; const val AUDIO = "audio"; const val LIBRARY = "library"; const val PACKS = "packs"; const val FORMS = "forms"
+    const val PERSONALITY = "personality"; const val CAREER = "career"
     fun bank(id: String) = "bank/${Uri.encode(id)}"
     fun question(id: String) = "question/${Uri.encode(id)}"
     fun review(group: ReviewGroup) = "review/${group.name}"
@@ -124,6 +134,11 @@ object Routes {
     fun run(runner: Runner, runId: String) = "run/${runner.name}/$runId"
     fun result(runner: Runner, runId: String) = "result/${runner.name}/$runId"
     fun form(id: String, kept: Boolean) = "form/$id?kept=$kept"
+    fun find(words: String) = LIBRARY + query("find" to words)
+    fun instrument(i: Instrument) = "instrument/${i.code}"
+    fun answer(i: Instrument) = "answer/${i.code}"
+    fun profile(attempt: String) = "profile/$attempt"
+    fun format(f: PracticeFormat) = "format/${f.name}"
     fun cv(form: String? = null) = "cv" + (form?.let { "?form=$it" } ?: "")
 }
 
@@ -131,7 +146,7 @@ object Routes {
 enum class Tab(val route: String, val icon: Int, val label: Int) { TODAY(Routes.TODAY, UiR.drawable.ic_today, R.string.tab_today), PRACTISE(Routes.PACKS, UiR.drawable.ic_target, R.string.tab_practise), RESULTS(Routes.RESULTS, UiR.drawable.ic_results, R.string.tab_results), MORE(Routes.MORE, UiR.drawable.ic_menu, R.string.tab_more) }
 
 /** Places without tabs: sessions, and forms with a bar of their own at the bottom. */
-private val ALONE = setOf(Routes.START, Routes.DAILY, Routes.EXAM, Routes.LAYOUT, "check", "checked", "run", "pack", "edit", "sitting", "form", "cv", "practise", "page", "question", "review")
+private val ALONE = setOf(Routes.START, Routes.DAILY, Routes.EXAM, Routes.LAYOUT, "check", "checked", "run", "pack", "edit", "sitting", "form", "cv", "practise", "page", "question", "review", "answer", "format")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -172,6 +187,7 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
             override fun review(group: ReviewGroup) = nav.navigate(Routes.review(group))
             override fun bookPage(sha256: String, page: Int) = nav.navigate(Routes.page(sha256, page))
             override fun practise(bankId: String, sectionId: String?) = nav.navigate(Routes.practise(bankId, sectionId))
+            override fun personality() = nav.navigate(Routes.PERSONALITY)
         }
     }
     val practice = remember(nav) {
@@ -185,6 +201,7 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
             override fun library() = nav.navigate(Routes.LIBRARY)
             override fun sounds() = nav.navigate(Routes.AUDIO)
             override fun forms() = nav.navigate(Routes.FORMS)
+            override fun personality() = nav.navigate(Routes.PERSONALITY)
         }
     }
     val today = remember(nav) {
@@ -223,6 +240,19 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
             override fun engine() = nav.navigate(Routes.ENGINE)
         }
     }
+    val personality = remember(nav) {
+        object : PersonalityNavigation {
+            override fun back() = back()
+            // "Once more" on a result leads to the one page of the questionnaire, not to a second copy of it.
+            override fun instrument(i: Instrument) { if (!nav.popBackStack(Routes.instrument(i), inclusive = false)) nav.navigate(Routes.instrument(i)) }
+            override fun answer(i: Instrument) = nav.navigate(Routes.answer(i)) { launchSingleTop = true }
+            override fun profile(attemptId: String, finished: Boolean) = nav.navigate(Routes.profile(attemptId)) { if (finished) popUpTo(ANSWER) { inclusive = true } }
+            override fun career() = nav.navigate(Routes.CAREER)
+            override fun format(f: PracticeFormat) = nav.navigate(Routes.format(f))
+            override fun library() = nav.navigate(Routes.LIBRARY)
+            override fun find(words: String) = nav.navigate(Routes.find(words))
+        }
+    }
     // A finished run gives way to its result, so that Back does not open it again. The same goes for "Once more".
     val toPack: (String) -> Unit = { pack -> nav.navigate(Routes.pack(pack)) { popUpTo(Routes.PACKS) } }
     val language: @Composable RowScope.() -> Unit = { LanguageButton() }
@@ -246,7 +276,13 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
         composable(Routes.MORE) { ScreenFrame(tr(R.string.tab_more), actions = language, snackbar = snackbar) { HomeScreen(state, home::onAction, open = { nav.navigate(it) }, it) } }
         composable(Routes.ASSETS) { ScreenFrame(tr(R.string.assets_title), back, language, snackbar) { AssetStudioScreen(it) } }
         composable(Routes.AUDIO) { ScreenFrame(tr(R.string.audio_title), back, language, snackbar) { AudioHealthScreen(it) } }
-        composable(Routes.LIBRARY) { LibraryScreen(library) }
+        composable("library?find={find}", listOf(maybe("find"))) { LibraryScreen(library) }
+        composable(Routes.PERSONALITY) { PersonalityHubScreen(personality) }
+        composable("instrument/{instrument}", listOf(text("instrument"))) { InstrumentScreen(personality) }
+        composable(ANSWER, listOf(text("instrument"))) { AnswerScreen(personality) }
+        composable("profile/{attempt}", listOf(text("attempt"))) { ProfileScreen(personality) }
+        composable(Routes.CAREER) { CareerScreen(personality) }
+        composable("format/{format}", listOf(text("format"))) { FormatScreen(personality) }
         composable("bank/{id}", listOf(text("id"))) { BankScreen(library) }
         composable("question/{id}", listOf(text("id"))) { QuestionScreen(back) }
         composable("review/{group}", listOf(text("group"))) { ReviewScreen(back) }
@@ -269,7 +305,7 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
     }
 }
 
-private const val PACK = "pack/{pack}?slot={slot}&skill={skill}"; private const val CHECK = "check?domain={domain}&placement={placement}&slot={slot}&check={check}"; private const val SKILLS = "skills-custom"
+private const val PACK = "pack/{pack}?slot={slot}&skill={skill}"; private const val CHECK = "check?domain={domain}&placement={placement}&slot={slot}&check={check}"; private const val SKILLS = "skills-custom"; private const val ANSWER = "answer/{instrument}"
 
 private fun speak(lang: Lang) = AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(if (lang == Lang.ID) "id" else "en"))
 

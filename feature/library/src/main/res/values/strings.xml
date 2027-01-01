@@ -207,4 +207,5 @@
         <item quantity="other">%1$d pages could not be read</item>
     </plurals>
     <string name="question_hint">How to solve this kind</string>
+    <string name="bank_questionnaires">Open the questionnaires</string>
 </resources>

@@ -71,6 +71,8 @@ data class OwnQuestion(
     @ColumnInfo(name = "source_lang") val lang: Lang,
 )
 
+data class SectionStock(val ref: String, val n: Int)
+
 /** What the library, the search and the review screen show and change. */
 @Dao
 interface LibraryDao {
@@ -93,6 +95,15 @@ interface LibraryDao {
     @Query("""SELECT id FROM item WHERE bank_id = :bankId AND (:sectionId IS NULL OR section_id = :sectionId) AND usage = 'PRACTICE' AND status = 'ACTIVE'
               AND id NOT IN (SELECT item_id FROM item_tag WHERE tag = 'look_alike') ORDER BY section_id, ordinal""")
     suspend fun ready(bankId: String, sectionId: String?): List<String>
+
+    /** Questionnaires and lists of statements, by section, with how many of their items can be shown. */
+    @Query("""SELECT i.section_id AS ref, COUNT(*) AS n FROM item i JOIN bank b ON b.id = i.bank_id WHERE i.usage = 'INSTRUMENT' AND i.status = 'ACTIVE' AND b.enabled = 1 GROUP BY i.section_id""")
+    fun instruments(): Flow<List<SectionStock>>
+    @Query("SELECT id FROM item WHERE section_id = :sectionId AND usage = 'INSTRUMENT' AND status = 'ACTIVE' ORDER BY ordinal")
+    suspend fun instrument(sectionId: String): List<String>
+    /** Whether a book whose file is called something like this can be searched. */
+    @Query("SELECT EXISTS(SELECT 1 FROM source_file s WHERE s.display_name LIKE :name AND EXISTS (SELECT 1 FROM reference_page p WHERE p.source_sha256 = s.sha256))")
+    suspend fun hasBook(name: String): Boolean
 
     @Query("UPDATE bank SET enabled = :enabled WHERE id = :bankId")
     suspend fun setEnabled(bankId: String, enabled: Boolean)

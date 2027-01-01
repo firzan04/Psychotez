@@ -73,6 +73,7 @@ fun BankScreen(go: LibraryNavigation, model: BankViewModel = hiltViewModel()) {
         CardList(modifier) {
             item { SwitchRow(tr(R.string.bank_switch), bank?.enabled == true, text = tr(R.string.bank_switch_text), onChange = model::setEnabled) }
             if (now.sections.sumOf { it.active } > 0) item { MainButton(tr(R.string.practise_all), Modifier.fillMaxWidth()) { go.practise(model.bankId, null) } }
+            if (model.bankId == QUESTIONNAIRES) item { MainButton(tr(R.string.bank_questionnaires), Modifier.fillMaxWidth(), onClick = go::personality) }
             items(now.sections, key = { it.id }) { SectionView(it) { go.practise(model.bankId, it.id) } }
             if (now.reports.isNotEmpty()) item { SectionTitle(tr(R.string.report_title)) }
             items(now.reports, key = { "r${it.job.id}" }) { ReportView(it) }
@@ -81,6 +82,9 @@ fun BankScreen(go: LibraryNavigation, model: BankViewModel = hiltViewModel()) {
     }
     if (asking) AskDialog(tr(R.string.remove_title, title), tr(R.string.remove_bank_text), tr(UiR.string.delete), tr(UiR.string.keep), { asking = false }) { model.remove(go::back) }
 }
+
+/** The book with the ten personality instruments. They have screens of their own. */
+private const val QUESTIONNAIRES = "ppm"
 
 @Composable
 private fun SectionView(section: SectionCard, onPractise: () -> Unit) = InfoCard {

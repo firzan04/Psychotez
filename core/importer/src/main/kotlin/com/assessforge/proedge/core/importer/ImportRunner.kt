@@ -22,6 +22,8 @@ import id.psychotez.content.model.CorrectionPack
 import id.psychotez.content.model.JobState
 import id.psychotez.content.model.PageMethod
 import id.psychotez.content.model.PageState
+import id.psychotez.personality.ScoringData
+import id.psychotez.personality.bookKeys
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -100,7 +102,7 @@ class ImportRunner(
                     return@use
                 }
                 val opening = (1..minOf(OPENING_PAGES, pdf.pageCount)).flatMap { n -> pdf.page(n)?.let { p -> buildLines(p, 0f, p.height, columns = 1).map { it.text } }.orEmpty() }
-                val questions = when (val kind = FileKinds.find(source.sha256, opening.take(OPENING_LINES).joinToString("\n"))) {
+                val questions = when (val kind = FileKinds.find(source.sha256, opening.take(OPENING_LINES).joinToString("\n"), ScoringData.current.bookKeys())) {
                     is FileKinds.Questions -> kind.reader
                     FileKinds.Private -> throw Stop(ImportFailure.PRIVATE_FILE)
                     FileKinds.Coaching -> throw Stop(ImportFailure.COACHING_FILE)

@@ -18,6 +18,7 @@ import com.assessforge.proedge.core.session.Feeder
 import com.assessforge.proedge.core.session.QuestionLoader
 import com.assessforge.proedge.core.session.RunStore
 import com.assessforge.proedge.feature.code.JsRunner
+import com.assessforge.proedge.feature.personality.PersonalityStore
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -52,6 +53,7 @@ interface TestParts {
     fun runs(): RunStore
     fun engine(): EngineStore
     fun settings(): AppSettings
+    fun personality(): PersonalityStore
     fun reminders(): Reminders
     fun javaScript(): JsRunner
 }

@@ -159,11 +159,13 @@ interface ProgressDao {
 @Database(
     entities = [SessionRow::class, ItemRow::class, EventRow::class, PackRunRow::class, PackPartRow::class, RunCounterRow::class, OwnPackRow::class,
         AttemptRow::class, LadderRow::class, SkillStateRow::class, AbilityRow::class, CheckRow::class, CheckItemRow::class, CardRow::class, DayPlanRow::class, SlotRow::class, DayLogRow::class,
-        RuleRow::class, TargetRow::class, RealResultRow::class, ShiftRow::class, ParamsRow::class, SnapshotRow::class, ExamPlanRow::class, ExamPartRow::class],
-    version = 2, exportSchema = true, autoMigrations = [AutoMigration(1, 2)],
+        RuleRow::class, TargetRow::class, RealResultRow::class, ShiftRow::class, ParamsRow::class, SnapshotRow::class, ExamPlanRow::class, ExamPartRow::class,
+        PersonalityRow::class, FormatRow::class],
+    version = 3, exportSchema = true, autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3)],
 )
 abstract class ProgressDatabase : RoomDatabase() {
     abstract fun progress(): ProgressDao
     abstract fun engine(): EngineDao
+    abstract fun personality(): PersonalityDao
     companion object { const val FILE = "progress.db" }
 }
