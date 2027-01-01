@@ -147,7 +147,10 @@ class LargeAssistantTest {
         tapButton("Lainnya"); tap("Pilih model"); picture("hub"); waitFor("Model di HP"); picture("phone"); waitFor("Biaya bulan ini"); picture("costs"); tapButton("Ubah"); picture("key"); waitFor("Claude Haiku 5.5"); picture("key-models")
     }
     @Test fun anExplanation() = walk.through {
-        models.says(Models.claude(Models.explained("Kenaikannya dibagi dengan jumlah di bulan Maret, jadi 15%.", listOf("690 - 600 = 90", "90 / 600 = 15%"), rule = "Kenaikan selalu dibagi dengan nilai awal.", wrong = "Itu bukan hasil dari pembagiannya.", drill = "Latihan persen dengan angka kecil dulu."))); tapButton("Lainnya"); tap("Buka perpustakaan"); tap("soal siap"); tap("Latihan bagian ini"); var tries = 0; while (true) { waitFor("Soal "); answerSomething("Cek"); tapButton("Cek"); waitFor(hasText("Lanjut") or hasText("Lihat hasilnya")); waitFor(hasText("Belum tepat") or hasText("Benar")); if (sees("Belum tepat") || ++tries > 2) break; tapButton("Lanjut") }
+        tapButton("Lainnya"); tap("Buka perpustakaan"); tap("soal siap"); tap("Latihan bagian ini"); var tries = 0; while (true) { waitFor("Soal "); answerSomething("Cek"); tapButton("Cek"); waitFor(hasText("Lanjut") or hasText("Lihat hasilnya")); waitFor(hasText("Belum tepat") or hasText("Benar")); if (sees("Belum tepat") || ++tries > 2) break; tapButton("Lanjut") }
+        // The questions come in any order, and the app shows only what leads to the key of this one.
+        val step = when { sees("600") -> "90 / 600 = 15%"; sees("225") -> "240 - 36 = 204"; else -> "250 x 0,80 = 200" }
+        models.says(Models.claude(Models.explained("Jawabannya keluar dari hitungan di langkah terakhir.", listOf(step), rule = "Persen selalu dihitung dari nilai awal.", wrong = "Itu bukan hasil dari hitungannya.", drill = "Latihan persen dengan angka kecil dulu.")))
         tap("Jelaskan"); waitFor("Claude Opus 5.6"); picture("explain"); waitFor("Kenapa"); picture("explain-2")
     }
 }

@@ -42,8 +42,10 @@ typealias AppRule<A> = AndroidComposeTestRule<ActivityScenarioRule<A>, A>
 
 /** Walks through the app as a person does: finds a text, scrolls to it and taps. */
 class Walker<A : ComponentActivity>(private val app: AppRule<A>, private val prefix: String = "", private val name: () -> String = { "" }) {
-    /** Leaves a picture of the screen where a walk ended. */
-    fun through(steps: Walker<A>.() -> Unit) = try { steps() } catch (error: Throwable) { System.err.println("${name()}: ${error.message?.take(300)} ${error.stackTrace.filter { it.className.startsWith("com.assessforge") }.take(3)}"); runCatching { picture("failed-" + name()) }; throw error }
+    /** Leaves a picture of the screen where a walk ended, and says what stood there. */
+    fun through(steps: Walker<A>.() -> Unit) = try { steps() } catch (error: Throwable) { System.err.println("${name()}: ${error.message?.take(300)} ${error.stackTrace.filter { it.className.startsWith("com.assessforge") }.take(3)}"); runCatching { picture("failed-" + name()) }
+        throw AssertionError("${error.message?.take(300)} On the screen: ${runCatching { words() }.getOrNull()?.joinToString(" | ")?.take(900)}", error) // on GitHub there is no picture to look at
+    }
 
     fun waitFor(text: String, millis: Long = 20_000) = waitFor(hasText(text, substring = true), millis)
     fun waitFor(what: SemanticsMatcher, millis: Long = 20_000) = app.waitUntil(what.description, millis) {

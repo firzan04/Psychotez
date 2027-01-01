@@ -123,8 +123,8 @@ class FreePracticeTest {
 
     @Test fun aSection() = walk.through {
         tapButton("More"); tap("Open library"); tap("questions ready"); tap("Practise this section")
-        for (i in 1..3) { waitFor("Question $i of 3"); SystemClock.sleep(30_000); answerSomething(); onward("Check"); onward("Next") }
-        waitFor("of 3 right"); tapButton("Back"); tapButton("Results"); tap("History"); waitFor("Free practice"); waitFor("3 questions"); picture("history")
+        for (i in 1..3) { waitFor("Question $i of 3"); SystemClock.sleep(30_000); answerSomething(); onward("Check"); onward(if (i < 3) "Next" else "See your result") }
+        waitFor("of 3 right"); picture("end"); back(); tapButton("Results"); tap("History"); waitFor("Free practice"); waitFor("3 questions"); picture("history")
         assertEquals(90, runBlocking { first.parts.engine().today.first() }.credit)
     }
 }
