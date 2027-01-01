@@ -485,7 +485,7 @@ tap(find("Check"))
 wait_for("Next", 30)
 picture("3-practice")
 adb("shell", "input", "keyevent", "BACK")  # the questions so far end with their result
-wait_for("1 right, 0 wrong", 60, look=True)
+wait_for("0 did not count", 60)  # right or wrong: the questions come in any order
 picture("3-practice-result")
 adb("shell", "input", "keyevent", "BACK")
 adb("shell", "input", "keyevent", "BACK")
