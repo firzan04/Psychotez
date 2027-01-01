@@ -39,7 +39,8 @@ def screen():
 def read_screen():
     for _ in range(5):
         # Not on the shared storage: there the file dialog would list this file first, and every dump would move the rows.
-        adb("shell", "uiautomator", "dump", "/data/local/tmp/ui.xml")
+        # Without the "rm" a dump that fails would show the screen before. It fails while something on the screen keeps changing, such as a clock.
+        adb("shell", "rm -f /data/local/tmp/ui.xml; uiautomator dump /data/local/tmp/ui.xml")
         text = adb("exec-out", "cat", "/data/local/tmp/ui.xml")
         try:
             nodes = ElementTree.fromstring(text[text.index("<?xml"):]).iter("node")
@@ -283,7 +284,8 @@ def button(text, seconds=20):
 
 
 def start(text, seconds=60):
-    """Presses Start on the page of a pack and again on the card of its first part, until the first question shows text."""
+    """Starts a pack without a clock: from its page to the card of its first part, and on until the first question shows text."""
+    tap(show("No time limit"))
     deadline = time.time() + seconds
     while time.time() < deadline:
         check_alive()
