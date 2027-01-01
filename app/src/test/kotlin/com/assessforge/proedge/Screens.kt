@@ -105,7 +105,8 @@ class Walker<A : ComponentActivity>(private val app: AppRule<A>, private val pre
 /** Puts the app in order before its first screen opens: the first steps are done, and whatever [prepare] adds. */
 class Prepared(private val started: Boolean = true, private val prepare: suspend (TestParts) -> Unit = {}) : ExternalResource() {
     val parts: TestParts by lazy { EntryPointAccessors.fromApplication(ApplicationProvider.getApplicationContext<Application>(), TestParts::class.java) }
-    override fun before() = runBlocking { if (started) parts.settings().started(); prepare(parts) }
+    // The app puts its samples in by itself, but on a busy computer that can take longer than a walk waits for them.
+    override fun before() = runBlocking { parts.demo().install(); if (started) parts.settings().started(); prepare(parts) }
 }
 
 /** Lets a test show one part of a screen in an activity that the app itself does not have. */
