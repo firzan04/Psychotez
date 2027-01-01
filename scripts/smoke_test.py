@@ -228,16 +228,22 @@ def give(path):
     if not find(name):
         picture("file-dialog")
         raise SystemExit(f"FAILED: Android does not offer {name}: {[item[0] for item in screen()]}")
-    tap(find(name))
+    # Next to the name stands a button "Preview the file …", which opens another app.
+    tap(next(item for item in screen() if item[0] == name))
 
 
-def wait_for(text, seconds):
+def wait_for(text, seconds, look=False):
+    """With look it also scrolls down and up again, because a list may show the text further below."""
     deadline = time.time() + seconds
+    turn = 0
     while time.time() < deadline:
         check_alive()
         if hit := find(text):
             return hit
-        time.sleep(2)
+        if look:
+            scroll(up=turn % 6 >= 3)
+            turn += 1
+        time.sleep(1)
     picture("timeout")
     raise SystemExit(f"FAILED: no '{text}' after {seconds} s: {[item[0] for item in screen()]}")
 
@@ -256,7 +262,7 @@ tap(show("Open library"))
 wait_for("40 questions ready", 60)
 speed_test("speed.pdf")
 give("speed.pdf")
-wait_for("30 questions ready", 120)
+wait_for("30 questions ready", 120, look=True)
 picture("2-library")
 tap(find("30 questions ready"))
 tap(show("Practise this section"))
@@ -271,9 +277,9 @@ time.sleep(1)
 to_top()
 pdf("scan.pdf", [], scan)
 give("scan.pdf")
-tap(wait_for("Add as a book to search", 60))
+tap(wait_for("Add as a book to search", 60, look=True))
 to_top()
-wait_for("1 of 1 pages can be searched", 180)
+wait_for("1 of 1 pages can be searched", 180, look=True)
 tap(show("Search questions and books"))
 adb("shell", "input", "text", "psychometric")
 wait_for("Page 1", 60)
