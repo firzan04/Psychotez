@@ -68,7 +68,12 @@ jobs:
             echo "KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           fi
 
+      - name: Download the native libraries
+        timeout-minutes: 12
+        run: ./gradlew :core:native:fetchNativeDeps --no-configuration-cache
+
       - name: Build
+        timeout-minutes: 40
         env:
           KEYSTORE_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.KEYSTORE_PASSWORD || '' }}
           KEY_ALIAS: ${{ github.ref == 'refs/heads/main' && secrets.KEY_ALIAS || '' }}

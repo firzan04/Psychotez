@@ -1,3 +1,4 @@
+import java.io.IOException
 import java.net.URI
 import java.security.MessageDigest
 import java.util.zip.ZipFile
@@ -118,13 +119,23 @@ abstract class FetchNativeDeps : DefaultTask() {
     private fun download(what: String, url: String, sha256: String): File {
         logger.lifecycle("Downloading $what")
         val file = temporaryDir.resolve(sha256)
-        URI(url).toURL().openStream().use { input -> file.outputStream().use { input.copyTo(it) } }
+        // A server that stops answering must not hold up the build for an hour.
+        for (attempt in 1..TRIES) try {
+            val connection = URI(url).toURL().openConnection().apply { connectTimeout = 20_000; readTimeout = 60_000 }
+            connection.getInputStream().use { input -> file.outputStream().use { input.copyTo(it) } }
+            break
+        } catch (e: IOException) {
+            if (attempt == TRIES) throw IOException("$what could not be downloaded from $url", e)
+            logger.lifecycle("$what: ${e.message}. Trying again.")
+            Thread.sleep(attempt * 5_000L)
+        }
         val actual = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
         check(actual == sha256) { "$url has SHA-256 $actual, expected $sha256" }
         return file
     }
 
     private companion object {
+        const val TRIES = 4
         val LIBRARIES = setOf("libsherpa-onnx-c-api.so", "libonnxruntime.so")
     }
 }
