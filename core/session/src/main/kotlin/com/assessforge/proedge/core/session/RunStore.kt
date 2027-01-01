@@ -1,5 +1,6 @@
 package com.assessforge.proedge.core.session
 
+import androidx.room3.withWriteTransaction
 import id.psychotez.content.model.Answer
 import id.psychotez.content.model.ContentJson
 import id.psychotez.content.model.Lang
@@ -10,6 +11,8 @@ import id.psychotez.pack.Pack
 import id.psychotez.pack.PackJson
 import id.psychotez.pack.Part
 import id.psychotez.pack.Phase
+import id.psychotez.pack.Question
+import id.psychotez.pack.QuestionRef
 import id.psychotez.pack.Run
 import id.psychotez.pack.RunMode
 import id.psychotez.pack.Score
@@ -25,7 +28,6 @@ import id.psychotez.progress.PackRunRow
 import id.psychotez.progress.ProgressDatabase
 import id.psychotez.progress.RunCard
 import id.psychotez.progress.SessionRow
-import androidx.room3.withWriteTransaction
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -45,31 +47,40 @@ class RunResult(val run: PackRunRow, val pack: Pack, val mode: RunMode, val fact
     val total: Score get() = pack.sections.indices.map(::score).fold(Score.NONE) { a, b -> a + b }
 }
 
+/** Hears about every run that is over, also one that was stopped early. */
+fun interface RunListener { suspend fun ended(runId: String) }
+
+/** Takes note of questions that were answered neither in a pack nor in the plan of the day. */
+interface FreePractice { suspend fun answered(sitting: String, place: Int, itemId: String, answer: Answer, right: Boolean, millis: Long, lang: Lang) }
+
 /** Runs of packs: starts them, saves every step, opens them again and works out the result. */
 class RunStore(
     private val db: ProgressDatabase, private val practice: PracticeContent, private val feeder: Feeder, private val loader: QuestionLoader, private val clock: SessionClock,
-    private val scope: CoroutineScope,
+    private val scope: CoroutineScope, private val listener: RunListener = RunListener { },
 ) {
     private val dao = db.progress()
 
     // ---- packs ----
 
     val ownPacks: Flow<List<Pack>> get() = dao.ownPacks().map { rows -> rows.map { PackJson.decodeFromString(Pack.serializer(), it.packJson) } }
-    suspend fun pack(id: String): Pack? = practice.pack(id) ?: dao.ownPack(id)?.let { PackJson.decodeFromString(Pack.serializer(), it.packJson) }
+    suspend fun pack(id: String): Pack? = practice.pack(id)?.let { if (it.screen == "skills") it.copy(sections = feeder.skillParts()) else it } ?: dao.ownPack(id)?.let { PackJson.decodeFromString(Pack.serializer(), it.packJson) }
     suspend fun saveOwn(pack: Pack) = dao.saveOwnPack(OwnPackRow(pack.id, PackJson.encodeToString(Pack.serializer(), pack), clock.wall()))
     suspend fun deleteOwn(id: String) = dao.deleteOwnPack(id)
     fun newId(): String = "own-" + UUID.randomUUID().toString().take(8)
 
     // ---- runs ----
 
-    /** @return the id of the new run. It waits on the card of its first part. */
-    suspend fun start(pack: Pack, mode: RunMode, factor: Double?, lang: Lang, repeats: Boolean = false, seed: Long = clock.wall()): String {
+    /**
+     * @param slotId the part of today's plan that this run fills
+     * @return the id of the new run. It waits on the card of its first part
+     */
+    suspend fun start(pack: Pack, mode: RunMode, factor: Double?, lang: Lang, repeats: Boolean = false, seed: Long = clock.wall(), slotId: String? = null): String {
         val refs = feeder.plan(pack, seed, lang, repeats); val runId = UUID.randomUUID().toString()
         val planned = pack.sections.mapIndexed { i, s -> if (s.grows) s.count else refs[i].size }
         val run = Run(pack, mode, factor, refs.mapIndexed { i, r -> Part(List(r.size) { Slot() }, planned[i]) })
         val now = clock.elapsed(); val wall = clock.wall()
         db.withWriteTransaction {
-            dao.addRun(PackRunRow(runId, pack.id, pack.v, PackJson.encodeToString(Pack.serializer(), pack), dao.nextRunNo(pack.id), seed, wall, stateJson = if (pack.sections.isEmpty()) "" else state(run, lang)))
+            dao.addRun(PackRunRow(runId, pack.id, pack.v, PackJson.encodeToString(Pack.serializer(), pack), dao.nextRunNo(pack.id), seed, wall, stateJson = if (pack.sections.isEmpty()) "" else state(run, lang), slotId = slotId))
             if (pack.sections.isEmpty()) {
                 val size = pack.sizes.singleOrNull(); val limit = pack.seconds?.let { l -> factor?.let { (l * 1000L * it).toLong() } }
                 dao.addSession(SessionRow("$runId-0", pack.runner.name, mode.name, lang.name, size?.n, limit, factor, wall, now, clock.bootCount, rulesVersion = RULES)); dao.addPart(PackPartRow(runId, 0, "$runId-0"))
@@ -93,14 +104,14 @@ class RunStore(
         val items = sessions.map { dao.items(it.id) }
         val parts = items.mapIndexed { i, rows -> Part(rows.map(::slot), s.planned[i], s.started[i], s.ended[i]) }
         val run = Run(pack, s.mode, s.factor, parts, s.part, s.at, s.phase, s.idleMs, s.idleSince, s.visitedMs)
-        return LiveRun(runId, row.seed, s.lang, run, items.map { rows -> rows.map { QuestionRef.read(it.contentJson) } }, sessions[0].startedAtElapsed, sessions.map { it.id }, dao, feeder, loader, clock, scope) { r -> state(r, s.lang) }
+        return LiveRun(runId, row.seed, s.lang, run, items.map { rows -> rows.map { QuestionRef.read(it.contentJson) } }, sessions[0].startedAtElapsed, sessions.map { it.id }, dao, feeder, loader, clock, scope, listener) { r -> state(r, s.lang) }
     }
 
     /** A run with a screen of its own. Null when it has ended or the phone was restarted. */
     suspend fun solo(runId: String): SoloRun? {
         val row = dao.run(runId) ?: return null; val json = row.stateJson ?: return null; val session = dao.session("$runId-0") ?: return null
         if (session.bootCount != clock.bootCount) { interrupt(runId); return null }
-        return SoloRun(row, PackJson.decodeFromString(Pack.serializer(), row.packJson), session, json.ifEmpty { null }, dao, clock, scope)
+        return SoloRun(row, PackJson.decodeFromString(Pack.serializer(), row.packJson), session, json.ifEmpty { null }, dao, clock, scope, listener)
     }
     /** What a run with a screen of its own has left behind. */
     suspend fun soloResult(runId: String): SoloResult? {
@@ -111,7 +122,7 @@ class RunStore(
     /** Finished runs before this one that can be compared with it: the same pack, size and time. The newest first. */
     suspend fun soloBefore(now: SoloResult, most: Int = 5): List<SoloResult> = dao.runs(now.run.packId).first().filter { it.startedAt < now.run.startedAt && it.endState == EndState.FINISHED }.mapNotNull { soloResult(it.runId) }.filter { it.session.level == now.session.level && it.session.timeFactor == now.session.timeFactor }.sortedByDescending { it.run.startedAt }.take(most)
 
-    suspend fun interrupt(runId: String) = db.withWriteTransaction { dao.parts(runId).forEach { dao.endSession(it.sessionId, EndState.INTERRUPTED) }; dao.endRun(runId, clock.wall(), EndState.INTERRUPTED) }
+    suspend fun interrupt(runId: String) = db.withWriteTransaction { dao.parts(runId).forEach { dao.endSession(it.sessionId, EndState.INTERRUPTED) }; dao.endRun(runId, clock.wall(), EndState.INTERRUPTED) }.also { listener.ended(runId) }
     val openRun: Flow<PackRunRow?> get() = dao.openRun()
 
     fun history(packId: String): Flow<List<RunCard>> = dao.runs(packId)

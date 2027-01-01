@@ -6,6 +6,9 @@ import com.assessforge.proedge.core.audio.AudioHealthRegistry
 import com.assessforge.proedge.core.audio.UnifiedAudioEngine
 import com.assessforge.proedge.core.database.AssetPackDao
 import com.assessforge.proedge.core.database.DeviceDatabase
+import com.assessforge.proedge.core.engine.AppSettings
+import com.assessforge.proedge.core.engine.EngineStore
+import com.assessforge.proedge.core.engine.Reminders
 import com.assessforge.proedge.core.importer.ContentPictures
 import com.assessforge.proedge.core.importer.DemoSet
 import com.assessforge.proedge.core.importer.ImportFolders
@@ -21,8 +24,8 @@ import dagger.hilt.components.SingletonComponent
 import id.psychotez.content.db.ContentDatabase
 import id.psychotez.content.db.QuestionStore
 import id.psychotez.content.db.ReviewStore
-import id.psychotez.progress.ProgressDatabase
 import id.psychotez.content.imports.Catalogue
+import id.psychotez.progress.ProgressDatabase
 
 /** Lets the instrumented tests reach the same objects that the app uses. Debug builds only. */
 @EntryPoint
@@ -47,5 +50,8 @@ interface TestParts {
     fun feeder(): Feeder
     fun loader(): QuestionLoader
     fun runs(): RunStore
+    fun engine(): EngineStore
+    fun settings(): AppSettings
+    fun reminders(): Reminders
     fun javaScript(): JsRunner
 }

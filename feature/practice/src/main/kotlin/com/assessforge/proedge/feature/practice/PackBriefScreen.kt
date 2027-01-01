@@ -2,6 +2,7 @@ package com.assessforge.proedge.feature.practice
 
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.TextButton
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +41,7 @@ import com.assessforge.proedge.ui.IconAction
 import com.assessforge.proedge.ui.InfoCard
 import com.assessforge.proedge.ui.MainButton
 import com.assessforge.proedge.ui.Muted
+import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.ui.RunButtons
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SectionTitle
@@ -50,6 +51,7 @@ import com.assessforge.proedge.ui.SwitchRow
 import com.assessforge.proedge.ui.WarningLine
 import com.assessforge.proedge.ui.Words
 import com.assessforge.proedge.ui.clockText
+import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.question.BoardView
 import com.assessforge.proedge.ui.question.Chip
 import com.assessforge.proedge.ui.question.LocalBoards
@@ -58,7 +60,6 @@ import com.assessforge.proedge.ui.question.Pick
 import com.assessforge.proedge.ui.question.QuestionPane
 import com.assessforge.proedge.ui.question.RenderMode
 import com.assessforge.proedge.ui.tr
-import com.assessforge.proedge.ui.R as UiR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import id.psychotez.board.Made
 import id.psychotez.board.Makers
@@ -99,6 +100,8 @@ data class Setup(val mode: RunMode = RunMode.SIMULATION, val factor: Double? = 1
 @HiltViewModel
 class PackBriefModel @Inject constructor(saved: SavedStateHandle, private val store: RunStore, private val feeder: Feeder, private val audio: UnifiedAudioEngine, views: Set<@JvmSuppressWildcards BoardView>) : ViewModel() {
     val packId: String = checkNotNull(saved["pack"]); val boards = views.associateBy { it.kind }
+    /** The part of today's plan that this pack fills, and the kind of question that somebody came here for. */
+    private val slot: String? = saved["slot"]; val skill: String? = saved["skill"]
     /** @property silent the pack needs an English voice and the phone has none */
     data class State(val pack: Pack? = null, val supply: List<Supply> = emptyList(), val history: List<RunCard> = emptyList(), val silent: Boolean = false, val starting: Boolean = false)
     private val mutableState = MutableStateFlow(State()); val state: StateFlow<State> = mutableState.asStateFlow()
@@ -115,7 +118,7 @@ class PackBriefModel @Inject constructor(saved: SavedStateHandle, private val st
     fun start(pack: Pack, setup: Setup, lang: Lang, repeats: Boolean, onRun: (Runner, String) -> Unit) {
         if (state.value.starting) return
         mutableState.update { it.copy(starting = true) }
-        viewModelScope.launch { try { val id = store.start(pack, setup.mode, setup.factor, lang, repeats); onRun(pack.runner, id) } finally { mutableState.update { it.copy(starting = false) } } }
+        viewModelScope.launch { try { val id = store.start(pack, setup.mode, setup.factor, lang, repeats, slotId = slot); onRun(pack.runner, id) } finally { mutableState.update { it.copy(starting = false) } } }
     }
     fun remove(runId: String) { viewModelScope.launch { store.delete(runId) } }
     fun removePack(onDone: () -> Unit) { viewModelScope.launch { store.deleteOwn(packId); onDone() } }
@@ -137,8 +140,9 @@ internal fun Pack.with(setup: Setup): Pack {
 fun PackBriefScreen(go: PracticeNavigation, model: PackBriefModel = hiltViewModel()) {
     val state by model.state.collectAsStateWithLifecycle(); val lang = langOf(); val pack = state.pack
     LaunchedEffect(lang) { model.load(lang) }
-    var mode by rememberSaveable { mutableStateOf(RunMode.SIMULATION) }; var factor by rememberSaveable { mutableStateOf<Double?>(1.0) }; var level by rememberSaveable { mutableStateOf(2) }; var size by rememberSaveable { mutableStateOf(0) }; var plain by rememberSaveable { mutableStateOf(false) }
+    var mode by rememberSaveable { mutableStateOf(if (model.skill == null) RunMode.SIMULATION else RunMode.TRAINING) }; var factor by rememberSaveable { mutableStateOf<Double?>(1.0) }; var level by rememberSaveable { mutableStateOf(2) }; var size by rememberSaveable { mutableStateOf(0) }; var plain by rememberSaveable { mutableStateOf(false) }
     var parts by rememberSaveable { mutableStateOf(listOf<Int>()) }; var short by remember { mutableStateOf(false) }
+    LaunchedEffect(pack != null) { if (parts.isEmpty()) pack?.sections?.indexOfFirst { s -> s.source.any { model.skill in it.skills } }?.takeIf { model.skill != null && it >= 0 }?.let { parts = listOf(it) } }
     if (pack == null) { ScreenFrame("", go::back) { CircularProgressIndicator(it.padding(32.dp)) }; return }
     val setup = Setup(mode, factor, level, pack.sizes.getOrNull(size), plain, parts.toSet()); val skills = pack.screen == "skills"
     val chosen = if (skills) state.supply.filter { it.part in parts } else state.supply; val missing = chosen.filter { it.short }; val nothing = chosen.isNotEmpty() && chosen.all { it.have == 0 }
@@ -223,8 +227,8 @@ private fun Example(made: Made) = InfoCard {
     SideButton(tr(if (open) R.string.brief_example_close else R.string.brief_example_open), Modifier.fillMaxWidth()) { open = !open }
     if (open) {
         QuestionPane(made.shared, made.body, made.type, answer, mode = if (checked) RenderMode.REVIEW else RenderMode.ANSWER, key = made.key.takeIf { checked }, task = made.task) { answer = it }
-        if (checked) { val good = isRight(score(made.body, made.key, answer), made.key); StatusLine(if (good) UiR.drawable.ic_tick else UiR.drawable.ic_close, tr(if (good) R.string.practice_right else R.string.practice_wrong), if (good) App.colors.good else App.colors.bad); BlockView(made.why) }
-        SideButton(tr(if (checked) R.string.brief_example_again else R.string.practice_check), Modifier.fillMaxWidth(), enabled = checked || made.body.response.isComplete(answer)) { if (checked) answer = made.body.response.emptyAnswer(); checked = !checked }
+        if (checked) { val good = isRight(score(made.body, made.key, answer), made.key); StatusLine(if (good) UiR.drawable.ic_tick else UiR.drawable.ic_close, tr(if (good) UiR.string.answer_right else UiR.string.answer_wrong), if (good) App.colors.good else App.colors.bad); BlockView(made.why) }
+        SideButton(tr(if (checked) R.string.brief_example_again else UiR.string.answer_check), Modifier.fillMaxWidth(), enabled = checked || made.body.response.isComplete(answer)) { if (checked) answer = made.body.response.emptyAnswer(); checked = !checked }
     }
 }
 

@@ -4,15 +4,15 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
@@ -43,7 +43,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.assessforge.proedge.core.session.PracticeContent
 import com.assessforge.proedge.feature.practice.R
-import com.assessforge.proedge.feature.practice.langOf
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.AskDialog
 import com.assessforge.proedge.ui.CardList
@@ -52,6 +51,7 @@ import com.assessforge.proedge.ui.Fact
 import com.assessforge.proedge.ui.InfoCard
 import com.assessforge.proedge.ui.MainButton
 import com.assessforge.proedge.ui.Muted
+import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.ui.RunButtons
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
@@ -59,9 +59,9 @@ import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.SwitchRow
 import com.assessforge.proedge.ui.WarningLine
 import com.assessforge.proedge.ui.Words
+import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.question.Chip
 import com.assessforge.proedge.ui.tr
-import com.assessforge.proedge.ui.R as UiR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import id.psychotez.content.model.Lang
 import id.psychotez.forms.FieldError

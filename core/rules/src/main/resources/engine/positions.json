@@ -1,0 +1,425 @@
+{
+ "v": 1,
+ "clusters": [
+  {
+   "code": "ACC",
+   "id": "Akuntansi, Audit & Pajak",
+   "en": "Accounting, Audit & Tax",
+   "weights": {
+    "IND": 0.1,
+    "SPA": 0.0,
+    "NUM": 0.45,
+    "DED": 0.2,
+    "VER": 0.25
+   }
+  },
+  {
+   "code": "FIN",
+   "id": "Keuangan Korporat, FP&A & Treasuri",
+   "en": "Corporate Finance, FP&A & Treasury",
+   "weights": {
+    "IND": 0.15,
+    "SPA": 0.0,
+    "NUM": 0.45,
+    "DED": 0.2,
+    "VER": 0.2
+   }
+  },
+  {
+   "code": "IB",
+   "id": "Perbankan Investasi & Pasar Modal",
+   "en": "Investment Banking & Markets",
+   "weights": {
+    "IND": 0.2,
+    "SPA": 0.0,
+    "NUM": 0.45,
+    "DED": 0.15,
+    "VER": 0.2
+   }
+  },
+  {
+   "code": "PEQ",
+   "id": "Ekuitas Swasta, Modal Ventura & Manajemen Aset",
+   "en": "Private Equity, VC & Asset Management",
+   "weights": {
+    "IND": 0.2,
+    "SPA": 0.0,
+    "NUM": 0.4,
+    "DED": 0.2,
+    "VER": 0.2
+   }
+  },
+  {
+   "code": "BNK",
+   "id": "Perbankan Komersial & Ritel",
+   "en": "Commercial & Retail Banking",
+   "weights": {
+    "IND": 0.1,
+    "SPA": 0.0,
+    "NUM": 0.4,
+    "DED": 0.15,
+    "VER": 0.35
+   }
+  },
+  {
+   "code": "RISK",
+   "id": "Risiko, Kepatuhan & Regulasi",
+   "en": "Risk, Compliance & Regulatory",
+   "weights": {
+    "IND": 0.15,
+    "SPA": 0.0,
+    "NUM": 0.35,
+    "DED": 0.3,
+    "VER": 0.2
+   }
+  },
+  {
+   "code": "LEG",
+   "id": "Hukum & Penasihat Korporat",
+   "en": "Legal & Corporate Counsel",
+   "weights": {
+    "IND": 0.1,
+    "SPA": 0.0,
+    "NUM": 0.1,
+    "DED": 0.3,
+    "VER": 0.5
+   }
+  },
+  {
+   "code": "CON",
+   "id": "Konsultasi Strategi & Manajemen",
+   "en": "Strategy & Management Consulting",
+   "weights": {
+    "IND": 0.25,
+    "SPA": 0.0,
+    "NUM": 0.3,
+    "DED": 0.25,
+    "VER": 0.2
+   }
+  },
+  {
+   "code": "MT",
+   "id": "Management Trainee / Program Lulusan",
+   "en": "Management Trainee / Graduate Programme",
+   "weights": {
+    "IND": 0.2,
+    "SPA": 0.0,
+    "NUM": 0.3,
+    "DED": 0.2,
+    "VER": 0.3
+   }
+  },
+  {
+   "code": "BD",
+   "id": "Pengembangan Bisnis, Penjualan & Pengelolaan Akun",
+   "en": "Business Development, Sales & Account Mgmt",
+   "weights": {
+    "IND": 0.15,
+    "SPA": 0.0,
+    "NUM": 0.3,
+    "DED": 0.15,
+    "VER": 0.4
+   }
+  },
+  {
+   "code": "MKT",
+   "id": "Pemasaran, Merek & Komunikasi",
+   "en": "Marketing, Brand & Communications",
+   "weights": {
+    "IND": 0.25,
+    "SPA": 0.05,
+    "NUM": 0.25,
+    "DED": 0.1,
+    "VER": 0.35
+   }
+  },
+  {
+   "code": "PROD",
+   "id": "Manajemen Produk",
+   "en": "Product Management",
+   "weights": {
+    "IND": 0.25,
+    "SPA": 0.05,
+    "NUM": 0.25,
+    "DED": 0.25,
+    "VER": 0.2
+   }
+  },
+  {
+   "code": "OPS",
+   "id": "Operasi, Rantai Pasok & Pengadaan",
+   "en": "Operations, Supply Chain & Procurement",
+   "weights": {
+    "IND": 0.15,
+    "SPA": 0.05,
+    "NUM": 0.35,
+    "DED": 0.3,
+    "VER": 0.15
+   }
+  },
+  {
+   "code": "HR",
+   "id": "SDM & Pengembangan Talenta",
+   "en": "Human Resources & Talent",
+   "weights": {
+    "IND": 0.15,
+    "SPA": 0.0,
+    "NUM": 0.2,
+    "DED": 0.2,
+    "VER": 0.45
+   }
+  },
+  {
+   "code": "CS",
+   "id": "Layanan Pelanggan & Perhotelan",
+   "en": "Customer & Client Service, Hospitality",
+   "weights": {
+    "IND": 0.15,
+    "SPA": 0.0,
+    "NUM": 0.2,
+    "DED": 0.2,
+    "VER": 0.45
+   }
+  },
+  {
+   "code": "ENT",
+   "id": "Kewirausahaan & Pembangunan Usaha",
+   "en": "Entrepreneurship & Venture Building",
+   "weights": {
+    "IND": 0.25,
+    "SPA": 0.0,
+    "NUM": 0.3,
+    "DED": 0.2,
+    "VER": 0.25
+   }
+  },
+  {
+   "code": "PE",
+   "id": "Teknik Perminyakan (Hulu)",
+   "en": "Petroleum Engineering (Upstream)",
+   "weights": {
+    "IND": 0.23,
+    "SPA": 0.17,
+    "NUM": 0.16,
+    "DED": 0.22,
+    "VER": 0.22
+   }
+  },
+  {
+   "code": "GEO",
+   "id": "Geosains & Pertambangan",
+   "en": "Geoscience & Mining",
+   "weights": {
+    "IND": 0.2,
+    "SPA": 0.3,
+    "NUM": 0.25,
+    "DED": 0.15,
+    "VER": 0.1
+   }
+  },
+  {
+   "code": "CHE",
+   "id": "Teknik Kimia & Proses",
+   "en": "Chemical & Process Engineering",
+   "weights": {
+    "IND": 0.2,
+    "SPA": 0.1,
+    "NUM": 0.35,
+    "DED": 0.25,
+    "VER": 0.1
+   }
+  },
+  {
+   "code": "MEE",
+   "id": "Teknik Mesin, Elektro, Sipil & Instrumentasi",
+   "en": "Mechanical, Electrical, Civil & Instrumentation",
+   "weights": {
+    "IND": 0.2,
+    "SPA": 0.25,
+    "NUM": 0.3,
+    "DED": 0.15,
+    "VER": 0.1
+   }
+  },
+  {
+   "code": "AERO",
+   "id": "Teknik Dirgantara & Antariksa",
+   "en": "Aerospace & Space Engineering",
+   "weights": {
+    "IND": 0.2,
+    "SPA": 0.25,
+    "NUM": 0.3,
+    "DED": 0.2,
+    "VER": 0.05
+   }
+  },
+  {
+   "code": "HSE",
+   "id": "K3L, Keselamatan Proses & Mutu",
+   "en": "HSE, Process Safety & Quality",
+   "weights": {
+    "IND": 0.15,
+    "SPA": 0.05,
+    "NUM": 0.2,
+    "DED": 0.3,
+    "VER": 0.3
+   }
+  },
+  {
+   "code": "ENR",
+   "id": "Transisi Energi & Keberlanjutan",
+   "en": "Energy Transition & Sustainability",
+   "weights": {
+    "IND": 0.2,
+    "SPA": 0.1,
+    "NUM": 0.35,
+    "DED": 0.2,
+    "VER": 0.15
+   }
+  },
+  {
+   "code": "SWE",
+   "id": "Rekayasa Perangkat Lunak, SRE & Keamanan Siber",
+   "en": "Software Engineering, SRE & Cybersecurity",
+   "weights": {
+    "IND": 0.3,
+    "SPA": 0.05,
+    "NUM": 0.2,
+    "DED": 0.4,
+    "VER": 0.05
+   }
+  },
+  {
+   "code": "DATA",
+   "id": "Sains Data, Analitik & AI/ML",
+   "en": "Data Science, Analytics & AI/ML",
+   "weights": {
+    "IND": 0.3,
+    "SPA": 0.05,
+    "NUM": 0.4,
+    "DED": 0.2,
+    "VER": 0.05
+   }
+  },
+  {
+   "code": "RND",
+   "id": "Litbang, Sains Laboratorium, Bioteknologi & Farmasi",
+   "en": "R&D, Lab Science, Biotech & Pharma",
+   "weights": {
+    "IND": 0.3,
+    "SPA": 0.1,
+    "NUM": 0.25,
+    "DED": 0.2,
+    "VER": 0.15
+   }
+  },
+  {
+   "code": "MED",
+   "id": "Kesehatan & Klinis",
+   "en": "Healthcare & Clinical",
+   "weights": {
+    "IND": 0.2,
+    "SPA": 0.1,
+    "NUM": 0.2,
+    "DED": 0.25,
+    "VER": 0.25
+   }
+  },
+  {
+   "code": "PUB",
+   "id": "Kebijakan Publik, Bank Sentral & Multilateral",
+   "en": "Public Policy, Central Bank & Multilateral",
+   "weights": {
+    "IND": 0.15,
+    "SPA": 0.0,
+    "NUM": 0.3,
+    "DED": 0.2,
+    "VER": 0.35
+   }
+  },
+  {
+   "code": "CREA",
+   "id": "Desain, UX & Kreatif",
+   "en": "Design, UX & Creative",
+   "weights": {
+    "IND": 0.35,
+    "SPA": 0.3,
+    "NUM": 0.05,
+    "DED": 0.1,
+    "VER": 0.2
+   }
+  },
+  {
+   "code": "EDU",
+   "id": "Pendidikan, Pelatihan & Akademia",
+   "en": "Education, Training & Academia",
+   "weights": {
+    "IND": 0.2,
+    "SPA": 0.0,
+    "NUM": 0.2,
+    "DED": 0.2,
+    "VER": 0.4
+   }
+  }
+ ],
+ "layouts": [
+  {
+   "name": "Talentics cognitive and visualization",
+   "parts": [
+    {
+     "name": "Verbal",
+     "questions": 15,
+     "shares": {
+      "VER": 0.54,
+      "DED": 0.46
+     },
+     "skills": [
+      "ver.reading",
+      "ver.vocabulary_id",
+      "log.syllogism",
+      "log.seating",
+      "log.conditional"
+     ]
+    },
+    {
+     "name": "Quantitative",
+     "questions": 15,
+     "shares": {
+      "NUM": 1
+     },
+     "skills": [
+      "num.series",
+      "num.percent",
+      "num.algebra",
+      "num.chart",
+      "num.rate"
+     ]
+    },
+    {
+     "name": "Logical",
+     "questions": 15,
+     "shares": {
+      "IND": 1
+     },
+     "skills": [
+      "log.figure_series"
+     ]
+    },
+    {
+     "name": "Visualization",
+     "questions": 15,
+     "shares": {
+      "SPA": 1
+     },
+     "skills": [
+      "spa.rotation",
+      "spa.entangled",
+      "spa.cube_net",
+      "spa.paper_fold",
+      "spa.mirror"
+     ]
+    }
+   ]
+  }
+ ]
+}

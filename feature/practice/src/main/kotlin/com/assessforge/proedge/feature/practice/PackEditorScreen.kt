@@ -28,18 +28,18 @@ import com.assessforge.proedge.ui.IconAction
 import com.assessforge.proedge.ui.InfoCard
 import com.assessforge.proedge.ui.MainButton
 import com.assessforge.proedge.ui.Muted
+import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.ui.RunButtons
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.SwitchRow
 import com.assessforge.proedge.ui.Words
 import com.assessforge.proedge.ui.clockText
+import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.question.Chip
 import com.assessforge.proedge.ui.tabular
 import com.assessforge.proedge.ui.tr
-import com.assessforge.proedge.ui.R as UiR
 import dagger.hilt.android.lifecycle.HiltViewModel
-import id.psychotez.content.model.Lang
 import id.psychotez.pack.Back
 import id.psychotez.pack.Both
 import id.psychotez.pack.ClockKind

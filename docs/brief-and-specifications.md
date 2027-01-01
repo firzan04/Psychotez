@@ -52,11 +52,23 @@ the specification in each case, because it is newer and more detailed. Nothing h
 | Largest letters | Everything grows | Tab names, the line above the tap grid and the steps of folded paper stop at 130%, so that the work stays on the screen |
 | Vibration on every tap of the grid | A setting | Comes with the access settings of phase 9 |
 
+## Decided in phase 4
+
+| Topic | Brief or specifications | In the code |
+| --- | --- | --- |
+| Start of a practice day | 00:00 WIB, 03:00 local time | 00:00 WIB. Today shows when that is on the phone's own clock |
+| Length of the three daily levels | 5 to 10, 30 and 60 minutes; 10, 25 and 45 minutes | 10, 30 and 60 minutes, as in the specification of adaptive practice |
+| Comparing with others | Percentiles | Never a percentile, because there is no norm group. Abilities have a scale of their own with a range |
+| Packs and abilities | Every answer counts | Answers in a pack count for the day and the streak, and never for an ability. Packs are often repeated, and a known question measures nothing |
+| A solved example | Shown | Also written to the log, so that the same question is not asked soon after |
+| An open tab | Every tab keeps its place | Practise, Results and More do. Today always opens on the plan |
+| Kinds of question in the log file | Everything | Numbers and question codes only, never the text of a question |
+| Test layout | The parts of one invitation | Example layouts to start from, and everything in them can be changed |
+| Days before a test | A readiness check | Comes with phase 6. Until then the card names what to check |
+| Questions about personality in the daily plan | Not practised | Left out. They come with phase 5 as a place of their own |
+
 ## Still to decide, before the phase that needs it
 
 | Topic | Brief | Specifications | Phase |
 | --- | --- | --- | --- |
 | API key storage | `EncryptedSharedPreferences` | Not mentioned | 7. That library is deprecated. Android Keystore with a small encrypted file does the same |
-| Start of a practice day | 00:00 WIB | 03:00 local time | 4 |
-| Length of the three daily levels | 5 to 10, 30 and 60 minutes | 10, 25 and 45 minutes | 4 |
-| Comparing with others | Percentiles | Never a percentile, because there is no norm group | 4 |

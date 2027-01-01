@@ -20,6 +20,24 @@ data class PoolItem(
     @ColumnInfo(name = "stimulus_id") val stimulusId: String?,
     @ColumnInfo(name = "stimulus_ordinal") val stimulusOrdinal: Int?,
 )
+/** Every question for practice, also those that left it, because the log still speaks of them. */
+data class EngineRow(
+    val id: String,
+    @ColumnInfo(name = "bank_id") val bankId: String,
+    @ColumnInfo(name = "skill_id") val skillId: String,
+    @ColumnInfo(name = "level_key") val level: Int?,
+    @ColumnInfo(name = "level_conflict") val levelConflict: Boolean,
+    @ColumnInfo(name = "step_count") val stepCount: Int?,
+    @ColumnInfo(name = "option_count") val options: Int,
+    @ColumnInfo(name = "target_seconds") val seconds: Int,
+    @ColumnInfo(name = "review_mode") val reviewMode: ReviewMode,
+    @ColumnInfo(name = "clone_group_id") val cloneGroupId: String?,
+    @ColumnInfo(name = "stimulus_id") val stimulusId: String?,
+    @ColumnInfo(name = "stimulus_ordinal") val stimulusOrdinal: Int?,
+    val explained: Boolean, val active: Boolean,
+    @ColumnInfo(name = "bad_key") val badKey: Boolean,
+    @ColumnInfo(name = "own_key") val ownKey: Boolean,
+)
 /** What a pack looks at when it chooses its questions. */
 data class PackItem(
     val id: String,
@@ -34,6 +52,8 @@ data class PackItem(
     val shuffle: Boolean,
 )
 data class SkillCount(@ColumnInfo(name = "skill_id") val skillId: String, val n: Int, val templates: Int)
+/** A kind of question with what the books have of it. @property seconds the usual time for one */
+data class SkillStock(val id: String, @ColumnInfo(name = "title_id") val titleId: String, @ColumnInfo(name = "title_en") val titleEn: String, val n: Int, val seconds: Double)
 data class StatusCount(@ColumnInfo(name = "bank_id") val bankId: String, val status: ItemStatus, val n: Int)
 data class SearchHit(@ColumnInfo(name = "item_id") val itemId: String, val lang: Lang, val snippet: String)
 data class SourceRefRow(@ColumnInfo(name = "item_id") val itemId: String, @ColumnInfo(name = "printed_id") val printedId: String, val page: Int, @ColumnInfo(name = "printed_level") val printedLevel: Int?)
@@ -49,6 +69,19 @@ interface ItemDao {
                 AND bank_id IN (SELECT id FROM bank WHERE enabled = 1) ORDER BY id""")
     suspend fun pool(skillId: String): List<PoolItem>
 
+    /** own_key: the person chose the right answer, so earlier answers may have to be looked at again. */
+    @Query("""SELECT i.id, i.bank_id, i.skill_id, i.level_key, i.level_conflict, i.step_count, i.option_count, i.target_seconds, i.review_mode, i.clone_group_id, i.stimulus_id, i.stimulus_ordinal,
+                     EXISTS(SELECT 1 FROM explanation e WHERE e.item_id = i.id) AS explained,
+                     (i.status = 'ACTIVE' AND b.enabled = 1 AND NOT EXISTS (SELECT 1 FROM item_tag t WHERE t.tag = 'look_alike' AND t.item_id = i.id)) AS active,
+                     (i.status <> 'ACTIVE' AND i.status_reason IS NOT NULL AND i.status_reason IN ('NOT_A_QUESTION', 'REPORTED')) AS bad_key, COALESCE(i.active_key_origin = 'USER', 0) AS own_key
+              FROM item i JOIN bank b ON b.id = i.bank_id WHERE i.usage = 'PRACTICE'""")
+    suspend fun forEngine(): List<EngineRow>
+    /** Changes whenever a question comes, goes or gets another status. */
+    @Query("SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), 0) || ':' || COALESCE(SUM(status = 'ACTIVE'), 0) || ':' || (SELECT COALESCE(GROUP_CONCAT(id), '') FROM bank WHERE enabled = 1) FROM item")
+    fun libraryMark(): Flow<String>
+    @Query("""SELECT (b.shuffle_options AND NOT EXISTS (SELECT 1 FROM item_tag t WHERE t.tag = 'fixed-order' AND t.item_id = i.id)) FROM item i JOIN bank b ON b.id = i.bank_id WHERE i.id = :itemId""")
+    suspend fun mayShuffle(itemId: String): Boolean?
+
     /** Everything that a pack may use, in the order of the books. */
     @Query("""SELECT i.id, i.bank_id, i.section_id, i.skill_id, i.type, i.level_key, i.level_conflict, i.option_count, i.stimulus_id,
                      (b.shuffle_options AND NOT EXISTS (SELECT 1 FROM item_tag t WHERE t.tag = 'fixed-order' AND t.item_id = i.id)) AS shuffle
@@ -63,6 +96,11 @@ interface ItemDao {
                 AND NOT EXISTS (SELECT 1 FROM item_tag t WHERE t.tag = 'look_alike' AND t.item_id = item.id)
                 AND bank_id IN (SELECT id FROM bank WHERE enabled = 1) GROUP BY skill_id""")
     fun activeCounts(): Flow<List<SkillCount>>
+
+    @Query("""SELECT k.id, k.title_id, k.title_en, COUNT(*) AS n, AVG(i.target_seconds) AS seconds FROM item i JOIN skill k ON k.id = i.skill_id JOIN bank b ON b.id = i.bank_id
+              WHERE i.usage = 'PRACTICE' AND i.status = 'ACTIVE' AND b.enabled = 1 AND NOT EXISTS (SELECT 1 FROM item_tag t WHERE t.tag = 'look_alike' AND t.item_id = i.id)
+              GROUP BY k.id HAVING COUNT(*) >= :least ORDER BY k.domain, k.id""")
+    suspend fun stock(least: Int): List<SkillStock>
 
     @Query("SELECT * FROM item WHERE id = :itemId")
     suspend fun item(itemId: String): ItemEntity?
@@ -232,6 +270,8 @@ interface ImportDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun addSource(row: SourceFileEntity): Long
     @Insert suspend fun addJob(row: ImportJobEntity): Long
+    /** Both at once, because a source without a job or a question is thrown away. */
+    @Transaction suspend fun begin(source: SourceFileEntity, job: ImportJobEntity): Long { addSource(source); return addJob(job) }
     @Upsert suspend fun upsertPages(rows: List<ImportPageEntity>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putCandidates(rows: List<ImportCandidateEntity>)
     @Insert suspend fun addIssues(rows: List<ImportIssueEntity>)

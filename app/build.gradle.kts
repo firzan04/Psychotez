@@ -133,6 +133,7 @@ dependencies {
     implementation(project(":core:audio"))
     implementation(project(":core:importer"))
     implementation(project(":core:session"))
+    implementation(project(":core:engine"))
     implementation(project(":core:ui"))
     implementation(project(":feature:library"))
     implementation(project(":feature:practice"))
@@ -140,6 +141,8 @@ dependencies {
     implementation(project(":feature:games"))
     implementation(project(":feature:tapgrid"))
     implementation(project(":feature:etray"))
+    implementation(project(":feature:today"))
+    implementation(project(":feature:results"))
     implementation(project(":feature:code"))
 
     implementation(libs.androidx.core)

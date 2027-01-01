@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.BlockView
@@ -138,16 +139,18 @@ private fun ChoiceArea(r: Response.Choice, type: ItemType, answer: Answer.Choice
 fun Pick(chosen: Boolean, mark: Mark, several: Boolean, open: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     val shape = RoundedCornerShape(12.dp); val word = mark.word?.let { tr(it).toString() }
     val action = if (several) Modifier.toggleable(chosen, open, Role.Checkbox) { onClick() } else Modifier.selectable(chosen, open, Role.RadioButton, onClick = onClick)
-    Row(
+    // Nobody chose this one, so it says in words that it was right. Large letters need the whole width for the option itself.
+    val below = LocalDensity.current.fontScale > 1.3f; val missed: @Composable () -> Unit = { if (mark == Mark.MISSED) Words(tr(R.string.right_one), color = App.colors.good, style = MaterialTheme.typography.bodyMedium) }
+    Column(
         modifier.clip(shape).background(if (mark == Mark.CHOSEN) App.colors.accent.copy(alpha = 0.14f) else App.colors.surface)
             .border(BorderStroke(if (mark == Mark.NONE) 1.dp else 2.dp, mark.color()), shape)
-            .then(action).semantics { if (word != null) stateDescription = word }.defaultMinSize(minHeight = 56.dp).padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+            .then(action).semantics { if (word != null) stateDescription = word }.defaultMinSize(minHeight = 56.dp).padding(12.dp), verticalArrangement = Arrangement.Center,
     ) {
-        content()
-        // Nobody chose this one, so it says in words that it was right.
-        if (mark == Mark.MISSED) Words(tr(R.string.right_one), color = App.colors.good, style = MaterialTheme.typography.bodyMedium)
-        (if (mark == Mark.MISSED) Mark.RIGHT.icon else mark.icon)?.let { Icon(painterResource(it), null, Modifier.size(24.dp), tint = mark.color()) }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            content(); if (!below) missed()
+            (if (mark == Mark.MISSED) Mark.RIGHT.icon else mark.icon)?.let { Icon(painterResource(it), null, Modifier.size(24.dp), tint = mark.color()) }
+        }
+        if (below) missed()
     }
 }
 

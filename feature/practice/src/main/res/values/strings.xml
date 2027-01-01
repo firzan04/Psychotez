@@ -2,18 +2,10 @@
 <resources>
     <string name="practice_title">Practice</string>
     <string name="practice_place">Question %1$d of %2$d</string>
-    <string name="practice_check">Check</string>
-    <string name="practice_next">Next</string>
-    <string name="practice_right">Right</string>
-    <string name="practice_wrong">Not right</string>
-    <string name="practice_partly">%1$d%% of it is right</string>
-    <string name="practice_no_why">The source gives no explanation for this one.</string>
     <string name="practice_none">There is nothing to practise here yet.</string>
     <string name="practice_result">%1$d of %2$d right</string>
     <string name="practice_result_text">This says how these questions went, and nothing about you compared with other people.</string>
     <string name="practice_again">Once more</string>
-    <string name="practice_hint">How to solve this kind</string>
-    <string name="practice_hint_close">Close</string>
     <string name="run_flag">Flag this question</string>
     <string name="run_unflag">Remove the flag</string>
     <string name="run_menu">More</string>
@@ -50,9 +42,7 @@
     <string name="run_answered">answered</string>
     <string name="run_with_flag">flagged</string>
     <string name="run_overview_hint">Tap a number to open the question.</string>
-    <string name="run_handle">Drag to change the height of the text</string>
     <string name="run_book_gone">This question comes from a book that is no longer on the phone. Skip it.</string>
-    <string name="run_no_right">This question has no right or wrong answer.</string>
     <string name="calc_wrong">That is not a complete sum</string>
     <string name="calc_clear">Clear</string>
     <string name="calc_memory_clear">Clear the memory</string>
@@ -238,5 +228,4 @@
     <string name="cv_words_ok">All the key words of the advert are in the CV.</string>
     <string name="cv_words_no">Not in the CV: %1$s</string>
     <string name="cv_words_tip">Add them only if they are true.</string>
-    <string name="run_workplace">A way of thinking, not the key: safety and law first, then the client, then the team, and speed last.</string>
 </resources>

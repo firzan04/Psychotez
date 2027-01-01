@@ -5,7 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.assessforge.proedge.core.session.LiveRun
 import com.assessforge.proedge.core.session.PracticeContent
-import com.assessforge.proedge.core.session.QuestionRef
+import id.psychotez.pack.QuestionRef
 import com.assessforge.proedge.core.session.RunStore
 import com.assessforge.proedge.core.session.SessionClock
 import dagger.hilt.android.EntryPointAccessors

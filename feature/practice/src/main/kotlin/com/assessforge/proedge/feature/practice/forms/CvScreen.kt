@@ -14,27 +14,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.assessforge.proedge.core.session.PracticeContent
 import com.assessforge.proedge.feature.practice.R
-import com.assessforge.proedge.feature.practice.langOf
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.CardList
 import com.assessforge.proedge.ui.CardTitle
 import com.assessforge.proedge.ui.InfoCard
 import com.assessforge.proedge.ui.MainButton
 import com.assessforge.proedge.ui.Muted
+import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.Words
+import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.question.Chip
 import com.assessforge.proedge.ui.tr
-import com.assessforge.proedge.ui.R as UiR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import id.psychotez.forms.CvCheck
 import id.psychotez.forms.CvChecker

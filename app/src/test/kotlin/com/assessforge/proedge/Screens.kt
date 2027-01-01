@@ -3,9 +3,12 @@ package com.assessforge.proedge
 import android.app.Application
 import android.content.ComponentName
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
@@ -19,13 +22,17 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.rules.ActivityScenarioRule
+import dagger.hilt.android.EntryPointAccessors
 import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.junit.rules.ExternalResource
 import org.robolectric.Shadows
 
@@ -41,21 +48,26 @@ class Walker<A : ComponentActivity>(private val app: AppRule<A>, private val pre
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         if (app.onAllNodes(what).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()) return@waitUntil true
         // Lists build only what is visible, so look further down as well.
-        runCatching { app.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(what) }.isSuccess
+        val lists = app.onAllNodes(hasScrollToNodeAction()); val dialog = app.onAllNodes(isRoot()).fetchSemanticsNodes().size > 1
+        runCatching { (if (dialog) lists.onLast() else lists.onFirst()).performScrollToNode(what) }.isSuccess
     }
 
     fun tap(text: String) { waitFor(text); app.onAllNodesWithText(text, substring = true).onFirst().also { n -> runCatching { n.performScrollTo() } }.performClick(); app.waitForIdle() }
     /** A button with exactly this text, where the same word may stand elsewhere too. */
     fun tapButton(text: String) { val b = hasText(text) and hasClickAction() and isEnabled(); waitFor(b); app.onAllNodes(b).onFirst().also { n -> runCatching { n.performScrollTo() } }.performClick(); app.waitForIdle() }
-    fun type(text: String) { app.onAllNodes(hasSetTextAction()).onFirst().performTextInput(text); app.waitForIdle() }
+    fun words() = app.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes(atLeastOneRootRequired = false).map { it.config[SemanticsProperties.Text].joinToString("") }.filterNot { it.matches(Regex("[0-9:]+")) }
+    /** Presses a button and waits for what it leads to, where the same button may also stand on the next page. */
+    fun onward(text: String) { val before = words(); tapButton(text); app.waitUntil("something new after '$text'", 20_000) { Shadows.shadowOf(Looper.getMainLooper()).idle(); words() != before } }
+    fun type(text: String) { waitFor(hasSetTextAction()); app.onAllNodes(hasSetTextAction()).onFirst().performTextInput(text); app.waitForIdle() }
     fun sees(text: String) = app.onAllNodesWithText(text, substring = true).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
     fun back() { app.runOnUiThread { app.activity.onBackPressedDispatcher.onBackPressed() }; app.waitForIdle() }
 
     fun picture(name: String) {
         app.waitForIdle()
         val folder = File(System.getProperty("screens.out")!!).apply { mkdirs() }
-        val roots = app.onAllNodes(isRoot()); val top = roots[roots.fetchSemanticsNodes().lastIndex]
-        val image = top.captureToImage().asAndroidBitmap()
+        val roots = app.onAllNodes(isRoot()); val all = roots.fetchSemanticsNodes()
+        // Robolectric takes the picture of a dialog from the window behind it, so the dialog draws itself.
+        val image = if (all.size == 1) roots[0].captureToImage().asAndroidBitmap() else app.runOnUiThread<Bitmap> { val view = (all.last().root as ViewRootForTest).view.rootView; createBitmap(view.width, view.height).also { view.draw(Canvas(it)) } }
         File(folder, "$prefix$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
@@ -72,6 +84,12 @@ class Walker<A : ComponentActivity>(private val app: AppRule<A>, private val pre
             picks[(i++) % count].performScrollTo().performClick(); app.waitForIdle()
         }
     }
+}
+
+/** Puts the app in order before its first screen opens: the first steps are done, and whatever [prepare] adds. */
+class Prepared(private val started: Boolean = true, private val prepare: suspend (TestParts) -> Unit = {}) : ExternalResource() {
+    val parts: TestParts by lazy { EntryPointAccessors.fromApplication(ApplicationProvider.getApplicationContext<Application>(), TestParts::class.java) }
+    override fun before() = runBlocking { if (started) parts.settings().started(); prepare(parts) }
 }
 
 /** Lets a test show one part of a screen in an activity that the app itself does not have. */

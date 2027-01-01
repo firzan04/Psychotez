@@ -4,6 +4,8 @@ import id.psychotez.content.model.Answer
 import id.psychotez.content.model.Lang
 import id.psychotez.content.model.isRight
 import id.psychotez.pack.Phase
+import id.psychotez.pack.Question
+import id.psychotez.pack.QuestionRef
 import id.psychotez.pack.Run
 import id.psychotez.pack.RunMode
 import id.psychotez.pack.mark
@@ -26,7 +28,7 @@ import kotlinx.coroutines.sync.withLock
  */
 class LiveRun internal constructor(
     val runId: String, private val seed: Long, val lang: Lang, start: Run, refs: List<List<QuestionRef>>, private val startedAt: Long, private val sessions: List<String>,
-    private val dao: ProgressDao, private val feeder: Feeder, private val loader: QuestionLoader, private val clock: SessionClock, private val scope: CoroutineScope, private val write: (Run) -> String,
+    private val dao: ProgressDao, private val feeder: Feeder, private val loader: QuestionLoader, private val clock: SessionClock, private val scope: CoroutineScope, private val listener: RunListener, private val write: (Run) -> String,
 ) {
     private val mutableState = MutableStateFlow(start)
     private val mutableEnded = MutableStateFlow(false)
@@ -104,7 +106,7 @@ class LiveRun internal constructor(
         dao.saveItems(places.mapNotNull { (p, at) -> refs[p].getOrNull(at)?.let { RunStore.row(sessions[p], at, it, run.parts[p].slots.getOrNull(at) ?: return@mapNotNull null) } })
         if (run.phase == Phase.FINISHED) {
             flushEvents(); finish(run)
-            dao.endRun(runId, clock.wall(), EndState.FINISHED); sessions.forEach { dao.endSession(it, EndState.FINISHED) }; mutableEnded.value = true
+            dao.endRun(runId, clock.wall(), EndState.FINISHED); sessions.forEach { dao.endSession(it, EndState.FINISHED) }; listener.ended(runId); mutableEnded.value = true
         } else { dao.saveState(runId, write(run)); if (all) flushEvents() }
     }
 

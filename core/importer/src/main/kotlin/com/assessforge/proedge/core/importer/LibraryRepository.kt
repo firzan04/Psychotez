@@ -123,7 +123,10 @@ class LibraryRepository @Inject constructor(
         }
     }
 
-    private suspend fun takePdf(copy: File, sha256: String, name: String) {
+    /** A new file and the removal of unused ones must not overlap. */
+    private val files = Mutex()
+
+    private suspend fun takePdf(copy: File, sha256: String, name: String) = files.withLock {
         val target = folders.source(sha256)
         if (!target.exists() && !copy.renameTo(target)) throw IOException("cannot keep the copy")
         dao.addSource(SourceFileEntity(sha256, name, target.length(), 0, null, target.name, Rights.PRIVATE_COPYRIGHT, now()))
@@ -195,11 +198,13 @@ class LibraryRepository @Inject constructor(
     }
 
     /** Deletes files and pictures that nothing needs any more. Also runs once when the app starts. */
-    suspend fun cleanUp() = withContext(Dispatchers.IO) {
+    suspend fun cleanUp() = withContext(Dispatchers.IO) { files.withLock { tidy() } }
+
+    private suspend fun tidy() {
         val assets = dao.orphanAssets()
         for (part in assets.chunked(500)) dao.dropAssets(part.map { it.sha256 })
         assets.mapNotNull { it.filePath }.forEach { folders.pictures.resolve(it).delete() }
-        for (source in db.library().unusedSources()) db.library().dropSource(source.sha256)
+        db.library().dropUnusedSources()
         val known = db.library().sources().mapTo(HashSet()) { "${it.sha256}.pdf" }
         val old = System.currentTimeMillis() - OLD_MILLIS
         folders.sources.listFiles().orEmpty().filter { (it.extension == "pdf" && it.name !in known) || (it.extension == "part" && it.lastModified() < old) }.forEach { it.delete() }

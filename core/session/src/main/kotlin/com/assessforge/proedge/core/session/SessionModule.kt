@@ -24,6 +24,6 @@ internal object SessionModule {
 
     /** Outlives every screen, so that the last answer is still saved when the user closes the app. */
     @Provides @Singleton
-    fun runs(progress: ProgressDatabase, practice: PracticeContent, feeder: Feeder, loader: QuestionLoader, clock: SessionClock) =
-        RunStore(progress, practice, feeder, loader, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    fun runs(progress: ProgressDatabase, practice: PracticeContent, feeder: Feeder, loader: QuestionLoader, clock: SessionClock, listener: RunListener) =
+        RunStore(progress, practice, feeder, loader, clock, CoroutineScope(SupervisorJob() + Dispatchers.Default), listener)
 }

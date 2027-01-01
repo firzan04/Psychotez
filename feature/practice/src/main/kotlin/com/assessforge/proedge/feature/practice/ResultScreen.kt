@@ -1,6 +1,7 @@
 package com.assessforge.proedge.feature.practice
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,7 +19,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -34,7 +34,6 @@ import com.assessforge.proedge.core.importer.ContentPictures
 import com.assessforge.proedge.core.session.QuestionResult
 import com.assessforge.proedge.core.session.RunResult
 import com.assessforge.proedge.core.session.RunStore
-import com.assessforge.proedge.feature.practice.run.Why
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.AwayCard
 import com.assessforge.proedge.ui.CardList
@@ -45,21 +44,23 @@ import com.assessforge.proedge.ui.MainButton
 import com.assessforge.proedge.ui.Muted
 import com.assessforge.proedge.ui.NoScreenshots
 import com.assessforge.proedge.ui.NoteCard
+import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.ui.ResultCard
-import com.assessforge.proedge.ui.RunFacts
 import com.assessforge.proedge.ui.RunButtons
+import com.assessforge.proedge.ui.RunFacts
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.Words
 import com.assessforge.proedge.ui.clockText
+import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.question.BoardView
 import com.assessforge.proedge.ui.question.LocalBoards
 import com.assessforge.proedge.ui.question.QuestionPane
 import com.assessforge.proedge.ui.question.RenderMode
+import com.assessforge.proedge.ui.question.Why
 import com.assessforge.proedge.ui.tabular
 import com.assessforge.proedge.ui.tr
-import com.assessforge.proedge.ui.R as UiR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import id.psychotez.content.model.emptyAnswer
 import id.psychotez.pack.Score
@@ -148,7 +149,7 @@ private fun look(q: QuestionResult) = when {
 @Composable
 private fun Review(r: RunResult, at: Int, onOpen: (Int) -> Unit, onClose: () -> Unit) {
     val q = r.questions[at]; BackHandler(onBack = onClose); NoScreenshots(q.question?.imported == true)
-    ScreenFrame(tr(R.string.practice_place, at + 1, r.questions.size), onClose, bottom = { RunButtons { SideButton(tr(R.string.run_previous), Modifier.weight(1f), enabled = at > 0) { onOpen(at - 1) }; MainButton(tr(R.string.practice_next), Modifier.weight(1f), enabled = at < r.questions.lastIndex) { onOpen(at + 1) } } }) { modifier ->
+    ScreenFrame(tr(R.string.practice_place, at + 1, r.questions.size), onClose, bottom = { RunButtons { SideButton(tr(R.string.run_previous), Modifier.weight(1f), enabled = at > 0) { onOpen(at - 1) }; MainButton(tr(UiR.string.answer_next), Modifier.weight(1f), enabled = at < r.questions.lastIndex) { onOpen(at + 1) } } }) { modifier ->
         androidx.compose.runtime.key(at) { CardList(modifier) {
             item(key = "q$at") {
                 val question = q.question

@@ -33,7 +33,7 @@ class RealLibraryTest {
 
     @Test
     fun library() = walk.through {
-        tap("Buka perpustakaan")
+        tapButton("Lainnya"); tap("Buka perpustakaan")
         waitFor("Perlu dicek")
         picture("library")
         for ((group, name) in listOf("Kunci perlu dikonfirmasi" to "confirm", "Belum ada kunci" to "nokey", "Mungkin soal kembar" to "repeat", "Cek teksnya" to "text")) {

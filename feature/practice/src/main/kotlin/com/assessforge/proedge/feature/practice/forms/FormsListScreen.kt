@@ -18,7 +18,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.assessforge.proedge.core.session.PracticeContent
 import com.assessforge.proedge.feature.practice.R
-import com.assessforge.proedge.feature.practice.langOf
 import com.assessforge.proedge.ui.AskDialog
 import com.assessforge.proedge.ui.CardList
 import com.assessforge.proedge.ui.CardTitle
@@ -28,8 +27,8 @@ import com.assessforge.proedge.ui.Muted
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.Words
+import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.tr
-import com.assessforge.proedge.ui.R as UiR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import id.psychotez.forms.FormSystem
 import javax.inject.Inject

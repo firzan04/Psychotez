@@ -15,6 +15,7 @@ import id.psychotez.content.db.LibraryDao
 import id.psychotez.content.db.QuestionStore
 import id.psychotez.content.db.ReferenceDao
 import id.psychotez.content.db.ReviewStore
+import id.psychotez.progress.EngineDao
 import id.psychotez.progress.ProgressDao
 import id.psychotez.progress.ProgressDatabase
 import javax.inject.Singleton
@@ -47,6 +48,9 @@ internal object DatabaseModule {
 
     @Provides
     fun progressDao(database: ProgressDatabase): ProgressDao = database.progress()
+
+    @Provides
+    fun engineDao(database: ProgressDatabase): EngineDao = database.engine()
 
     @Provides
     fun itemDao(database: ContentDatabase): ItemDao = database.items()

@@ -187,10 +187,8 @@ interface LibraryDao {
     @Query("SELECT * FROM source_file")
     suspend fun sources(): List<SourceFileEntity>
     /** Files that no import, no question and no book needs any more. */
-    @Query("""SELECT * FROM source_file f WHERE NOT EXISTS (SELECT 1 FROM import_job j WHERE j.source_sha256 = f.sha256)
-              AND NOT EXISTS (SELECT 1 FROM reference_page p WHERE p.source_sha256 = f.sha256)
-              AND NOT EXISTS (SELECT 1 FROM item_source_ref r JOIN item i ON i.id = r.item_id WHERE r.source_sha256 = f.sha256 AND i.status <> 'RETIRED')""")
-    suspend fun unusedSources(): List<SourceFileEntity>
-    @Query("DELETE FROM source_file WHERE sha256 = :sha")
-    suspend fun dropSource(sha: String)
+    @Query("""DELETE FROM source_file WHERE NOT EXISTS (SELECT 1 FROM import_job j WHERE j.source_sha256 = source_file.sha256)
+              AND NOT EXISTS (SELECT 1 FROM reference_page p WHERE p.source_sha256 = source_file.sha256)
+              AND NOT EXISTS (SELECT 1 FROM item_source_ref r JOIN item i ON i.id = r.item_id WHERE r.source_sha256 = source_file.sha256 AND i.status <> 'RETIRED')""")
+    suspend fun dropUnusedSources()
 }

@@ -20,13 +20,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.assessforge.proedge.BuildConfig
-import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.R
-import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.Routes
 import com.assessforge.proedge.core.nativeai.NativeRuntime
+import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.InfoCard
 import com.assessforge.proedge.ui.Muted
+import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.ui.SectionTitle
 import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.SystemPages
@@ -43,11 +43,6 @@ fun HomeScreen(state: HomeViewModel.State, onAction: (HomeViewModel.Action) -> U
     ) {
         Muted(stringResource(R.string.home_intro))
         NotificationBanner(state.phone.canNotify)
-        InfoCard {
-            Text(stringResource(R.string.home_practice), style = MaterialTheme.typography.titleMedium)
-            Muted(stringResource(R.string.home_practice_text))
-            Button(onClick = { open(Routes.PACKS) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_practice)) }
-        }
         InfoCard {
             Text(stringResource(R.string.home_library), style = MaterialTheme.typography.titleMedium)
             Muted(stringResource(R.string.home_library_text))
@@ -66,10 +61,14 @@ fun HomeScreen(state: HomeViewModel.State, onAction: (HomeViewModel.Action) -> U
             Muted(stringResource(R.string.home_audio_text))
             OutlinedButton(onClick = { open(Routes.AUDIO) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_audio)) }
         }
+        InfoCard {
+            Text(stringResource(R.string.home_training), style = MaterialTheme.typography.titleMedium)
+            Muted(stringResource(R.string.home_training_text))
+            OutlinedButton(onClick = { open(Routes.TRAINING) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_training)) }
+        }
         BatteryCard(state.phone.batteryFree)
         SectionTitle(stringResource(R.string.home_phone))
         state.ai?.let { AiCard(it) }
-        Muted(stringResource(R.string.home_next))
         Muted(stringResource(R.string.home_version, BuildConfig.VERSION_NAME))
     }
 }

@@ -1,5 +1,6 @@
 package com.assessforge.proedge.feature.practice
 
+import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +25,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.assessforge.proedge.core.importer.ContentPictures
+import com.assessforge.proedge.core.session.FreePractice
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.BlockView
 import com.assessforge.proedge.ui.CardList
@@ -32,14 +34,14 @@ import com.assessforge.proedge.ui.InfoCard
 import com.assessforge.proedge.ui.LocalFigures
 import com.assessforge.proedge.ui.MainButton
 import com.assessforge.proedge.ui.Muted
+import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.Words
-import com.assessforge.proedge.ui.tr
 import com.assessforge.proedge.ui.question.QuestionPane
 import com.assessforge.proedge.ui.question.RenderMode
-import com.assessforge.proedge.ui.R as UiR
+import com.assessforge.proedge.ui.tr
 import dagger.hilt.android.lifecycle.HiltViewModel
 import id.psychotez.content.db.LibraryDao
 import id.psychotez.content.db.QuestionStore
@@ -50,21 +52,29 @@ import id.psychotez.content.model.emptyAnswer
 import id.psychotez.content.model.isComplete
 import id.psychotez.content.model.isRight
 import id.psychotez.content.model.score
+import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Questions of one section, one by one, with the answer after each. */
 @HiltViewModel
-class SectionPracticeModel @Inject constructor(private val saved: SavedStateHandle, private val dao: LibraryDao, private val questions: QuestionStore, val pictures: ContentPictures) : ViewModel() {
+class SectionPracticeModel @Inject constructor(private val saved: SavedStateHandle, private val dao: LibraryDao, private val questions: QuestionStore, private val log: FreePractice, val pictures: ContentPictures) : ViewModel() {
     data class State(val loaded: Boolean = false, val at: Int = 0, val total: Int = 0, val question: StoredQuestion? = null, val answer: Answer? = null, val checked: Double? = null, val right: Int = 0)
 
     private val mutableState = MutableStateFlow(State())
     val state: StateFlow<State> = mutableState.asStateFlow()
     private var ids: List<String> = emptyList(); private var lang: Lang? = null
+    /** Names this sitting in the history. Answers after "Once more" belong to a new one. */
+    private var sitting: String = saved["sitting"] ?: newSitting()
+    private var shownAt = 0L
+
+    private fun newSitting() = UUID.randomUUID().toString().also { saved["sitting"] = it }
 
     fun start(lang: Lang) {
         if (this.lang == lang) return
@@ -79,16 +89,19 @@ class SectionPracticeModel @Inject constructor(private val saved: SavedStateHand
     private suspend fun show(at: Int, keep: Boolean = false) {
         saved["at"] = at
         val question = ids.getOrNull(at)?.let { questions.load(it, lang!!) }
+        shownAt = SystemClock.elapsedRealtime()
         mutableState.update { it.copy(at = at, question = question, answer = it.answer.takeIf { keep } ?: question?.body?.response?.emptyAnswer(), checked = it.checked.takeIf { keep }) }
     }
 
     fun answer(answer: Answer) = mutableState.update { if (it.checked != null) it else it.copy(answer = answer) }
-    fun check() = mutableState.update { s ->
-        val key = s.question?.key ?: return@update s; val part = score(s.question.body, key, s.answer!!)
-        s.copy(checked = part, right = s.right + if (isRight(part, key)) 1 else 0)
+    fun check() {
+        val s = state.value; val question = s.question ?: return; val key = question.key ?: return; val answer = s.answer ?: return; if (s.checked != null) return
+        val part = score(question.body, key, answer); val right = isRight(part, key); val millis = SystemClock.elapsedRealtime() - shownAt; val run = sitting
+        mutableState.update { it.copy(checked = part, right = it.right + if (right) 1 else 0) }
+        viewModelScope.launch { withContext(NonCancellable) { log.answered(run, s.at, question.id, answer, right, millis, lang!!) } }
     }
     fun next() { viewModelScope.launch { show(state.value.at + 1) } }
-    fun again() { viewModelScope.launch { ids = ids.shuffled(); saved["ids"] = ids.toTypedArray(); mutableState.update { it.copy(right = 0) }; show(0) } }
+    fun again() { viewModelScope.launch { sitting = newSitting(); ids = ids.shuffled(); saved["ids"] = ids.toTypedArray(); mutableState.update { it.copy(right = 0) }; show(0) } }
 
     private companion object { const val MOST = 40 }
 }
@@ -102,8 +115,8 @@ fun SectionPracticeScreen(onBack: () -> Unit, model: SectionPracticeModel = hilt
     ScreenFrame(if (question == null) tr(R.string.practice_title) else tr(R.string.practice_place, state.at + 1, state.total), onBack, bottom = {
         if (question != null && answer != null) Surface(color = App.colors.surface) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (state.checked == null) MainButton(tr(R.string.practice_check), Modifier.weight(1f), enabled = question.body.response.isComplete(answer), onClick = model::check)
-                else MainButton(tr(R.string.practice_next), Modifier.weight(1f), onClick = model::next)
+                if (state.checked == null) MainButton(tr(UiR.string.answer_check), Modifier.weight(1f), enabled = question.body.response.isComplete(answer), onClick = model::check)
+                else MainButton(tr(UiR.string.answer_next), Modifier.weight(1f), onClick = model::next)
             }
         }
     }) { modifier ->
@@ -128,8 +141,8 @@ fun SectionPracticeScreen(onBack: () -> Unit, model: SectionPracticeModel = hilt
                 state.checked?.let { part -> item(key = "why") {
                     InfoCard {
                         val good = question.key?.let { isRight(part, it) } == true
-                        StatusLine(if (good) UiR.drawable.ic_tick else UiR.drawable.ic_close, if (good) tr(R.string.practice_right) else if (part > 0) tr(R.string.practice_partly, (part * 100).toInt()) else tr(R.string.practice_wrong), if (good) App.colors.good else App.colors.bad)
-                        if (question.explanation.isNotEmpty()) BlockView(question.explanation, style = MaterialTheme.typography.bodyLarge) else Words(tr(R.string.practice_no_why))
+                        StatusLine(if (good) UiR.drawable.ic_tick else UiR.drawable.ic_close, if (good) tr(UiR.string.answer_right) else if (part > 0) tr(UiR.string.answer_partly, (part * 100).toInt()) else tr(UiR.string.answer_wrong), if (good) App.colors.good else App.colors.bad)
+                        if (question.explanation.isNotEmpty()) BlockView(question.explanation, style = MaterialTheme.typography.bodyLarge) else Words(tr(UiR.string.answer_no_why))
                         question.hint?.let { HintPart(it) }
                     }
                 } }
@@ -142,6 +155,6 @@ fun SectionPracticeScreen(onBack: () -> Unit, model: SectionPracticeModel = hilt
 @Composable
 private fun HintPart(hint: String) {
     var open by rememberSaveable { mutableStateOf(false) }
-    SideButton(tr(if (open) R.string.practice_hint_close else R.string.practice_hint)) { open = !open }
+    SideButton(tr(if (open) UiR.string.answer_hint_close else UiR.string.answer_hint)) { open = !open }
     if (open) Words(hint)
 }

@@ -6,6 +6,13 @@ import org.junit.Test
 private fun f(x: Double) = String.format("%.4f", x)
 private fun near(name: String, got: Double, want: Double, tol: Double = 5e-5) { check(abs(got - want) <= tol) { "$name got $got want $want" } }
 class AdaptiveCoreTest {
+    private val Fsrs = Fsrs()
+    private val params = EngineParams.current
+    private val Tier.budget get() = params.tier(this).budget
+    private val Tier.blocks get() = params.tier(this).blocks.map { it.ref to it.seconds }
+    private val Tier.newPerDay get() = params.tier(this).newPerDay
+    private val Tier.skills get() = params.tier(this).skills
+
     /** The worked examples of the adaptive engine specification, with exact values. */
     @Test fun workedExamples() {
     near("aEff", aEff(.41), .9260, 6e-5)
@@ -26,7 +33,7 @@ class AdaptiveCoreTest {
     val m = LocalDate.of(2027, 1, 4)
     fun log(s: String) = s.mapIndexedNotNull { i, c -> when (c) { 'L' -> Tier.LIGHT; 'M' -> Tier.MEDIUM; 'B' -> Tier.BOLD; else -> null }?.let { m.plusDays(i.toLong()) to it } }.toMap()
     fun ev(s: String, day: Int, rest: (LocalDate) -> Boolean = { false }, min: (LocalDate) -> Tier = { Tier.LIGHT }, auto: Boolean = true) =
-        evaluateStreak(log(s), m.plusDays(day.toLong()), rest, min) { auto }.let { Triple(it.current, it.best, it.freezeHalves) }
+        evaluateStreak(log(s), m.plusDays(day.toLong()), rest, min, { auto }).let { Triple(it.current, it.best, it.freezeHalves) }
     fun want(id: String, got: Triple<Int, Int, Int>, a: Int, b: Int, c: Int) = check(got == Triple(a, b, c)) { "$id got $got" }
     want("T1", ev("LLLLLLL", 6), 7, 7, 0); want("T2", ev("LLLLLLL", 7), 7, 7, 0); want("T3", ev("LLLLLLL-L", 8), 1, 7, 0)
     want("T4", ev("BB-L", 3), 3, 3, 0); want("T5", ev("B-L", 2), 1, 1, 1); want("T6", ev("BBBBBBBB", 7), 8, 8, 6)

@@ -83,8 +83,9 @@ def scroll(up=False):
 
 
 def to_top():
+    # Not faster: a slow emulator then sends no move between the first touch and the last, and the app sees a tap on a card.
     for _ in range(12):
-        adb("shell", "input", "swipe", "300", "500", "300", "1500", "100")
+        adb("shell", "input", "swipe", "300", "500", "300", "1500", "300")
     time.sleep(1)
 
 
@@ -283,6 +284,12 @@ def button(text, seconds=20):
     raise SystemExit(f"FAILED: no '{text}' to tap: {[item[0] for item in screen()]}")
 
 
+def tab(name):
+    """One of the four places at the lower edge. The same word may also be the title of a screen."""
+    button(name)
+    tap(max((item for item in screen() if item[0] == name), key=lambda item: item[2]))
+
+
 def start(text, seconds=60):
     """Starts a pack without a clock: from its page to the card of its first part, and on until the first question shows text."""
     tap(show("No time limit"))
@@ -319,13 +326,35 @@ adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", f"{APP}/com.assessforge.proedge.MainActivity")
 time.sleep(5)
 check_alive()
-picture("1-home")
+# The first start: the steps can be skipped, and then there is a plan for today.
+wait_for("Step 1 of 6", 30)
+picture("0-first-start")
+tap(button("Skip"))
+wait_for("Today's plan", 30)
+picture("1-today")
+tap(button("Light"))
+tap(show("Start"))
+time.sleep(2)
+picture("1-daily")
+while example := find("Got it"):  # a new kind of question comes with a solved example first
+    tap(example)
+tap(button("I don't know"))
+tap(button("Next"))
+adb("shell", "input", "keyevent", "BACK")
+time.sleep(1)
+to_top()
+show("Continue")
+tab("Results")
+wait_for("No position yet", 30)
+picture("1-results")
+tab("More")
+wait_for("psychometric", 30)
+picture("1-more")
 scan = gray_of_screen()
 show("On-device AI is in this build")
 
 # Two packs: one that rules fill with questions, and one whose tasks run on the phone.
-to_top()
-tap(show("Start practising"))
+tab("Practise")
 tap(show("Same or different", 30))
 start("Flag this question")
 picture("1a-question")
@@ -361,8 +390,8 @@ adb("shell", "am", "force-stop", APP)
 adb("shell", "am", "start", "-W", "-n", f"{APP}/com.assessforge.proedge.MainActivity")
 time.sleep(4)
 
-# A made-up list of questions, then the picture of the home screen as a scanned book.
-to_top()
+# A made-up list of questions, then the picture of a screen of this app as a scanned book.
+tab("More")
 tap(show("Open library"))
 wait_for("40 questions ready", 60)
 speed_test("speed.pdf")
@@ -393,7 +422,7 @@ picture("4-scan-found")
 adb("shell", "am", "force-stop", APP)
 adb("shell", "am", "start", "-W", "-n", f"{APP}/com.assessforge.proedge.MainActivity")
 time.sleep(4)
-to_top()
+tab("More")
 tap(show("Open Asset Studio"))
 tap(show("Download on Wi-Fi only"))
 picture("5-asset-studio")
@@ -436,9 +465,10 @@ adb("shell", "am", "force-stop", APP)
 adb("shell", "am", "start", "-W", "-n", f"{APP}/com.assessforge.proedge.MainActivity")
 time.sleep(4)
 check_alive()
+wait_for("Rencana hari ini", 30)
+picture("9-today-indonesian")
+tab("Lainnya")
 show("Buka Studio Aset")
-to_top()
-picture("9-home-indonesian")
 crashes = adb("logcat", "-d", "-b", "crash")
 if APP in crashes:
     print(crashes)

@@ -46,8 +46,7 @@ class SheetImporter(private val db: ContentDatabase, private val catalogue: Cata
             XlsxFile(file).use { xlsx ->
                 // Once without saving, so that a file refused near its end leaves nothing behind.
                 QuestionSheet(skills).read(xlsx) { _, _ -> }
-                if (dao.source(sha256) == null) dao.addSource(SourceFileEntity(sha256, name, file.length(), 0, PROFILE, null, Rights.OWN_WORK, now()))
-                val jobId = dao.addJob(ImportJobEntity(0, sha256, PROFILE, VERSION, JobState.RUNNING, null, now(), null))
+                val jobId = dao.begin(SourceFileEntity(sha256, name, file.length(), 0, PROFILE, null, Rights.OWN_WORK, now()), ImportJobEntity(0, sha256, PROFILE, VERSION, JobState.RUNNING, null, now(), null))
                 val saver = BankSaver(db, own(), Reader, Corrections(emptyList(), sha256), dao.job(jobId)!!, now)
                 try {
                     saver.open()

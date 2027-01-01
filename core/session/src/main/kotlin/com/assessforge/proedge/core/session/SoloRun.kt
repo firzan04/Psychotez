@@ -10,10 +10,10 @@ import id.psychotez.progress.PackRunRow
 import id.psychotez.progress.ProgressDao
 import id.psychotez.progress.SessionRow
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.serialization.Serializable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
 
 /**
  * A run with a screen of its own: a sheet to tap, an inbox, a set of games. The screen keeps its state as text and
@@ -21,7 +21,7 @@ import kotlinx.coroutines.sync.withLock
  * @property saved the state from before the app was closed
  */
 class SoloRun internal constructor(
-    val run: PackRunRow, val pack: Pack, val session: SessionRow, val saved: String?, private val dao: ProgressDao, private val clock: SessionClock, private val scope: CoroutineScope,
+    val run: PackRunRow, val pack: Pack, val session: SessionRow, val saved: String?, private val dao: ProgressDao, private val clock: SessionClock, private val scope: CoroutineScope, private val listener: RunListener,
 ) {
     val mode = RunMode.valueOf(session.mode); val lang = Lang.valueOf(session.language); val factor: Double? = session.timeFactor
     val seed: Long get() = run.seed
@@ -43,7 +43,7 @@ class SoloRun internal constructor(
     fun item(position: Int, ref: String, skill: String, content: String, answer: String, openedMs: Long, closedMs: Long, submitted: Boolean = true, points: Double? = null, max: Double = 1.0, level: Int? = session.level) =
         ItemRow(session.id, position, ref, skill, level, content, answer, openedMs, closedMs, closedMs - openedMs, submitted, points = points, maxPoints = max)
     suspend fun saveItems(items: List<ItemRow>) = lock.withLock { dao.saveItems(items); write() }
-    suspend fun finish(end: EndState = EndState.FINISHED) = lock.withLock { synchronized(events) { newest++ }; write(); dao.endSession(session.id, end); dao.endRun(run.runId, clock.wall(), end) }
+    suspend fun finish(end: EndState = EndState.FINISHED) = lock.withLock { synchronized(events) { newest++ }; write(); dao.endSession(session.id, end); dao.endRun(run.runId, clock.wall(), end); listener.ended(run.runId) }
 }
 
 /**

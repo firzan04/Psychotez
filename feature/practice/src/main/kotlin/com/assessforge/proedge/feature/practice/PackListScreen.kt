@@ -3,8 +3,10 @@ package com.assessforge.proedge.feature.practice
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -28,6 +30,7 @@ import com.assessforge.proedge.ui.SectionTitle
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.Words
 import com.assessforge.proedge.ui.clockText
+import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.tr
 import dagger.hilt.android.lifecycle.HiltViewModel
 import id.psychotez.pack.Pack
@@ -65,9 +68,9 @@ class PackListModel @Inject constructor(private val content: PracticeContent, pr
 }
 
 @Composable
-fun PackListScreen(go: PracticeNavigation, model: PackListModel = hiltViewModel()) {
+fun PackListScreen(go: PracticeNavigation, language: @Composable RowScope.() -> Unit, snackbar: SnackbarHostState, model: PackListModel = hiltViewModel()) {
     val loaded by model.state.collectAsStateWithLifecycle(); val lang = langOf()
-    ScreenFrame(tr(R.string.packs_title), go::back) { modifier ->
+    ScreenFrame(tr(R.string.packs_title), actions = language, snackbar = snackbar) { modifier ->
         val state = loaded ?: return@ScreenFrame Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         CardList(modifier) {
             state.open?.let { run -> item(key = "open") {

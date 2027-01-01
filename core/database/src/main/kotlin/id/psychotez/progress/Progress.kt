@@ -1,5 +1,6 @@
 package id.psychotez.progress
 
+import androidx.room3.AutoMigration
 import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.Database
@@ -68,6 +69,8 @@ data class PackRunRow(
     val packId: String, val packVersion: Int, val packJson: String, val runNo: Int, val seed: Long,
     val startedAt: Long, val endedAt: Long? = null, val endState: EndState? = null, val note: String? = null,
     val stateJson: String? = null,
+    /** The part of a day's plan that this run fills, or null. */
+    val slotId: String? = null,
 )
 
 @Entity(
@@ -92,6 +95,8 @@ data class RunCard(
     val points: Double?, @ColumnInfo(name = "max") val max: Double, val answered: Int,
 )
 data class SeenRow(val ref: String, val at: Long)
+data class PastRun(val runId: String, val packJson: String, val startedAt: Long, val endState: EndState?, val n: Int, val points: Double?, @ColumnInfo(name = "max") val max: Double, val activeMs: Long)
+data class PastSitting(val id: String, val screen: String, val startedAt: Long, val n: Int, val points: Double?, @ColumnInfo(name = "max") val max: Double, val activeMs: Long)
 
 @Dao
 interface ProgressDao {
@@ -130,6 +135,16 @@ interface ProgressDao {
               FROM pack_run r LEFT JOIN pack_part p ON p.runId = r.runId LEFT JOIN item i ON i.sessionId = p.sessionId
               WHERE r.packId = :packId AND r.endState IS NOT NULL GROUP BY r.runId ORDER BY r.runNo DESC""")
     fun runs(packId: String): Flow<List<RunCard>>
+    @Query("""SELECT r.runId, r.packJson, r.startedAt, r.endState, COALESCE(SUM(i.submitted), 0) AS n, SUM(i.points) AS points, COALESCE(SUM(CASE WHEN i.points IS NULL THEN 0 ELSE i.maxPoints END), 0) AS max, COALESCE(SUM(i.activeMs), 0) AS activeMs
+              FROM pack_run r LEFT JOIN pack_part p ON p.runId = r.runId LEFT JOIN item i ON i.sessionId = p.sessionId
+              WHERE r.endState IS NOT NULL AND r.startedAt >= :from AND r.startedAt < :to GROUP BY r.runId ORDER BY r.startedAt DESC LIMIT 500""")
+    suspend fun runsBetween(from: Long, to: Long): List<PastRun>
+    /** Work that belongs to no pack: the daily session, Checks and single questions. */
+    @Query("""SELECT s.id, s.screen, s.startedAtWall AS startedAt, COALESCE(SUM(i.submitted), 0) AS n, SUM(i.points) AS points, COALESCE(SUM(CASE WHEN i.points IS NULL THEN 0 ELSE i.maxPoints END), 0) AS max, COALESCE(SUM(i.activeMs), 0) AS activeMs
+              FROM session s LEFT JOIN item i ON i.sessionId = s.id
+              WHERE s.screen IN ('DAILY', 'CHECK', 'FREE') AND s.startedAtWall >= :from AND s.startedAtWall < :to GROUP BY s.id ORDER BY s.startedAtWall DESC LIMIT 500""")
+    suspend fun sittings(from: Long, to: Long): List<PastSitting>
+    @Query("SELECT packId AS ref, MAX(startedAt) AS at FROM pack_run GROUP BY packId") suspend fun lastRuns(): List<SeenRow>
     @Query("DELETE FROM session WHERE id IN (SELECT sessionId FROM pack_part WHERE runId = :runId)") suspend fun dropSessions(runId: String)
     @Query("DELETE FROM pack_run WHERE runId = :runId") suspend fun dropRun(runId: String)
     @Transaction suspend fun deleteRun(runId: String) { dropSessions(runId); dropRun(runId) }
@@ -142,10 +157,13 @@ interface ProgressDao {
 
 /** What the user has done. This is the only database that a backup may copy, so it never holds the text of a book. */
 @Database(
-    entities = [SessionRow::class, ItemRow::class, EventRow::class, PackRunRow::class, PackPartRow::class, RunCounterRow::class, OwnPackRow::class],
-    version = 1, exportSchema = true,
+    entities = [SessionRow::class, ItemRow::class, EventRow::class, PackRunRow::class, PackPartRow::class, RunCounterRow::class, OwnPackRow::class,
+        AttemptRow::class, LadderRow::class, SkillStateRow::class, AbilityRow::class, CheckRow::class, CheckItemRow::class, CardRow::class, DayPlanRow::class, SlotRow::class, DayLogRow::class,
+        RuleRow::class, TargetRow::class, RealResultRow::class, ShiftRow::class, ParamsRow::class, SnapshotRow::class, ExamPlanRow::class, ExamPartRow::class],
+    version = 2, exportSchema = true, autoMigrations = [AutoMigration(1, 2)],
 )
 abstract class ProgressDatabase : RoomDatabase() {
     abstract fun progress(): ProgressDao
+    abstract fun engine(): EngineDao
     companion object { const val FILE = "progress.db" }
 }

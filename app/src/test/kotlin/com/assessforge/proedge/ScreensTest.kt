@@ -10,13 +10,14 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], qualifiers = "en-w393dp-h873dp-440dpi")
 class ScreensTest {
-    @get:Rule val app = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val first = Prepared()
+    @get:Rule(order = 1) val app = createAndroidComposeRule<MainActivity>()
     private val walk by lazy { Walker(app) }
 
     @Test
     fun library() = walk.through {
         picture("home")
-        tap("Open library")
+        tapButton("More"); tap("Open library")
         waitFor("40 questions ready")
         picture("library")
         tap("questions ready")
@@ -29,7 +30,7 @@ class ScreensTest {
 
     @Test
     fun demoQuestionsFromStartToEnd() = walk.through {
-        tap("Open library")
+        tapButton("More"); tap("Open library")
         tap("Try the 40 demo questions")
         for (i in 1..40) {
             waitFor("Question $i of 40")
@@ -45,7 +46,7 @@ class ScreensTest {
 
     @Test
     fun aQuestionFoundBySearch() = walk.through {
-        tap("Open library")
+        tapButton("More"); tap("Open library")
         waitFor("40 questions ready")
         type("reliable")
         waitFor("Which word is closest")
@@ -66,13 +67,14 @@ class ScreensTest {
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], qualifiers = "in-w360dp-h740dp-night-xhdpi", fontScale = 2f)
 class LargeTextTest {
-    @get:Rule val app = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val first = Prepared()
+    @get:Rule(order = 1) val app = createAndroidComposeRule<MainActivity>()
     private val walk by lazy { Walker(app, "large-") }
 
     @Test
     fun library() = walk.through {
         picture("home")
-        tap("Buka perpustakaan")
+        tapButton("Lainnya"); tap("Buka perpustakaan")
         waitFor("40 soal siap")
         picture("library")
         tap("40 soal siap")

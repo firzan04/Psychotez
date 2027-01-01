@@ -12,15 +12,18 @@ import id.psychotez.content.model.Usage
 import id.psychotez.engine.AbilityGrid
 import id.psychotez.engine.aEff
 import id.psychotez.games.Stairs
+import id.psychotez.pack.Both
 import id.psychotez.pack.CellKey
 import id.psychotez.pack.Pack
 import id.psychotez.pack.PackSection
 import id.psychotez.pack.PickKind
+import id.psychotez.pack.QuestionRef
 import id.psychotez.pack.Source
 import id.psychotez.pack.StartDifficulty
 import id.psychotez.pack.made
 import id.psychotez.pack.pickCell
 import id.psychotez.progress.ProgressDao
+import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -37,6 +40,11 @@ class Feeder(private val content: ContentDatabase, private val practice: Practic
     /** Questions that belong together, such as three about one table. Without a common text a group is one question. */
     private class Group(val refs: List<QuestionRef>)
     private class Pool(val groups: List<Group>)
+
+    /** One part for every kind of question that the books have enough of. The person picks some of them. */
+    suspend fun skillParts(): List<PackSection> = content.items().stock(LEAST).map { k ->
+        val n = minOf(k.n, PER_SKILL); PackSection(Both(k.titleId, k.titleEn), n, seconds = ((n * k.seconds / 60).roundToInt() * 60).coerceAtLeast(60), source = listOf(Source(skills = listOf(k.id))))
+    }
 
     suspend fun supply(pack: Pack, lang: Lang): List<Supply> = withContext(Dispatchers.Default) {
         val books = Books(); val taken = HashSet<String>()
@@ -66,6 +74,12 @@ class Feeder(private val content: ContentDatabase, private val practice: Practic
     /** The next question of a part whose questions follow the answers. [done] holds them with right or wrong. Null when nothing is left. */
     suspend fun next(pack: Pack, part: Int, done: List<Pair<QuestionRef, Boolean>>, seed: Long, lang: Lang): QuestionRef? =
         withContext(Dispatchers.Default) { next(pack, part, done, seed, lang, done.mapTo(HashSet()) { it.first.name }, Books())?.let { mixed(it, seed + done.size) } }
+
+    /** One question by its id, with its options in an order that belongs to [seed]. */
+    suspend fun single(itemId: String, seed: Long): QuestionRef.Book? = withContext(Dispatchers.Default) {
+        val i = content.items().item(itemId) ?: return@withContext null
+        mixed(QuestionRef.Book(i.id, i.skillId, i.levelKey, i.bankId, i.optionCount, i.levelConflict, order = if (content.items().mayShuffle(itemId) == true) MIX else emptyList()), seed) as QuestionRef.Book
+    }
 
     // ---- where questions come from ----
 
@@ -183,7 +197,7 @@ class Feeder(private val content: ContentDatabase, private val practice: Practic
         return ref.copy(order = ids.shuffled(Random(seed * 131 + ref.id.hashCode())))
     }
 
-    private companion object { val MIX = listOf("?"); const val MIDDLE = 3; const val LEVELS = 5 }
+    private companion object { val MIX = listOf("?"); const val MIDDLE = 3; const val LEVELS = 5; const val LEAST = 5; const val PER_SKILL = 15 }
 }
 
 /** The questions are chosen one by one while the test runs. */

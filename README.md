@@ -3,8 +3,13 @@
 An Android app for practising psychometric tests, assessments and interviews, in Indonesian and English. It works
 offline and is tuned for the POCO M4 Pro 4G. The app is called **AssessForge Pro Edge**.
 
-These are phases 1 to 3 of 9: the foundation, the question library and the practice packs:
+These are phases 1 to 4 of 9: the foundation, the question library, the practice packs and the daily plan:
 
+- **Today** makes a plan of 10, 30 or 60 minutes that adapts to the answers: new kinds of questions with a solved
+  example, questions at the right level, reviews just before they are forgotten, speed drills and short tests. A streak
+  with rest days and freezes counts the days, and a plan for a real test shows the latest time to start it.
+- **Results** shows each ability with its range on a scale of this app, measured by short Checks, the state of every
+  kind of question, the history of all answers, and how well the predictions of the app hold.
 - **Library** turns PDF question books that you own into questions to practise: it reads the text, the tables and the
   drawings, checks the answer keys, and finds repeats. Scanned books become searchable, and questions of your own come
   in from an Excel file. 40 demo questions are already there.
@@ -18,7 +23,7 @@ These are phases 1 to 3 of 9: the foundation, the question library and the pract
   phone's own voice takes over, and if there is none, a tone.
 - **On-device AI**: llama.cpp for language models and sherpa-onnx for voices and speech recognition.
 
-Practice that adapts to the user and a daily goal come with the next phase. This repository holds rules and code, never the
+Personality tests and career fields come with the next phase. This repository holds rules and code, never the
 content of a book: PDFs and question banks stay on the user's phone. The demo questions and all questions in the tests
 were written for this project.
 
@@ -43,12 +48,14 @@ only, `./build_apk.sh --stub debug` leaves the native AI out. For your own signi
 
 | Folder | Content |
 | --- | --- |
-| `app` | The start of the app, its home screen, and the tests that use the whole app |
+| `app` | The start of the app, its four tabs, and the tests that use the whole app |
+| `feature/today`, `feature/results` | The daily plan, the calendar, settings of the training and a test plan; abilities, Checks, history |
 | `feature/library` | Adding files, question banks, review, search |
 | `feature/practice` | Packs, the screen that runs questions, results, application forms |
 | `feature/spatial`, `feature/games` | Boards for shapes and logic, short games, number sheets |
 | `feature/tapgrid`, `feature/etray`, `feature/code` | Tap grid, email inbox, SQL and JavaScript |
 | `core/session` | Starting, saving and ending a run. Packs, dialogues, code tasks and forms are JSON files in its assets |
+| `core/engine` | What the plan of a day needs from the databases, the log of all answers, and the reminder. The numbers behind it are in `core/rules`, in `engine/params-1.json` |
 | `core/rules` | Everything that can be calculated without Android: how a page becomes a question, how an answer is scored |
 | `core/importer` | Running an import: pages in, checked questions out |
 | `core/ui` | Colours, common parts of screens, and one way to answer for each kind of question |

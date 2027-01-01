@@ -12,7 +12,6 @@
     <string name="home_audio_text">Cek semua suara sebelum tes listening.</string>
     <string name="home_open_audio">Buka cek audio</string>
     <string name="home_phone">HP kamu</string>
-    <string name="home_next">Fase berikutnya: latihan yang menyesuaikan kemampuan kamu, plus target harian.</string>
     <string name="home_version">Versi %1$s</string>
     <string name="ai_ready">AI di HP sudah terpasang</string>
     <string name="ai_missing">AI di HP tidak tersedia</string>
@@ -121,9 +120,13 @@
     <string name="focus_ducked">Dipelankan karena aplikasi lain bersuara</string>
     <string name="focus_paused">Dijeda aplikasi lain</string>
     <string name="focus_lost">Suara diambil alih aplikasi lain</string>
-    <string name="home_practice">Latihan</string>
-    <string name="home_practice_text">Paket soal dengan format tes asli, permainan, kotak surel, dan formulir lamaran.</string>
-    <string name="home_open_practice">Mulai latihan</string>
+    <string name="tab_today">Hari ini</string>
+    <string name="tab_practise">Latihan</string>
+    <string name="tab_results">Hasil</string>
+    <string name="tab_more">Lainnya</string>
+    <string name="home_training">Setelan latihan</string>
+    <string name="home_training_text">Paket harian, hari libur, pengingat dan isi latihan.</string>
+    <string name="home_open_training">Buka setelan</string>
     <plurals name="home_packs_working">
         <item quantity="other">%1$d paket sedang diproses</item>
     </plurals>

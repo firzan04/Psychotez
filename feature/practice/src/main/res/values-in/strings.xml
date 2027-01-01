@@ -2,18 +2,10 @@
 <resources>
     <string name="practice_title">Latihan</string>
     <string name="practice_place">Soal %1$d dari %2$d</string>
-    <string name="practice_check">Cek</string>
-    <string name="practice_next">Lanjut</string>
-    <string name="practice_right">Benar</string>
-    <string name="practice_wrong">Belum tepat</string>
-    <string name="practice_partly">%1$d%% udah benar</string>
-    <string name="practice_no_why">Sumbernya nggak ngasih pembahasan buat soal ini.</string>
     <string name="practice_none">Belum ada yang bisa dilatih di sini.</string>
     <string name="practice_result">%1$d dari %2$d benar</string>
     <string name="practice_result_text">Ini cuma soal hasil latihan barusan, bukan perbandingan kamu sama orang lain.</string>
     <string name="practice_again">Sekali lagi</string>
-    <string name="practice_hint">Cara mengerjakan jenis ini</string>
-    <string name="practice_hint_close">Tutup</string>
     <string name="run_flag">Tandai soal ini</string>
     <string name="run_unflag">Hapus tanda</string>
     <string name="run_menu">Menu lain</string>
@@ -50,9 +42,7 @@
     <string name="run_answered">dijawab</string>
     <string name="run_with_flag">ditandai</string>
     <string name="run_overview_hint">Ketuk nomor buat buka soalnya.</string>
-    <string name="run_handle">Geser buat ngatur tinggi bacaan</string>
     <string name="run_book_gone">Soal ini dari buku yang udah dihapus dari HP. Lewati aja.</string>
-    <string name="run_no_right">Soal ini nggak punya jawaban benar atau salah.</string>
     <string name="calc_wrong">Hitungannya belum lengkap</string>
     <string name="calc_clear">Hapus semua</string>
     <string name="calc_memory_clear">Kosongin memori</string>
@@ -238,5 +228,4 @@
     <string name="cv_words_ok">Semua kata penting dari iklan ada di CV.</string>
     <string name="cv_words_no">Belum ada di CV: %1$s</string>
     <string name="cv_words_tip">Tambahkan hanya kalau memang benar.</string>
-    <string name="run_workplace">Cara berpikir, bukan kunci jawaban: keselamatan dan hukum dulu, lalu klien, lalu tim, dan kecepatan paling akhir.</string>
 </resources>

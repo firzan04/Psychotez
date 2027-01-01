@@ -19,4 +19,6 @@ nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -audio pa -no-boot-
 timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail -50 "$RUNNER_TEMP/emulator.log"; exit 1; }
 for setting in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $setting 0; done
 adb shell input keyevent 82
+# With a camera hole, "uiautomator dump" of Android 11 gives no position for anything near the lower edge.
+if [ "$API" -lt 31 ]; then adb shell cmd overlay disable com.android.internal.emulation.pixel_5; sleep 5; fi
 echo "Emulator with API $API is ready"
