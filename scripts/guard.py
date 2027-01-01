@@ -12,6 +12,8 @@ import zipfile
 LIMIT = 1_000_000
 DEBUG_KEY = "signing/debug.keystore"
 APK_ASSETS = {"assets/asset_packs.json", "assets/catalogue.json", "assets/corrections.json", "assets/demo.json",
+              "assets/practice/packs.json", "assets/practice/forms.json", "assets/practice/listening.json", "assets/practice/code.json",
+              "assets/practice/inbox.json",
               "assets/tessdata/eng.traineddata", "assets/tessdata/ind.traineddata",
               "assets/PublicSuffixDatabase.list",  # the second one belongs to OkHttp
               "assets/dexopt/baseline.prof", "assets/dexopt/baseline.profm"}
