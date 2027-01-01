@@ -31,7 +31,10 @@ class JsRunner @Inject constructor(@ApplicationContext private val context: Cont
     private val lock = Mutex(); private var sandbox: JavaScriptSandbox? = null
     val supported: Boolean by lazy { runCatching { JavaScriptSandbox.isSupported() }.getOrDefault(false) }
 
-    private fun open(box: JavaScriptSandbox): JavaScriptIsolate = if (box.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE)) box.createIsolate(IsolateStartupParameters().apply { maxHeapSizeBytes = HEAP; maxEvaluationReturnSizeBytes = OUTPUT }) else box.createIsolate()
+    private fun open(box: JavaScriptSandbox): JavaScriptIsolate = box.createIsolate(IsolateStartupParameters().apply {
+        if (box.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE)) maxHeapSizeBytes = HEAP
+        if (box.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_EVALUATE_WITHOUT_TRANSACTION_LIMIT)) maxEvaluationReturnSizeBytes = OUTPUT
+    })
 
     /** Each run has an isolate of its own, so nothing is left over from the run before. */
     suspend fun run(script: String, limitMs: Long = TEST_MS): JsResult = lock.withLock {

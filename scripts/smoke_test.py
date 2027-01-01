@@ -230,12 +230,28 @@ def give(path):
         picture("file-dialog")
         raise SystemExit(f"FAILED: Android does not offer {name}: {[item[0] for item in screen()]}")
     # Next to the name stands a button "Preview the file …", which opens another app.
-    for _ in range(3):
+    # Android 11 does not say that a tap of "input" comes from a finger, and its file dialog then does nothing. So the
+    # emulator itself touches the screen next, and the keyboard comes last.
+    def touch(item):
+        x, y = str((item[1] + item[3]) // 2), str((item[2] + item[4]) // 2)
+        adb("emu", "event", "mouse", x, y, "0", "1")
+        time.sleep(0.1)
+        adb("emu", "event", "mouse", x, y, "0", "0")
+
+    def type_enter(item):
+        for key in ("DPAD_DOWN", "DPAD_DOWN", "ENTER"):
+            adb("shell", "input", "keyevent", key)
+
+    for way in (tap, touch, type_enter, touch):
         row = next((item for item in screen() if item[0] == name), None)
         if row is None or not find("Show roots"):
             return  # the dialog is closed
-        tap(row)
-        time.sleep(2)
+        print(f"{name}: {way.__name__}")
+        way(row)
+        time.sleep(3)
+    if find("Show roots"):
+        picture("file-dialog")
+        raise SystemExit(f"FAILED: Android's file dialog does not open {name}")
 
 
 def wait_for(text, seconds, look=False):
