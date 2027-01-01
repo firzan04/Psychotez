@@ -96,7 +96,7 @@ class BankSaver(private val db: ContentDatabase, private val catalogue: Catalogu
     suspend fun open() = db.withWriteTransaction {
         dao.putSkills(catalogue.skills.map { SkillEntity(it.id, it.domain, it.titleId, it.titleEn) })
         val (titleEn, titleId) = bank.titleEn?.let { it to (bank.titleId ?: it) } ?: BankTitles.of(bank.id)
-        // The interview prompts belong to one profession, so they wait until the user wants them.
+        // Many of the interview prompts are odd, and all of them are general, so they wait until the user wants them.
         dao.addBank(BankEntity(bank.id, sha, titleId, titleEn, bank.numberLocale, bank.shuffle, bank.expected, enabled = bank.id !in BankTitles.OFF_AT_FIRST))
         if (!reader.partial) dao.setBankSource(bank.id, sha)
         dao.putSections(bank.sections.mapIndexed { i, s ->
@@ -326,7 +326,7 @@ object BankTitles {
         "ppm" to ("Personality: ten instruments" to "Kepribadian: sepuluh instrumen"),
         SheetImporter.BANK to ("My own questions" to "Soal buatan sendiri"),
         DemoSet.BANK to ("40 demo questions" to "40 soal contoh"),
-        "pet" to ("Technical interview questions" to "Pertanyaan wawancara teknis"),
+        "pet" to ("Interview questions from your book" to "Pertanyaan wawancara dari bukumu"),
     )
     fun of(bankId: String): Pair<String, String> = TITLES[bankId] ?: (bankId to bankId)
 }
