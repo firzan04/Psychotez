@@ -39,14 +39,15 @@ class ImportWorker @AssistedInject constructor(
         }
         val manager = applicationContext.getSystemService(NotificationManager::class.java)
         try {
-            var previous = -1L
+            var previous = -1L; var told = 0L; var step: ImportStep? = null
             while (true) {
                 val job = library.nextJob() ?: break
                 if (job.id == previous) break // never the same one again and again
                 previous = job.id
                 runner.run(job, library.takePassword(job.id), cancelled = { library.isCancelled(job.id) }) { progress ->
                     library.show(progress)
-                    if (canNotify()) manager.notify(NOTIFICATION, notification(progress))
+                    // The screen of the app may move all the time. A notification keeps the whole phone busy, so it follows more slowly.
+                    val time = System.nanoTime(); if ((time - told > NOTIFY_EVERY_NANOS || progress.step != step) && canNotify()) { told = time; step = progress.step; manager.notify(NOTIFICATION, notification(progress)) }
                 }
                 Log.i(TAG, "job ${job.id} ended")
             }
@@ -84,6 +85,7 @@ class ImportWorker @AssistedInject constructor(
         const val TAG = "Import"
         const val CHANNEL = "assessforge_import"
         const val NOTIFICATION = 0x1a90
+        const val NOTIFY_EVERY_NANOS = 2_000_000_000L
     }
 }
 
