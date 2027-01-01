@@ -19,6 +19,9 @@ val minutesSince2026 = providers.exec {
     isIgnoreExitValue = true
 }.standardOutput.asText.map { text -> text.trim().toLongOrNull()?.let { ((it - 1_767_225_600) / 60).toInt() } ?: 1 }
 
+// The page "About" leads to exactly this source. Empty without git.
+val commit = providers.exec { commandLine("git", "rev-parse", "HEAD"); isIgnoreExitValue = true }.standardOutput.asText.map { text -> text.trim().takeIf { it.matches(Regex("[0-9a-f]{40}")) }.orEmpty() }
+
 // Gradle fetches the Android that Robolectric runs on, so that its cache and its mirrors also hold for this file.
 val robolectricAndroid: Configuration by configurations.creating { isTransitive = false }
 val robolectricOldest: Configuration by configurations.creating { isTransitive = false } // of its own, or only the newer one would win
@@ -40,7 +43,8 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = minutesSince2026.get()
-        versionName = "0.1.0"
+        versionName = "1.0.0"
+        buildConfigField("String", "COMMIT", "\"${commit.get()}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -63,8 +67,9 @@ android {
             matchingFallbacks += "release" // :core:native has no debug variant
         }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            val keepNames = providers.gradleProperty("keepNames").isPresent // for scripts/record_profile.sh
+            isMinifyEnabled = !keepNames
+            isShrinkResources = !keepNames
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (hasReleaseKey) {
                 signingConfig = signingConfigs.getByName("release")
@@ -125,6 +130,7 @@ android {
     lint {
         checkDependencies = true // one report for all modules
         textReport = true
+        error += listOf("MissingTranslation", "ExtraTranslation")
         checkReleaseBuilds = false // lint is a step of its own in CI
     }
 }
@@ -137,6 +143,7 @@ dependencies {
     implementation(project(":core:importer"))
     implementation(project(":core:session"))
     implementation(project(":core:engine"))
+    implementation(project(":core:backup"))
     implementation(project(":core:media"))
     implementation(project(":core:ui"))
     implementation(project(":core:ai"))
@@ -153,6 +160,7 @@ dependencies {
     implementation(project(":feature:code"))
     implementation(project(":feature:assistant"))
     implementation(project(":feature:widget"))
+    implementation(project(":feature:settings"))
 
     implementation(libs.androidx.core)
     implementation(libs.androidx.appcompat)

@@ -36,6 +36,7 @@ import com.assessforge.proedge.ui.MainButton
 import com.assessforge.proedge.ui.Words
 import com.assessforge.proedge.ui.question.DigitPad
 import com.assessforge.proedge.ui.tabular
+import com.assessforge.proedge.ui.sides
 import com.assessforge.proedge.ui.tr
 import id.psychotez.games.Arrows
 import id.psychotez.games.Dial
@@ -119,7 +120,7 @@ internal fun LengthGame(seed: Long, slow: Boolean, onDone: (GameRecord) -> Unit)
         Canvas(Modifier.size(220.dp).semantics { contentDescription = name }) { val w = size.width; drawCircle(Color(0xFFF2C79A), w * .46f); for (s in listOf(-1, 1)) drawCircle(ink, w * .03f, Offset(w * (.5f + s * .16f), w * .4f)); mouth?.let { long -> val half = w * (if (long) .17f else .145f); drawLine(ink, Offset(w / 2 - half, w * .68f), Offset(w / 2 + half, w * .68f), w * .025f, StrokeCap.Round) } }
         // A right answer without a coin looks the same as a wrong one in the real game, too. The result tells them apart.
         Happened(news?.let { (_, coin) -> if (coin) tr(R.string.game_coin) else tr(R.string.game_no_coin) }, news?.second?.takeIf { it })
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { for ((long, text) in listOf(false to R.string.game_short, true to R.string.game_long)) TapArea(tr(text), Modifier.weight(1f), height = 90.dp, color = if (open) App.colors.surface else App.colors.background, onTap = { answer.give(long, it) }) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { for ((long, text) in sides(false to R.string.game_short, true to R.string.game_long)) TapArea(tr(text), Modifier.weight(1f), height = 90.dp, color = if (open) App.colors.surface else App.colors.background, onTap = { answer.give(long, it) }) }
     }
 }
 
@@ -131,7 +132,7 @@ internal fun TicketGame(seed: Long, slow: Boolean, onDone: (GameRecord) -> Unit)
         val ink = App.colors.accent; val t = ticket; val few = tr(R.string.game_ticket_spoken, 1, tr(R.string.game_circle)).toString(); val spoken = t?.let { tr(R.string.game_ticket_spoken, if (it.number == 0) 1 else 3, tr(if (it.shape == 0) R.string.game_circle else R.string.game_square)).toString() }.orEmpty(); val many = tr(R.string.game_ticket_spoken, 3, tr(R.string.game_square)).toString()
         Canvas(Modifier.size(200.dp, 110.dp).semantics { contentDescription = spoken }) { if (t != null) signs(t.number, t.shape, ink) }
         Happened(news?.let { tr(if (it) R.string.game_ticket_right else R.string.game_ticket_wrong) }, news)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { for ((side, name) in listOf(0 to few, 1 to many)) TapArea(name, Modifier.weight(1f), height = 120.dp, onTap = { answer.give(side, it) }) { Canvas(Modifier.size(120.dp, 66.dp)) { signs(side, side, ink) } } }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { for ((side, name) in sides(0 to few, 1 to many)) TapArea(name, Modifier.weight(1f), height = 120.dp, onTap = { answer.give(side, it) }) { Canvas(Modifier.size(120.dp, 66.dp)) { signs(side, side, ink) } } }
     }
 }
 private fun DrawScope.signs(number: Int, shape: Int, color: Color) { val n = if (number == 0) 1 else 3; val r = size.height * .24f; for (i in 0 until n) { val c = Offset(size.width / 2 + (i - (n - 1) / 2f) * r * 2.6f, size.height / 2); if (shape == 0) drawCircle(color, r, c) else drawRect(color, c - Offset(r, r), Size(2 * r, 2 * r)) } }

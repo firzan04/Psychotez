@@ -77,6 +77,8 @@ interface LibraryNavigation {
     /** Starts practice with the questions of one section, or of a whole bank. */
     fun practise(bankId: String, sectionId: String?)
     fun personality()
+    /** The list of all tests, with those of the user's files at the top. */
+    fun tests()
 }
 
 enum class ReviewGroup(internal val title: Int) { CONFIRM(R.string.review_confirm), NO_KEY(R.string.review_no_key), REPEATS(R.string.review_repeats), TEXT(R.string.review_text) }
@@ -102,7 +104,7 @@ fun LibraryScreen(go: LibraryNavigation, model: LibraryViewModel = hiltViewModel
         CardList(modifier) {
             item(key = "search") { SearchField(query) { model.query.value = it } }
             if (query.isNotBlank()) { searchResults(found, go); return@CardList }
-            items(state.work.notices, key = { "n${it.id}" }) { NoticeCard(it) { model.dismiss(it.id) } }
+            items(state.work.notices, key = { "n${it.id}" }) { NoticeCard(it, go::tests) { model.dismiss(it.id) } }
             for (name in state.work.copies) item(key = "c$name") { InfoCard { CardTitle(name); LinearProgressIndicator(Modifier.fillMaxWidth()); Muted(tr(R.string.import_copying)) } }
             state.work.running?.let { run ->
                 item(key = "running") {
@@ -255,8 +257,8 @@ private fun JobView(job: JobCard, model: LibraryViewModel) = InfoCard(border = i
 }
 
 @Composable
-private fun NoticeCard(notice: LibraryNotice, onClose: () -> Unit) {
-    val good = notice.kind == LibraryNotice.Kind.CORRECTIONS_ADDED || notice.kind == LibraryNotice.Kind.SHEET_ADDED
+private fun NoticeCard(notice: LibraryNotice, onTests: () -> Unit, onClose: () -> Unit) {
+    val good = notice.kind in GOOD
     InfoCard(border = if (good) App.colors.good else App.colors.warn) {
         CardTitle(notice.file)
         val text = when (notice.kind) {
@@ -266,6 +268,11 @@ private fun NoticeCard(notice: LibraryNotice, onClose: () -> Unit) {
             LibraryNotice.Kind.CORRECTIONS_ADDED -> trCount(R.plurals.notice_corrections, notice.number.toInt())
             LibraryNotice.Kind.CORRECTIONS_DAMAGED -> tr(R.string.notice_corrections_damaged)
             LibraryNotice.Kind.SHEET_ADDED -> trCount(R.plurals.notice_sheet, notice.number.toInt())
+            LibraryNotice.Kind.QUESTIONS_ADDED -> if (notice.number > 0) trCount(R.plurals.notice_questions, notice.number.toInt()) else trCount(R.plurals.notice_tests, notice.tests)
+            LibraryNotice.Kind.QUESTIONS_DAMAGED -> tr(R.string.notice_questions_damaged)
+            LibraryNotice.Kind.QUESTIONS_NEWER -> tr(R.string.notice_questions_newer)
+            LibraryNotice.Kind.FILES_ADDED -> trCount(R.plurals.notice_files, notice.number.toInt())
+            LibraryNotice.Kind.BACKUP -> tr(R.string.notice_backup)
             LibraryNotice.Kind.SHEET_REFUSED -> when (notice.details.firstOrNull()) {
                 "NO_HEADERS" -> tr(R.string.sheet_headers); "TOO_MANY_ROWS" -> tr(R.string.sheet_rows); "TOO_LARGE", "TOO_MANY_SHEETS" -> tr(R.string.sheet_large); else -> tr(R.string.notice_not_known)
             }
@@ -275,10 +282,12 @@ private fun NoticeCard(notice: LibraryNotice, onClose: () -> Unit) {
             Muted(trCount(R.plurals.sheet_left_out, notice.details.size))
             for (problem in notice.details.take(PROBLEMS)) { val (sheet, row, kind) = problem.split('|'); Muted(tr(R.string.sheet_row, sheet, row, tr(sheetProblem(kind)))) }
         }
+        if (notice.tests > 0) { if (notice.number > 0) Words(trCount(R.plurals.notice_tests, notice.tests)); MainButton(tr(R.string.notice_open_tests), Modifier.fillMaxWidth(), onClick = onTests) }
         SideButton(tr(UiR.string.close), onClick = onClose)
     }
 }
 
+private val GOOD = setOf(LibraryNotice.Kind.CORRECTIONS_ADDED, LibraryNotice.Kind.SHEET_ADDED, LibraryNotice.Kind.QUESTIONS_ADDED, LibraryNotice.Kind.FILES_ADDED)
 private const val PROBLEMS = 12
 
 private fun sheetProblem(kind: String) = when (kind) {

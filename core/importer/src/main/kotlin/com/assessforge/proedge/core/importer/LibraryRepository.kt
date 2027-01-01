@@ -15,6 +15,8 @@ import id.psychotez.content.db.ContentDatabase
 import id.psychotez.content.db.ImportJobEntity
 import id.psychotez.content.db.SourceFileEntity
 import id.psychotez.content.imports.Books
+import id.psychotez.content.imports.QuestionFile
+import id.psychotez.content.imports.QuestionFileRefused
 import id.psychotez.content.model.ContentJson
 import id.psychotez.content.model.CorrectionPack
 import id.psychotez.content.model.JobState
@@ -22,8 +24,10 @@ import id.psychotez.content.model.Rights
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+import java.util.zip.ZipFile
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -40,8 +44,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Something the user should read once, about a file that left no trace in the database. */
-data class LibraryNotice(val id: Long, val file: String, val kind: Kind, val number: Long = 0, val details: List<String> = emptyList()) {
-    enum class Kind { NOT_KNOWN, NO_SPACE, UNREADABLE, CORRECTIONS_ADDED, CORRECTIONS_DAMAGED, SHEET_ADDED, SHEET_REFUSED }
+data class LibraryNotice(val id: Long, val file: String, val kind: Kind, val number: Long = 0, val details: List<String> = emptyList(), val tests: Int = 0) {
+    enum class Kind { NOT_KNOWN, NO_SPACE, UNREADABLE, CORRECTIONS_ADDED, CORRECTIONS_DAMAGED, SHEET_ADDED, SHEET_REFUSED, QUESTIONS_ADDED, QUESTIONS_DAMAGED, QUESTIONS_NEWER, FILES_ADDED, BACKUP }
 }
 
 /** Takes files from the user, queues their imports and removes them again. */
@@ -51,6 +55,7 @@ class LibraryRepository @Inject constructor(
     private val db: ContentDatabase,
     private val folders: ImportFolders,
     private val sheets: SheetImporter,
+    private val questions: QuestionFiles,
 ) {
     private val dao = db.imports()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, error -> Log.e(TAG, "library job failed: ${error::class.simpleName}") })
@@ -76,8 +81,8 @@ class LibraryRepository @Inject constructor(
     internal suspend fun nextJob(): ImportJobEntity? = dao.nextJob()
 
     fun dismiss(noticeId: Long) = mutableNotices.update { all -> all.filter { it.id != noticeId } }
-    private fun tell(file: String, kind: LibraryNotice.Kind, number: Long = 0, details: List<String> = emptyList()) =
-        mutableNotices.update { it + LibraryNotice(System.nanoTime(), file, kind, number, details) }
+    private fun tell(file: String, kind: LibraryNotice.Kind, number: Long = 0, details: List<String> = emptyList(), tests: Int = 0) =
+        mutableNotices.update { it + LibraryNotice(System.nanoTime(), file, kind, number, details, tests) }
 
     /** Copies the file into the app and decides by its first bytes what it is. */
     fun add(uri: Uri) {
@@ -103,24 +108,75 @@ class LibraryRepository @Inject constructor(
         if (folders.sources.usableSpace < need) return tell(name, LibraryNotice.Kind.NO_SPACE, need - folders.sources.usableSpace)
         val copy = File.createTempFile("new", ".part", folders.sources)
         try {
-            val digest = MessageDigest.getInstance("SHA-256")
-            val input = context.contentResolver.openInputStream(uri) ?: throw IOException("no stream")
-            input.use { FileOutputStream(copy).use { output ->
-                val buffer = ByteArray(1 shl 16)
-                while (true) { val n = input.read(buffer); if (n < 0) break; output.write(buffer, 0, n); digest.update(buffer, 0, n) }
-                output.fd.sync()
-            } }
-            val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
-            val head = copy.inputStream().use { it.readNBytesCompat(HEAD_BYTES) }
-            when {
-                PDF_MARK in String(head, Charsets.ISO_8859_1) -> takePdf(copy, sha256, name)
-                head.size > 1 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte() -> takeSheet(copy, sha256, name)
-                String(head).trimStart('\uFEFF', ' ', '\n', '\r', '\t').startsWith("{") && copy.length() < MOST_JSON_BYTES -> takeCorrections(copy, name)
-                else -> tell(name, LibraryNotice.Kind.NOT_KNOWN)
+            val sha256 = (context.contentResolver.openInputStream(uri) ?: throw IOException("no stream")).keep(copy)
+            when (kindOf(copy)) {
+                FileKind.ZIP -> takeZip(copy, sha256, name)
+                null -> tell(name, LibraryNotice.Kind.NOT_KNOWN)
+                else -> takeOne(copy, sha256, name) { null }
             }
         } finally {
             copy.delete()
         }
+    }
+
+    private enum class FileKind { JSON, PDF, ZIP }
+    private fun kindOf(file: File): FileKind? {
+        val head = file.inputStream().use { it.readNBytesCompat(HEAD_BYTES) }
+        return when {
+            PDF_MARK in String(head, Charsets.ISO_8859_1) -> FileKind.PDF
+            head.size > 1 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte() -> FileKind.ZIP
+            String(head).trimStart('\uFEFF', ' ', '\n', '\r', '\t').startsWith("{") && file.length() < MOST_JSON_BYTES -> FileKind.JSON
+            else -> null
+        }
+    }
+
+    /** Writes the stream into [file] and returns its SHA-256. */
+    private fun InputStream.keep(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        use { input -> FileOutputStream(file).use { output ->
+            val buffer = ByteArray(1 shl 16); var fresh = 0L
+            while (true) {
+                val n = input.read(buffer); if (n < 0) break; output.write(buffer, 0, n); digest.update(buffer, 0, n); fresh += n
+                // A file in a ZIP can become much larger than the ZIP says.
+                if (fresh > LOOK_AGAIN_BYTES) { fresh = 0; if (folders.sources.usableSpace < SPARE_BYTES) throw IOException("no space") }
+            }
+            output.fd.sync()
+        } }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private suspend fun takeOne(file: File, sha256: String, name: String, picture: (String) -> InputStream?) = when (kindOf(file)) {
+        FileKind.PDF -> takePdf(file, sha256, name)
+        FileKind.ZIP -> takeSheet(file, sha256, name)
+        else -> file.readText().let { text -> if (QuestionFile.isKind(text)) takeQuestions(text, name, picture) else takeCorrections(text, name) }
+    }
+
+    /** Several files in one. Corrections and ready-made questions come first, so that the books are read with them. */
+    private suspend fun takeZip(copy: File, sha256: String, name: String) {
+        ZipFile(copy).use { zip ->
+            val entries = zip.entries().asSequence().filter { !it.isDirectory }.take(MOST_ENTRIES).toList()
+            if (entries.any { it.name == "xl/workbook.xml" }) return takeSheet(copy, sha256, name)
+            if (entries.any { it.name == "manifest.json" } && entries.any { it.name.endsWith(".jsonl") }) return tell(name, LibraryNotice.Kind.BACKUP)
+            val pictures = entries.associateBy { it.name.substringAfterLast('/').substringBeforeLast('.') }
+            val wanted = entries.filter { e -> e.name.substringAfterLast('.').lowercase() in KINDS && "__MACOSX/" !in e.name && !e.name.substringAfterLast('/').startsWith(".") }
+            var taken = 0; val part = File.createTempFile("new", ".part", folders.sources)
+            try {
+                for (entry in wanted.sortedBy { KINDS.indexOf(it.name.substringAfterLast('.').lowercase()) }) {
+                    val sha = zip.getInputStream(entry).keep(part)
+                    if (kindOf(part) == null) continue
+                    takeOne(part, sha, entry.name.substringAfterLast('/')) { hash -> pictures[hash]?.let(zip::getInputStream) }; taken++
+                }
+            } finally { part.delete() }
+            if (taken == 0) tell(name, LibraryNotice.Kind.NOT_KNOWN) else if (taken > 1) tell(name, LibraryNotice.Kind.FILES_ADDED, taken.toLong())
+        }
+    }
+
+    private suspend fun takeQuestions(text: String, name: String, picture: (String) -> InputStream?) = try {
+        val result = questions.add(text, name, picture)
+        tell(name, LibraryNotice.Kind.QUESTIONS_ADDED, result.questions.toLong(), tests = result.tests)
+    } catch (refused: QuestionFileRefused) {
+        Log.w(TAG, "question file refused: ${refused.why}")
+        tell(name, if (refused.newer) LibraryNotice.Kind.QUESTIONS_NEWER else LibraryNotice.Kind.QUESTIONS_DAMAGED)
     }
 
     /** A new file and the removal of unused ones must not overlap. */
@@ -152,8 +208,7 @@ class LibraryRepository @Inject constructor(
     }
 
     /** Files that the pack corrects are read again. Everything the user decided stays. */
-    private suspend fun takeCorrections(copy: File, name: String) {
-        val text = copy.readText()
+    private suspend fun takeCorrections(text: String, name: String) {
         val pack = runCatching { ContentJson.decodeFromString(CorrectionPack.serializer(), text) }.getOrNull()?.takeIf { p -> p.corrections.isNotEmpty() && p.corrections.all { it.source.matches(PREFIX) } }
             ?: return tell(name, LibraryNotice.Kind.CORRECTIONS_DAMAGED)
         folders.corrections.mkdirs()
@@ -189,6 +244,7 @@ class LibraryRepository @Inject constructor(
     /** Answers that were given stay in the practice history. */
     suspend fun removeBank(bankId: String) = withContext(Dispatchers.IO) {
         dao.removeBank(bankId, now())
+        if (bankId == SheetImporter.BANK) sheets.forget() else if (QuestionFile.brought(bankId)) questions.forget(bankId)
         cleanUp()
     }
 
@@ -224,7 +280,11 @@ class LibraryRepository @Inject constructor(
         internal const val WORK = "content-import"
         private const val PDF_MARK = "%PDF-"
         private const val HEAD_BYTES = 1024
-        private const val MOST_JSON_BYTES = 2_000_000L
+        private const val MOST_JSON_BYTES = 30_000_000L
+        private const val MOST_ENTRIES = 20_000
+        private const val LOOK_AGAIN_BYTES = 10_000_000L
+        /** In the order in which the files of a ZIP are taken. */
+        private val KINDS = listOf("json", "xlsx", "pdf")
         private const val SPARE_BYTES = 100_000_000L
         private const val OLD_MILLIS = 3_600_000L
         private val PREFIX = Regex("[0-9a-f]{16}")

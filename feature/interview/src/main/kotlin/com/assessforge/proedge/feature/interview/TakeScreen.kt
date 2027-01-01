@@ -165,6 +165,8 @@ private fun Write(title: CharSequence, text: CharSequence?, old: String, onClose
 @Composable
 private fun Text(s: TakeModel.State, at: Long?, onSeek: (Long) -> Unit, edit: Int?, onEdit: (Int?) -> Unit, model: TakeModel, go: InterviewNavigation) = InfoCard {
     val t = s.take; val w = s.about.writer; CardTitle(tr(R.string.iv_what_said))
+    // Without the recording nothing can be written any more, for example after a move to a new phone.
+    if (s.about.file == null && t.transcriptState != TranscriptState.DONE) { Muted(tr(R.string.iv_not_here)); return@InfoCard }
     when (t.transcriptState) {
         TranscriptState.DONE -> { val said = t.transcript?.said.orEmpty()
             if (said.isEmpty()) Words(tr(R.string.iv_nothing_heard)) else Muted(tr(R.string.iv_text_hint))

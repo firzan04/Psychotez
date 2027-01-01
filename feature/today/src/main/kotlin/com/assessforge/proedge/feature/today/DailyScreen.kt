@@ -112,11 +112,11 @@ private fun Report(onReport: () -> Unit) {
 
 @Composable
 private fun Ask(s: DailyModel.Shown, w: Work.Ask?, model: DailyModel, modifier: Modifier) {
-    val scroll = remember(s.question.ref) { ScrollState(0) }; val f = s.feedback
+    val scroll = remember(s.question.ref) { ScrollState(0) }; val f = s.feedback; val focus = App.access.focus == true // then only the question and its answer are there
     Column(modifier) {
         if (w != null && f == null) Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Muted(tr(if (w.second) R.string.ask_second else when (w.slot.kind) { Kind.REVIEW -> R.string.ask_review; Kind.STRETCH -> R.string.ask_stretch; else -> R.string.ask_practice }, skillLabel(w.ref.skill))) }
         if (f != null) After(f)
-        Box(Modifier.weight(1f)) { QuestionBody(s.question, s.answer, f != null, scroll, above = { if (s.notes.isNotEmpty()) InfoCard(border = App.colors.accent) { CardTitle(tr(R.string.own_notes)); for (n in s.notes) Words(n) } }, onAnswer = model::onAnswer) }
+        Box(Modifier.weight(1f)) { QuestionBody(s.question, s.answer, f != null, scroll, above = { if (s.notes.isNotEmpty() && !focus) InfoCard(border = App.colors.accent) { CardTitle(tr(R.string.own_notes)); for (n in s.notes) Words(n) } }, onAnswer = model::onAnswer) }
         if (f == null && s.aided) s.question.hint?.let { Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { InfoCard { Words(it); Muted(tr(R.string.hint_counts)) } } }
     }
     RunButtons {
@@ -124,7 +124,7 @@ private fun Ask(s: DailyModel.Shown, w: Work.Ask?, model: DailyModel, modifier: 
         else {
             val complete = s.question.body.response.isComplete(s.answer)
             if (complete) { MainButton(tr(UiR.string.answer_check), Modifier.weight(1f), onClick = model::check); Chip(tr(R.string.guessing), s.guessed, onClick = model::guess) } else SideButton(tr(R.string.unknown), Modifier.weight(1f), onClick = model::unknown)
-            if (s.question.hint != null && !s.aided) IconAction(UiR.drawable.ic_hint, tr(UiR.string.answer_hint), onClick = model::hint)
+            if (s.question.hint != null && !s.aided && !focus) IconAction(UiR.drawable.ic_hint, tr(UiR.string.answer_hint), onClick = model::hint)
         }
     }
 }
@@ -132,12 +132,13 @@ private fun Ask(s: DailyModel.Shown, w: Work.Ask?, model: DailyModel, modifier: 
 /** What an answer changed, in at most a few short lines. */
 @Composable
 private fun After(f: Feedback) {
+    val focus = App.access.focus == true
     val lines = buildList {
-        if (f.newTier) f.reached?.let { add(Triple(UiR.drawable.ic_tick, tr(R.string.after_tier, tr(it.label)), App.colors.good)) }
+        if (f.newTier && !focus) f.reached?.let { add(Triple(UiR.drawable.ic_tick, tr(R.string.after_tier, tr(it.label)), App.colors.good)) }
         if (f.cls == AnswerClass.RAPID) add(Triple(UiR.drawable.ic_warning, tr(R.string.after_rapid), App.colors.warn))
         if (f.slow) add(Triple(UiR.drawable.ic_clock, tr(R.string.after_slow), App.colors.warn))
         if (f.second && !f.right) add(Triple(UiR.drawable.ic_target, tr(R.string.after_second), App.colors.accent))
-        if (f.after != null && f.before != null && f.after != f.before) add(if (f.after!! > f.before!!) Triple(UiR.drawable.ic_tick, tr(R.string.after_up, tr(f.after!!.label)), App.colors.good) else Triple(UiR.drawable.ic_target, tr(R.string.after_down, tr(f.after!!.label)), App.colors.accent))
+        if (!focus && f.after != null && f.before != null && f.after != f.before) add(if (f.after!! > f.before!!) Triple(UiR.drawable.ic_tick, tr(R.string.after_up, tr(f.after!!.label)), App.colors.good) else Triple(UiR.drawable.ic_target, tr(R.string.after_down, tr(f.after!!.label)), App.colors.accent))
     }
     if (lines.isNotEmpty()) Column(Modifier.fillMaxWidth().background(App.colors.surface).padding(horizontal = 16.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(4.dp)) { for ((icon, text, color) in lines) StatusLine(icon, text, color) }
 }
@@ -189,7 +190,7 @@ private fun Finished(t: Today, go: TodayNavigation, model: DailyModel, modifier:
         val spoken = if (t.done) tr(R.string.ring_done) else tr(R.string.ring_share, (t.share * 100).toInt())
         Ring(t.share, t.done, Modifier.clearAndSetSemantics { contentDescription = spoken.toString() }) { if (t.done) Icon(painterResource(UiR.drawable.ic_tick), null, tint = App.colors.good) else Words("${(t.share * 100).toInt()}%", weight = FontWeight.SemiBold) }
         Words(tr(if (t.done) R.string.finished_title else R.string.finished_short), weight = FontWeight.SemiBold, style = MaterialTheme.typography.titleLarge)
-        if (t.streak.current > 0) Words(trCount(R.plurals.streak_line, t.streak.current)); Muted(tr(if (t.done) R.string.day_done else R.string.finished_short_text)); Muted(tr(R.string.minutes_done, t.credit / 60))
+        if (t.streak.current > 0 && App.access.focus != true) Words(trCount(R.plurals.streak_line, t.streak.current)); Muted(tr(if (t.done) R.string.day_done else R.string.finished_short_text)); Muted(tr(R.string.minutes_done, t.credit / 60))
         if (t.short) StatusLine(UiR.drawable.ic_warning, tr(R.string.plan_short), App.colors.warn)
     }
     RunButtons { SideButton(tr(R.string.plan_more), onClick = model::more); MainButton(tr(R.string.finished_back), Modifier.weight(1f), onClick = go::back) }

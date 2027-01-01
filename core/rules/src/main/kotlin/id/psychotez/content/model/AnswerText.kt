@@ -24,3 +24,19 @@ fun cellName(id: String, cells: Response.Cells?): String {
     val (row, col) = Regex("^r(\\d+)c(\\d+)$").find(id)?.destructured ?: return id
     return cells?.labels?.getOrNull((row.toInt() - 1) * cells.cols + col.toInt() - 1)?.takeIf { it.isNotBlank() } ?: "$row/$col"
 }
+
+/** Only letters, numbers and what was typed, without one word of the question. For files that leave the app. */
+fun AnswerKey.bare(): String = if (this is AnswerKey.Fields && values.values.any { v -> v.first().any(Char::isLetter) && v.first().length > 2 }) "" else short(ItemBody(stem = emptyList(), response = Response.Free(0)))
+/** An answer in the same form. A text or a drawing has none. */
+fun Answer.bare(): String = when (this) {
+    is Answer.Choice -> ids.joinToString(", ")
+    is Answer.Fields -> values.values.filter { it.isNotBlank() }.joinToString("; ")
+    is Answer.Solutions -> rows.filter { r -> r.values.any { it.isNotBlank() } }.joinToString("; ") { r -> r.entries.joinToString(", ") { "${it.key} = ${it.value}" } }
+    is Answer.Cells -> ids.joinToString(", ") { cellName(it, null) }
+    is Answer.Pairs -> pairs.joinToString(", ") { it.joinToString("–") }
+    is Answer.Order -> ids.joinToString(" → ")
+    is Answer.Matrix -> columnByRow.entries.joinToString("; ") { "${it.key}: ${it.value}" }
+    is Answer.Cloze -> ids.entries.sortedBy { it.key }.joinToString("; ") { "${it.key + 1}: ${it.value}" }
+    is Answer.Board -> columns.entries.joinToString(", ") { "${it.key} ${it.value}" }
+    is Answer.Free, is Answer.Play -> ""
+}

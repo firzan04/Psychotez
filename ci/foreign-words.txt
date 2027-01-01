@@ -1,0 +1,29 @@
+# English words that the Indonesian texts of the app use as they are. Each must stand in <i> in strings.xml.
+# scripts/check_strings.py looks for them. Words that Indonesian has taken over, such as file or video, are not here.
+API key
+backup
+browser
+bug
+check
+cloud
+cluster
+deadline
+download
+earphone
+error
+feedback
+filler
+freeze
+key
+log
+offline
+online
+password
+review
+screenshot
+setting
+spreadsheet
+streak
+subtitle
+upload
+widget

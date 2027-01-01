@@ -37,6 +37,7 @@ import com.assessforge.proedge.ui.NoteCard
 import com.assessforge.proedge.ui.ResultCard
 import com.assessforge.proedge.ui.RunButtons
 import com.assessforge.proedge.ui.RunFacts
+import com.assessforge.proedge.ui.SaveRun
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.Words
@@ -104,6 +105,7 @@ private fun Summary(r: GridResult, onBack: () -> Unit, onAgain: (String) -> Unit
         }
         item(key = "away") { AwayCard(r.run.away.map { null to it.second }) }
         item(key = "note") { NoteCard(r.run.run.note.orEmpty(), onNote) }
+        item(key = "files") { SaveRun(r.run.run.runId) }
         item(key = "sheets") { InfoCard { CardTitle(tr(R.string.grid_sheets)); r.sheets.forEachIndexed { i, sheet -> val x = sheet.result(); SideButton(tr(R.string.grid_sheet_line, i + 1, x.hits, x.misses, x.falseTaps), Modifier.fillMaxWidth()) { onOpen(i) } } } }
     }
 }

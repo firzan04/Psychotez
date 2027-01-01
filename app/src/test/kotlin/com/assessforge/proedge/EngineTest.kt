@@ -7,6 +7,7 @@ import com.assessforge.proedge.core.engine.CheckWork
 import com.assessforge.proedge.core.engine.EngineStore
 import com.assessforge.proedge.core.engine.Today
 import com.assessforge.proedge.core.engine.Work
+import com.assessforge.proedge.core.importer.DemoSet
 import com.assessforge.proedge.core.session.PracticeContent
 import com.assessforge.proedge.core.session.RunStore
 import com.assessforge.proedge.core.session.SessionClock
@@ -149,6 +150,8 @@ class EngineTest {
     }
 
     @Test fun aBookAddedTodayChangesThePlanOfToday() = runBlocking {
+        // The app puts its samples in by itself while it starts. Here they have to be gone for certain.
+        parts.demo().install(); parts.library().removeBank(DemoSet.BANK)
         engine.chooseTier(Tier.LIGHT); assertTrue("nothing to ask yet", today().plan.slots.all { it.kind == Kind.SPEED || it.kind == Kind.BLOCK }); step(); val done = today().plan.slots.filter { it.state == SlotState.DONE }.map { it.ref }
         Invented.install(parts); engine = opened(); val plan = today().plan; assertTrue(plan.slots.any { it.kind == Kind.PRACTICE }); assertEquals(done, plan.slots.filter { it.state == SlotState.DONE }.map { it.ref }); assertEquals(plan.slots.indices.toList(), plan.slots.map { it.position })
         engine = opened(); assertEquals("and only once", plan, today().plan); finishDay(); assertTrue(today().done)

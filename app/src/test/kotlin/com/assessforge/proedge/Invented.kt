@@ -2,6 +2,7 @@ package com.assessforge.proedge
 
 import com.assessforge.proedge.core.importer.BankSaver
 import com.assessforge.proedge.core.importer.DemoSet
+import id.psychotez.content.db.ContentDatabase
 import id.psychotez.content.db.ImportJobEntity
 import id.psychotez.content.db.SourceFileEntity
 import id.psychotez.content.imports.BankReader
@@ -37,7 +38,7 @@ object Invented {
 
     private fun text(t: String) = ContentJson.encodeToJsonElement(kotlinx.serialization.builtins.ListSerializer(Block.serializer()), listOf(Block.Text(listOf(Run(t)))))
     /** @param each questions per skill. The right option is always the one whose text ends with "right". */
-    suspend fun install(parts: TestParts, each: Int = 24, skills: List<String> = SKILLS) {
+    suspend fun install(parts: TestParts, each: Int = 24, skills: List<String> = SKILLS, into: ContentDatabase = parts.content()) {
         val items = buildJsonArray { for ((s, skill) in skills.withIndex()) for (n in 0 until each) add(buildJsonObject {
             val right = "ABCDE"[(n * 7 + s) % 5].toString(); val thing = THINGS[n % THINGS.size]; val place = PLACES[(n / THINGS.size + s) % PLACES.size]
             put("id", JsonPrimitive("$skill-$n")); put("skill", JsonPrimitive(skill)); put("level", JsonPrimitive(1 + n % 5)); put("seconds", JsonPrimitive(40)); put("key", ContentJson.encodeToJsonElement(AnswerKey.serializer(), AnswerKey.Choice(listOf(right))))
@@ -48,7 +49,7 @@ object Invented {
             })
         }) }
         val json = JsonObject(mapOf("v" to JsonPrimitive(1), "shared" to buildJsonArray { }, "items" to items)).toString()
-        DemoSet(parts.content(), parts.catalogue(), { json }, bank = "made:test").install()
+        DemoSet(into, parts.catalogue(), { json }, bank = "made:test").install()
     }
 
     /** The form of the workbook with the ten questionnaires: 500 items, and not one sentence of the book. */

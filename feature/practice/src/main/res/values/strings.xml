@@ -232,4 +232,7 @@
     <string name="packs_interviews_text">In front of the camera or by voice, with a recording, text and facts to learn from</string>
     <string name="packs_personality">Personality and career fields</string>
     <string name="packs_personality_text">Ten questionnaires, career fields, and two formats to practise</string>
+    <string name="packs_few">So far only the sample questions are here</string>
+    <string name="packs_few_text">Many packs below need more. Add your question files, and they fill up. The files stay on this phone.</string>
+    <string name="packs_few_open">Add question files</string>
 </resources>

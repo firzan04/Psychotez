@@ -80,6 +80,8 @@ class RunStore(
 
     // ---- packs ----
 
+    /** True while no book and no question file has been added. */
+    val onlySamples: Flow<Boolean> get() = feeder.onlySamples
     val ownPacks: Flow<List<Pack>> get() = dao.ownPacks().map { rows -> rows.map { PackJson.decodeFromString(Pack.serializer(), it.packJson) } }
     suspend fun pack(id: String): Pack? = practice.pack(id)?.let { if (it.screen == "skills") it.copy(sections = feeder.skillParts()) else it } ?: dao.ownPack(id)?.let { PackJson.decodeFromString(Pack.serializer(), it.packJson) }
     suspend fun saveOwn(pack: Pack) = dao.saveOwnPack(OwnPackRow(pack.id, PackJson.encodeToString(Pack.serializer(), pack), clock.wall()))

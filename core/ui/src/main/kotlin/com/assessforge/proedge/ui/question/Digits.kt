@@ -49,8 +49,9 @@ fun DigitPad(digits: IntRange, modifier: Modifier = Modifier, height: Dp = 64.dp
     val press by rememberUpdatedState(onDigit); val delete by rememberUpdatedState(onDelete)
     val keys = (if (digits.first == 0) (1..9).toList() + 0 else digits.toList()).map<Int, Int?> { it } + listOfNotNull(if (onDelete != null) -1 else null)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val left = App.access.leftHanded
         for (row in keys.chunked((keys.size + 1) / 2)) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (key in row) {
+            for (key in if (left && -1 in row) listOf(-1) + (row - -1) else row) {
                 val works = key == -1 || enabled(key!!)
                 val name = if (key == -1) tr(R.string.key_delete).toString() else "$key"
                 val act = { at: Long -> if (key == -1) delete?.invoke() else press(key!!, at); Unit }

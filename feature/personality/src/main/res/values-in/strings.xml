@@ -88,11 +88,9 @@
     <string name="per_delete">Hapus</string>
     <string name="per_private_note">Jawaban ini tetap di HP kamu. Nggak pernah dikirim ke AI <i>online</i>, <i>widget</i>, atau notifikasi.</string>
     <string name="per_start">Mulai</string>
-    <string name="per_go_on">Lanjut</string>
     <string name="per_repeat">Ulangi</string>
     <string name="per_earlier">Hasil kamu</string>
     <string name="per_no_clock">Nggak ada batas waktu. Kamu bisa berhenti kapan aja dan lanjut nanti.</string>
-    <string name="per_right_answers">Bagian ini punya jawaban benar.</string>
     <string name="per_english_items">Bukunya bahasa Inggris, jadi soalnya juga.</string>
     <string name="per_item_of">%1$d dari %2$d</string>
     <string name="per_most">Paling</string>
@@ -120,10 +118,8 @@
     <string name="per_sheet_done_text">Lembar 2 kata-katanya sama, tapi pertanyaannya beda. Centang dari lembar 1 nggak ditampilkan.</string>
     <string name="per_quality_title">Seberapa bisa diandalkan?</string>
     <string name="per_quality_text">Catatan kayak gini nggak ngubah nilai. Ulangi bagian ini pas kamu lagi tenang.</string>
-    <string name="per_all_scales">Semua %1$d, berurutan</string>
     <string name="per_show_all">Tampilkan semua %1$d</string>
     <string name="per_show_less">Tampilkan lebih sedikit</string>
-    <string name="per_code">Pola kamu: %1$s</string>
     <string name="per_own_average">Dibanding rata-rata kamu sendiri</string>
     <string name="per_sheets_line">Diri sendiri %1$s, tuntutan %2$s</string>
     <string name="per_everyday">Sehari-hari</string>

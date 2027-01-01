@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_name">%1$s_test %2$d</string>
+    <string name="file_test">Test %1$d</string>
+    <string name="file_part">Part</string>
+    <string name="file_parts">Parts</string>
+    <string name="file_no">No.</string>
+    <string name="file_id">Question</string>
+    <string name="file_skill">Kind</string>
+    <string name="file_type">Form</string>
+    <string name="file_answer">Answer</string>
+    <string name="file_key">Key</string>
+    <string name="file_result">Result</string>
+    <string name="file_seconds">Seconds</string>
+    <string name="file_target">Planned seconds</string>
+    <string name="file_tags">Kinds of mistakes</string>
+    <string name="file_right">right</string>
+    <string name="file_wrong">wrong</string>
+    <string name="file_partly">partly right</string>
+    <string name="file_empty">empty</string>
+    <string name="file_answered">answered</string>
+    <string name="file_counts">%1$d right, %2$d wrong, %3$d empty</string>
+    <string name="file_date">Started</string>
+    <string name="file_mode">Mode</string>
+    <string name="file_training">Practice with feedback</string>
+    <string name="file_simulation">Simulation</string>
+    <string name="file_end">End</string>
+    <string name="file_interrupted">Stopped early</string>
+    <string name="file_time">Time</string>
+    <string name="file_no_limit">No limit</string>
+    <string name="file_normal">As in the test</string>
+    <string name="file_factor">%1$s times as long</string>
+    <string name="file_score">Score</string>
+    <string name="file_points">Points</string>
+    <string name="file_pace">Pace</string>
+    <string name="file_pace_text">%1$s seconds for each question</string>
+    <string name="file_away">Outside the app</string>
+    <string name="file_away_text">%2$s seconds (%1$d×)</string>
+    <string name="file_note">Your note</string>
+    <string name="file_ids">Questions from books are listed with their id only.</string>
+    <string name="file_missed_only">Only the questions that were not right are listed.</string>
+    <string name="file_more">%1$d more are in the table file.</string>
+    <string name="backup_was_number">This was test %1$d on the other phone.</string>
+</resources>

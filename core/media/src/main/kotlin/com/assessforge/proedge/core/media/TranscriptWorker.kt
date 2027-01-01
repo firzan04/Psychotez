@@ -17,6 +17,7 @@ import androidx.work.ForegroundInfo
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.await
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -57,6 +58,12 @@ class Transcripts @Inject constructor(@param:ApplicationContext private val cont
         dao.save(take.copy(transcriptState = TranscriptState.WAITING)); start()
     }
     fun start() { WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.APPEND_OR_REPLACE, OneTimeWorkRequestBuilder<TranscriptWorker>().build()) }
+
+    /** Deletes every text. What was counted in it stays, and so do the recordings. */
+    suspend fun forgetAll() {
+        WorkManager.getInstance(context).cancelUniqueWork(WORK).await()
+        for (t in dao.takes().first()) if (t.transcriptJson != null || t.transcriptState != TranscriptState.NONE) dao.save(t.copy(transcriptJson = null, transcriptState = if (t.factsJson == null) TranscriptState.NONE else TranscriptState.FACTS))
+    }
 
     /** Reads everything that waits. A take that ended the app three times is left alone, so that it cannot do it for ever. */
     suspend fun readAll(show: (Writing) -> Unit) {

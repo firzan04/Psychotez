@@ -15,6 +15,7 @@ import id.psychotez.content.db.LibraryDao
 import id.psychotez.content.db.QuestionStore
 import id.psychotez.content.db.ReferenceDao
 import id.psychotez.content.db.ReviewStore
+import id.psychotez.progress.DecisionDao
 import id.psychotez.progress.EngineDao
 import id.psychotez.progress.InterviewDao
 import id.psychotez.progress.ProgressDao
@@ -72,7 +73,10 @@ internal object DatabaseModule {
 
     @Provides
     @Singleton
-    fun reviewStore(database: ContentDatabase) = ReviewStore(database)
+    fun reviewStore(database: ContentDatabase, decisions: DecisionDao) = ReviewStore(database, decisions)
+
+    @Provides
+    fun decisionDao(database: ProgressDatabase): DecisionDao = database.decisions()
 
     @Provides
     fun libraryDao(database: ContentDatabase): LibraryDao = database.library()

@@ -155,6 +155,9 @@ interface ProgressDao {
     @Query("SELECT * FROM own_pack WHERE id = :id") suspend fun ownPack(id: String): OwnPackRow?
     @Upsert suspend fun saveOwnPack(row: OwnPackRow)
     @Query("DELETE FROM own_pack WHERE id = :id") suspend fun deleteOwnPack(id: String)
+    /** The tests that came with a question file. */
+    @Query("DELETE FROM own_pack WHERE substr(id, 1, length(:start)) = :start") suspend fun deleteOwnPacks(start: String)
+    @Transaction suspend fun replaceOwnPacks(start: String, rows: List<OwnPackRow>) { deleteOwnPacks(start); rows.forEach { saveOwnPack(it) } }
 }
 
 /** What the user has done. This is the only database that a backup may copy, so it never holds the text of a book. */
@@ -164,8 +167,8 @@ interface ProgressDao {
         RuleRow::class, TargetRow::class, RealResultRow::class, ShiftRow::class, ParamsRow::class, SnapshotRow::class, ExamPlanRow::class, ExamPartRow::class,
         PersonalityRow::class, FormatRow::class,
         InterviewRunRow::class, InterviewTakeRow::class, InterviewRatingRow::class, InterviewWordRow::class, InterviewFormatRow::class,
-        MistakeRow::class, NoteRow::class],
-    version = 5, exportSchema = true, autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5)],
+        MistakeRow::class, NoteRow::class, DecisionRow::class],
+    version = ProgressDatabase.VERSION, exportSchema = true, autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5), AutoMigration(5, 6)],
 )
 abstract class ProgressDatabase : RoomDatabase() {
     abstract fun progress(): ProgressDao
@@ -173,5 +176,6 @@ abstract class ProgressDatabase : RoomDatabase() {
     abstract fun personality(): PersonalityDao
     abstract fun interview(): InterviewDao
     abstract fun review(): ReviewDao
-    companion object { const val FILE = "progress.db" }
+    abstract fun decisions(): DecisionDao
+    companion object { const val FILE = "progress.db"; const val VERSION = 6 }
 }

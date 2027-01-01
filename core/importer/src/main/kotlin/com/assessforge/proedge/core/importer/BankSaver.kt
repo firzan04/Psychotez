@@ -30,6 +30,7 @@ import id.psychotez.content.imports.Draft
 import id.psychotez.content.imports.Identity
 import id.psychotez.content.imports.IssueCode
 import id.psychotez.content.imports.NearRepeats
+import id.psychotez.content.imports.QuestionFile
 import id.psychotez.content.imports.QuestionSheet
 import id.psychotez.content.imports.SectionDrafts
 import id.psychotez.content.imports.StoredFigure
@@ -92,14 +93,14 @@ class BankSaver(private val db: ContentDatabase, private val catalogue: Catalogu
 
     suspend fun open() = db.withWriteTransaction {
         dao.putSkills(catalogue.skills.map { SkillEntity(it.id, it.domain, it.titleId, it.titleEn) })
-        val (titleEn, titleId) = BankTitles.of(bank.id)
+        val (titleEn, titleId) = bank.titleEn?.let { it to (bank.titleId ?: it) } ?: BankTitles.of(bank.id)
         // The interview prompts belong to one profession, so they wait until the user wants them.
         dao.addBank(BankEntity(bank.id, sha, titleId, titleEn, bank.numberLocale, bank.shuffle, bank.expected, enabled = bank.id !in BankTitles.OFF_AT_FIRST))
         if (!reader.partial) dao.setBankSource(bank.id, sha)
         dao.putSections(bank.sections.mapIndexed { i, s ->
             val title = catalogue.skills.find { it.id == s.skill }
             val before = db.items().section(sectionId(s.code)) // a second file of the same bank may not repeat the texts
-            BankSectionEntity(sectionId(s.code), bank.id, i + 1, s.skill, title?.titleId, title?.titleEn, before?.instructionId, before?.instructionEn, before?.hintId, before?.hintEn, s.seconds, s.secondsGuessed, s.expected)
+            BankSectionEntity(sectionId(s.code), bank.id, i + 1, s.skill, s.titleId ?: title?.titleId, s.titleEn ?: title?.titleEn, before?.instructionId, before?.instructionEn, before?.hintId, before?.hintEn, s.seconds, s.secondsGuessed, s.expected)
         })
         dao.dropIssues(job.id); dao.dropCandidates(job.id)
     }
@@ -175,7 +176,8 @@ class BankSaver(private val db: ContentDatabase, private val catalogue: Catalogu
             }
             // The printed key counts here, so that a correction does not change which questions are the same.
             val identity = Identity(original.item.body, original.item.key, draft.stimulusId?.let { sharedHashes[it] })
-            var row = row(section, before + position + 1, id, checked, identity.content, correction?.why, time)
+            val content = if (reader.complete) sha256("$id ${identity.content}") else identity.content
+            var row = row(section, before + position + 1, id, checked, content, correction?.why, time)
             val other = wordings.putIfAbsent(identity.withoutKey, id to identity.content)
             if (other != null && other.second != identity.content) {
                 issues += issue(IssueCode.SAME_TEXT_DIFFERENT_KEY, null, draft.printedId, draft.page, other.first)
@@ -184,7 +186,7 @@ class BankSaver(private val db: ContentDatabase, private val catalogue: Catalogu
             }
             val home: String
             val stored = dao.item(id)
-            val twin = freshHashes[identity.content] ?: dao.itemByContent(identity.content)
+            val twin = freshHashes[content] ?: dao.itemByContent(content)
             if (twin != null && twin != id) {
                 home = twin
                 if (stored != null && stored.status != ItemStatus.RETIRED) {
@@ -207,7 +209,7 @@ class BankSaver(private val db: ContentDatabase, private val catalogue: Catalogu
                 home = id
                 if (stored == null) {
                     fresh[id] = row
-                    freshHashes[identity.content] = id
+                    freshHashes[content] = id
                     pendingFigures += checked.draft.figures
                     counts = counts.copy(added = counts.added + 1)
                 } else if (write(row, checked.draft.figures, stored)) counts = counts.copy(updated = counts.updated + 1) else counts = counts.copy(unchanged = counts.unchanged + 1)
@@ -241,7 +243,8 @@ class BankSaver(private val db: ContentDatabase, private val catalogue: Catalogu
     private suspend fun write(row: Row, figures: Map<String, StoredFigure>, stored: ItemEntity): Boolean {
         val id = stored.id
         val body = dao.sourceBody(id); val keys = dao.keys(id); val mine = keys.filter { it.origin == KeyOrigin.USER }
-        val same = stored.status != ItemStatus.RETIRED && body?.bodyJson == row.body.bodyJson && dao.sourceExplanation(id)?.blocksJson == row.explanation?.blocksJson &&
+        val completed = stored.statusReason == IssueCode.FIGURE_MISSING.name && row.item.statusReason != stored.statusReason // now its picture came along
+        val same = !completed && stored.status != ItemStatus.RETIRED && body?.bodyJson == row.body.bodyJson && dao.sourceExplanation(id)?.blocksJson == row.explanation?.blocksJson &&
             (keys - mine.toSet()).associate { it.origin to it.keyJson } == row.keys.associate { it.origin to it.keyJson } && stored.contentHash == row.item.contentHash
         if (same) return false
         dao.dropBody(id); dao.dropKeys(id); dao.dropExplanation(id); dao.dropItemAssets(id); dao.dropTags(id)
@@ -289,9 +292,9 @@ class BankSaver(private val db: ContentDatabase, private val catalogue: Catalogu
     /** After the last section: are all there, and does any question nearly equal one from another file? */
     suspend fun finish() {
         dao.addIssues(bank.sections.filter { s -> s.expected != null && found[s.code] != s.expected && (!reader.partial || s.code in found) }.map { s -> issue(IssueCode.SECTION_COUNT, null, null, null, "${s.code}: ${found[s.code] ?: 0}/${s.expected}") })
-        val pairs = dao.skillsOf(bank.id).flatMap { skill ->
+        val pairs = if (reader.complete) emptyList() else dao.skillsOf(bank.id).flatMap { skill ->
             // The questions of a big bank are made from templates and resemble each other on purpose.
-            val texts = dao.comparable(skill).map { NearRepeats.Text(it.itemId, it.text, it.bankId.takeIf { id -> id in BankTitles.GENERATED }) }
+            val texts = dao.comparable(skill).filter { !QuestionFile.brought(it.bankId) }.map { NearRepeats.Text(it.itemId, it.text, it.bankId.takeIf { id -> id in BankTitles.GENERATED }) }
             NearRepeats().find(texts)
         }.filter { it.a.startsWith("${bank.id}:") || it.b.startsWith("${bank.id}:") }
         dao.putPairs(pairs.map { DuplicatePairEntity(it.a, it.b, it.score, PairDecision.PENDING) })

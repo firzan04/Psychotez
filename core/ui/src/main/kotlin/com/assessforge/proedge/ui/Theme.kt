@@ -1,21 +1,34 @@
 package com.assessforge.proedge.ui
 
+import android.animation.ValueAnimator
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import id.psychotez.access.Access
 
 /** The ten colours of the app. Every pair of text and ground has a contrast of at least 6.2:1, every border 3.4:1. */
 @Immutable
@@ -41,10 +54,21 @@ data class AppColors(
 }
 
 private val LocalColors = staticCompositionLocalOf { AppColors.Light }
+private val LocalAccess = staticCompositionLocalOf { Access() }
 
 object App {
     val colors: AppColors @Composable get() = LocalColors.current
+    /** How this person wants the app to be. */
+    val access: Access @Composable get() = LocalAccess.current
+    /** No movement except the one that shows a task. */
+    val calm: Boolean @Composable get() = LocalAccess.current.calm ?: phoneIsCalm()
 }
+/** Whether the phone itself is set to show no animations. */
+fun phoneIsCalm() = !ValueAnimator.areAnimatorsEnabled()
+
+/** Things beside each other. For left-handed people the other way round. Only for places where the side itself means nothing. */
+@Composable
+fun <T> sides(vararg all: T): List<T> = if (App.access.leftHanded) all.reversed() else all.toList()
 
 /** Digits of one width, for clocks, counters and tiles. */
 const val TABULAR = "tnum"
@@ -59,9 +83,30 @@ private val typography = Typography().run {
     )
 }
 
+/** A typeface whose letters are hard to mix up. It comes with the app, because no phone has it. */
+private val easyFont = FontFamily(listOf(R.font.atkinson_next to FontStyle.Normal, R.font.atkinson_next_italic to FontStyle.Italic).flatMap { (file, style) ->
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { Font(file, it, style, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight))) }
+})
+private val easyTypography = typography.run {
+    fun TextStyle.easy() = copy(fontFamily = easyFont, letterSpacing = 0.05.em, lineHeight = 1.6.em)
+    Typography(
+        displayLarge.easy(), displayMedium.easy(), displaySmall.easy(), headlineLarge.easy(), headlineMedium.easy(), headlineSmall.easy(), titleLarge.easy(), titleMedium.easy(), titleSmall.easy(),
+        bodyLarge.easy(), bodyMedium.easy(), bodySmall.easy(), labelLarge.easy(), labelMedium.easy(), labelSmall.easy(),
+    )
+}
+
+/** Buttons, switches and bars jump to where they belong. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private object Still : MotionScheme {
+    override fun <T> defaultSpatialSpec() = snap<T>(); override fun <T> fastSpatialSpec() = snap<T>(); override fun <T> slowSpatialSpec() = snap<T>()
+    override fun <T> defaultEffectsSpec() = snap<T>(); override fun <T> fastEffectsSpec() = snap<T>(); override fun <T> slowEffectsSpec() = snap<T>()
+}
+private object NoVibration : HapticFeedback { override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AssessForgeTheme(dark: Boolean = isSystemInDarkTheme(), pureBlack: Boolean = true, content: @Composable () -> Unit) {
-    val c = if (!dark) AppColors.Light else if (pureBlack) AppColors.Black else AppColors.Dark
+fun AssessForgeTheme(dark: Boolean = isSystemInDarkTheme(), access: Access = Access(), content: @Composable () -> Unit) {
+    val c = if (!dark) AppColors.Light else if (access.black) AppColors.Black else AppColors.Dark
     val base = if (dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
         primary = c.accent, onPrimary = c.onAccent, primaryContainer = c.accent, onPrimaryContainer = c.onAccent,
@@ -71,7 +116,9 @@ fun AssessForgeTheme(dark: Boolean = isSystemInDarkTheme(), pureBlack: Boolean =
         surfaceContainerLowest = c.background, surfaceContainerLow = c.surface, surfaceContainer = c.surface, surfaceContainerHigh = c.surface, surfaceContainerHighest = c.surface,
         outline = c.outline, outlineVariant = c.outline.copy(alpha = 0.45f),
     )
-    CompositionLocalProvider(LocalColors provides c) { MaterialTheme(colorScheme = scheme, typography = typography) { CompositionLocalProvider(LocalContentColor provides c.ink, content = content) } } // test screens have no Scaffold that would set it
+    CompositionLocalProvider(LocalColors provides c, LocalAccess provides access, LocalHapticFeedback provides if (access.vibration) LocalHapticFeedback.current else NoVibration) {
+        MaterialTheme(scheme, if (access.calm ?: phoneIsCalm()) Still else MotionScheme.standard(), MaterialTheme.shapes, if (access.easyReading) easyTypography else typography) { CompositionLocalProvider(LocalContentColor provides c.ink, content = content) } // test screens have no Scaffold that would set it
+    }
 }
 
 /** For the few places where the largest letters would push the work itself off the screen. */

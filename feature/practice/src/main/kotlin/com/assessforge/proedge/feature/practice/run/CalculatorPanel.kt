@@ -66,7 +66,8 @@ fun CalculatorPanel(modifier: Modifier = Modifier) {
                 if (memory != "0") Words("M", weight = FontWeight.Bold, color = App.colors.accent)
                 Words(if (wrong) tr(R.string.calc_wrong) else text.ifEmpty { "0" }, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, color = if (wrong) App.colors.warn else App.colors.ink, style = MaterialTheme.typography.titleLarge.tabular(), align = TextAlign.End, maxLines = 2)
             }
-            for (row in listOf("MC MR M+ ( )", "7 8 9 \u00F7 <", "4 5 6 \u00D7 C", "1 2 3 \u2212 %", "0 . = +").map { it.split(" ") }) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val rows = if (App.access.leftHanded) listOf("MC MR M+ ( )", "< \u00F7 7 8 9", "C \u00D7 4 5 6", "% \u2212 1 2 3", "+ = 0 .") else listOf("MC MR M+ ( )", "7 8 9 \u00F7 <", "4 5 6 \u00D7 C", "1 2 3 \u2212 %", "0 . = +")
+            for (row in rows.map { it.split(" ") }) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (key in row) {
                     val name = when (key) { "<" -> tr(UiR.string.key_delete); "C" -> tr(R.string.calc_clear); "MC" -> tr(R.string.calc_memory_clear); "MR" -> tr(R.string.calc_memory_read); "M+" -> tr(R.string.calc_memory_add); "\u00F7" -> tr(R.string.calc_divide); "\u00D7" -> tr(R.string.calc_times); "\u2212" -> tr(R.string.calc_minus); "+" -> tr(R.string.calc_plus); "=" -> tr(R.string.calc_equals); "." -> tr(UiR.string.key_decimal); else -> key }.toString()
                     Surface(

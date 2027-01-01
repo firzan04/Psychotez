@@ -12,7 +12,7 @@
     <string name="import_reading">Page %1$d of %2$d</string>
     <string name="import_saving">Saving the questions…</string>
     <string name="empty_title">No books yet</string>
-    <string name="empty_text">Add your PDF question books, an Excel file with your own questions, or any PDF you want to search. Files stay on this phone.</string>
+    <string name="empty_text">Add your PDF question books, a question file, an Excel file with your own questions, or a ZIP with all of them. Any other PDF can be added to search in it. Files stay on this phone.</string>
     <string name="empty_demo">Try the 40 demo questions</string>
     <string name="review_title">To review</string>
     <string name="review_confirm">Key to confirm</string>
@@ -52,7 +52,7 @@
     <string name="fail_hang">Some pages did not open in time. Try again when the phone is less busy.</string>
     <string name="fail_gone">The app’s copy of this file is gone. Add the file again.</string>
     <string name="fail_unexpected">Something went wrong in the app (%1$s). Finished parts are kept.</string>
-    <string name="notice_not_known">This is no PDF, no Excel file and no correction pack.</string>
+    <string name="notice_not_known">The app cannot use this file. It takes PDF, Excel, question files, correction packs, and a ZIP with several of them.</string>
     <string name="notice_no_space">Not enough storage. Free %1$s first.</string>
     <string name="notice_unreadable">This file cannot be read. Try to save it on the phone first.</string>
     <string name="notice_corrections_damaged">This correction pack is damaged.</string>
@@ -215,4 +215,20 @@
     <string name="second_ask">The key says %1$s. Models make mistakes too, so read both ways before you choose. The key stays until you change it.</string>
     <string name="second_keep">Keep %1$s</string>
     <string name="second_none">This question has no key yet. A suggestion counts only after you have chosen it.</string>
+    <plurals name="notice_questions">
+        <item quantity="one">%1$d question from this file is in the app.</item>
+        <item quantity="other">%1$d questions from this file are in the app.</item>
+    </plurals>
+    <plurals name="notice_tests">
+        <item quantity="one">%1$d test is ready. It stands at the top of Practise.</item>
+        <item quantity="other">%1$d tests are ready. They stand at the top of Practise.</item>
+    </plurals>
+    <string name="notice_questions_damaged">This question file is damaged, or something in it does not fit together. Nothing was added.</string>
+    <string name="notice_questions_newer">This question file was made for a newer version of the app. Update the app first.</string>
+    <plurals name="notice_files">
+        <item quantity="one">%1$d file was taken out of it.</item>
+        <item quantity="other">%1$d files were taken out of it. Books are read one after another, also while the app is closed.</item>
+    </plurals>
+    <string name="notice_backup">This is a backup file. Open Settings, then Backup file, to bring it back.</string>
+    <string name="notice_open_tests">Open the tests</string>
 </resources>

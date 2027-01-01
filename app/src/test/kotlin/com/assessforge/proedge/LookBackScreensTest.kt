@@ -30,6 +30,10 @@ import id.psychotez.pack.Phase
 import id.psychotez.pack.Question
 import id.psychotez.pack.RunMode
 import id.psychotez.pack.Source
+import id.psychotez.progress.MistakeRow
+import id.psychotez.review.Mistake
+import id.psychotez.review.Mistakes
+import id.psychotez.review.TagSource
 import java.util.UUID
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
@@ -43,7 +47,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /** Ten days of invented practice and two tests, before the app opens. */
-private suspend fun tenDays(parts: TestParts) {
+internal suspend fun tenDays(parts: TestParts) {
     val context = ApplicationProvider.getApplicationContext<Application>(); Invented.install(parts); parts.settings().reminder(null); val luck = Random(5)
     val clock = object : SessionClock { var time = System.currentTimeMillis() / 86_400_000 * 86_400_000 - 10 * 86_400_000L + 3 * 3_600_000; override fun elapsed() = time; override fun wall() = time; override val bootCount = 1 }
     val engine = EngineStore(parts.progress(), parts.content(), parts.feeder(), parts.loader(), clock, parts.settings(), CoroutineScope(Dispatchers.Default))
@@ -65,6 +69,8 @@ private suspend fun tenDays(parts: TestParts) {
         }
         clock.time = (clock.time / 86_400_000 + 1) * 86_400_000 + 3 * 3_600_000
     }
+    // Whether the rules find a kind of mistake depends on the questions of the day, and a next step needs one.
+    parts.progress().review().let { dao -> val wrong = dao.unexamined(0, Mistakes.VERSION).last(); dao.saveTags(listOf(MistakeRow(wrong.sessionId, wrong.position, Mistake.IGNORED_FIRST_MATCH_RULE, TagSource.USER, clock.time))) }
 }
 
 /** Looking back at results: one test, all trends, kinds of mistakes and own notes. */

@@ -147,4 +147,13 @@
     <string name="home_assistant">Help from AI models</string>
     <string name="home_assistant_text">A model on your phone, on your own computer, or with your own key. It explains and comments, and it never changes a score.</string>
     <string name="home_open_assistant">Choose the models</string>
+    <string name="home_access">Access and display</string>
+    <string name="home_access_text">Easier reading, left-handed keys, more time, calm mode, vibration and tones.</string>
+    <string name="home_open_access">Change the display</string>
+    <string name="home_data">Your data</string>
+    <string name="home_data_text">Everything stays on this phone. Here you save it, delete it, and see what ever leaves the phone.</string>
+    <string name="home_open_backup">Backup file</string>
+    <string name="home_open_data">What is stored, and deleting</string>
+    <string name="home_open_privacy">Privacy</string>
+    <string name="home_open_about">About this app and licences</string>
 </resources>

@@ -55,8 +55,10 @@ class MaterialTest {
     }
     /** The rules of one book forbid to pass its questions on, so they never leave the phone, whatever is asked about them. */
     @Test fun aBookThatStays() {
-        val long = listOf(textBlock("A shop had some boxes on Monday and sold a few of them before noon. How many boxes are left in the shop?")); val q = asked("cog", long)
-        for (ask in listOf(q.askWhy(Answer.Choice(listOf("A")), Lang.EN), q.askEasy(Lang.EN), q.askKey(Lang.EN))) assertTrue(ask.toString(), ask!!.stays)
+        val long = listOf(textBlock("A shop had some boxes on Monday and sold a few of them before noon. How many boxes are left in the shop?")); fun asks(bank: String) = asked(bank, long).let { q -> listOf(q.askWhy(Answer.Choice(listOf("A")), Lang.EN), q.askEasy(Lang.EN), q.askKey(Lang.EN)) }
+        // A question file says itself whether its questions may be passed on.
+        for (bank in listOf("cog", "fs-harbour")) for (ask in asks(bank)) assertTrue(ask.toString(), ask!!.stays)
+        for (ask in asks("f-harbour")) assertFalse(ask.toString(), ask!!.stays)
         assertNull(question(ItemBody(stem = long, response = Response.Free(200)), ItemType.PROMPT, null, bank = "cog").askRating(Answer.Free("word ".repeat(40)), Lang.EN))
     }
     /** Whoever solves or rewrites a question must not see the key, or it only repeats it. */

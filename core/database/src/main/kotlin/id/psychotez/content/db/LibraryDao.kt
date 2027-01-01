@@ -62,6 +62,7 @@ data class SourcePlace(
 )
 
 data class OwnQuestion(
+    val id: String,
     @ColumnInfo(name = "body_json") val bodyJson: String,
     @ColumnInfo(name = "key_json") val keyJson: String?,
     @ColumnInfo(name = "blocks_json") val explanationJson: String?,
@@ -165,6 +166,10 @@ interface LibraryDao {
     @Query("UPDATE duplicate_pair SET decision = :decision WHERE item_a = :a AND item_b = :b")
     suspend fun decide(a: String, b: String, decision: PairDecision)
 
+    @Query("SELECT * FROM answer_key WHERE origin = 'USER'") suspend fun userKeys(): List<AnswerKeyEntity>
+    @Query("SELECT * FROM item WHERE status = 'RETIRED' AND status_reason = :reason") suspend fun retiredFor(reason: String): List<ItemEntity>
+    @Query("SELECT * FROM duplicate_pair WHERE decision = :decision") suspend fun decidedPairs(decision: PairDecision): List<DuplicatePairEntity>
+
     @Query("DELETE FROM answer_key WHERE item_id = :itemId AND origin = 'USER'")
     suspend fun dropUserKey(itemId: String)
 
@@ -196,7 +201,7 @@ interface LibraryDao {
     @Query("SELECT * FROM reference_page WHERE source_sha256 = :sha AND page = :page")
     suspend fun bookPage(sha: String, page: Int): ReferencePageEntity?
 
-    @Query("""SELECT b.body_json, k.key_json, e.blocks_json, i.skill_id, i.level_key, i.target_seconds, i.source_lang
+    @Query("""SELECT i.id, b.body_json, k.key_json, e.blocks_json, i.skill_id, i.level_key, i.target_seconds, i.source_lang
               FROM item i JOIN item_body b ON b.item_id = i.id AND b.origin = 'SOURCE' LEFT JOIN answer_key k ON k.item_id = i.id AND k.origin = i.active_key_origin
               LEFT JOIN explanation e ON e.item_id = i.id AND e.origin = 'SOURCE' WHERE i.bank_id = :bankId AND i.status <> 'RETIRED' ORDER BY i.skill_id, i.ordinal, i.id""")
     suspend fun ownQuestions(bankId: String): List<OwnQuestion>

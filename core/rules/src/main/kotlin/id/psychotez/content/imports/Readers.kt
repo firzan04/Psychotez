@@ -26,6 +26,8 @@ interface BankReader {
     val explanationLang: Lang get() = Lang.ID
     /** The file repeats a part of a bank whose main file tells more. Its questions only become a second place to find them. */
     val partial: Boolean get() = false
+    /** The file brings tests that need all its questions. They stay in its own bank, also when a book has the same ones. */
+    val complete: Boolean get() = false
     fun rules(section: String, drafts: List<Draft>): CheckRules
 
     /** Works section by section while the result is read, so that a thick book needs little memory. */

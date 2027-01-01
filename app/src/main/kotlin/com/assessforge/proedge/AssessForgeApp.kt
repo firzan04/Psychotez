@@ -11,12 +11,16 @@ import com.assessforge.proedge.core.ai.PhoneModel
 import com.assessforge.proedge.core.assets.AssetPackRepository
 import com.assessforge.proedge.core.audio.AudioHealthRegistry
 import com.assessforge.proedge.core.audio.UnifiedAudioEngine
+import com.assessforge.proedge.core.backup.Arrivals
+import com.assessforge.proedge.core.backup.CrashBook
+import com.assessforge.proedge.core.database.DeviceDatabase
 import com.assessforge.proedge.core.importer.DemoSet
 import com.assessforge.proedge.core.importer.LibraryRepository
 import com.assessforge.proedge.feature.widget.Widgets
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import id.psychotez.content.db.ContentDatabase
+import id.psychotez.progress.ProgressDatabase
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +42,7 @@ class AssessForgeApp : Application(), Configuration.Provider {
     @Inject lateinit var desk: Lazy<AiDesk>
     @Inject lateinit var content: Lazy<ContentDatabase>
     @Inject lateinit var widgets: Lazy<Widgets>
+    @Inject lateinit var arrivals: Lazy<Arrivals>
 
     /** Housekeeping must never take the app down. */
     private val scope = CoroutineScope(
@@ -49,12 +54,17 @@ class AssessForgeApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        CrashBook(this).watch()
+        // Looked at before anything opens them. The second file is in no backup, so answers without it came from another phone.
+        val newPhone = getDatabasePath(ProgressDatabase.FILE).exists() && !noBackupFilesDir.resolve(DeviceDatabase.FILE_NAME).exists()
         scope.launch {
             demo.get().atStart()
             library.get().cleanUp()
             // Texts about a book that was taken out of the library go too.
             desk.get().tidy { content.get().items().item(it) == null }
         }
+        scope.launch { arrivals.get().atStart(newPhone) }
+        if (BuildConfig.DEBUG) SlowWork.watch(mainExecutor)
         scope.launch { models.get().load() }
         scope.launch { widgets.get().keep() }
         scope.launch {

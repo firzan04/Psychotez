@@ -12,7 +12,7 @@
     <string name="import_reading">Halaman %1$d dari %2$d</string>
     <string name="import_saving">Lagi nyimpan soal…</string>
     <string name="empty_title">Belum ada buku</string>
-    <string name="empty_text">Tambahin buku soal PDF kamu, file Excel berisi soal buatan kamu, atau PDF apa pun yang mau kamu cari isinya. Semua file tetap di HP ini.</string>
+    <string name="empty_text">Tambahin buku soal PDF kamu, file soal, file Excel berisi soal buatan kamu, atau ZIP berisi semuanya. PDF lain juga bisa, buat dicari isinya. Semua file tetap di HP ini.</string>
     <string name="empty_demo">Coba 40 soal contoh</string>
     <string name="review_title">Perlu dicek</string>
     <string name="review_confirm">Kunci perlu dikonfirmasi</string>
@@ -52,7 +52,7 @@
     <string name="fail_hang">Ada halaman yang nggak kebuka tepat waktu. Coba lagi pas HP lagi nggak sibuk.</string>
     <string name="fail_gone">Salinan file ini di aplikasi udah nggak ada. Tambahin lagi filenya, ya.</string>
     <string name="fail_unexpected">Ada yang salah di aplikasi (%1$s). Bagian yang udah selesai tetap ada.</string>
-    <string name="notice_not_known">Ini bukan PDF, bukan file Excel, dan bukan paket koreksi.</string>
+    <string name="notice_not_known">File ini nggak bisa dipakai. Yang bisa: PDF, Excel, file soal, paket koreksi, dan ZIP berisi beberapa file itu.</string>
     <string name="notice_no_space">Memori nggak cukup. Kosongin %1$s dulu, ya.</string>
     <string name="notice_unreadable">File ini nggak bisa dibaca. Coba simpan dulu di HP.</string>
     <string name="notice_corrections_damaged">Paket koreksi ini rusak.</string>
@@ -203,4 +203,17 @@
     <string name="second_ask">Kuncinya %1$s. Model juga bisa salah, jadi baca dulu dua-duanya sebelum memilih. Kuncinya tetap sampai kamu ganti.</string>
     <string name="second_keep">Tetap %1$s</string>
     <string name="second_none">Soal ini belum punya kunci. Saran model baru dihitung setelah kamu pilih.</string>
+    <plurals name="notice_questions">
+        <item quantity="other">%1$d soal dari file ini sudah masuk.</item>
+    </plurals>
+    <plurals name="notice_tests">
+        <item quantity="other">%1$d tes siap dipakai. Tempatnya paling atas di Latihan.</item>
+    </plurals>
+    <string name="notice_questions_damaged">File soal ini rusak, atau isinya ada yang nggak cocok. Nggak ada yang ditambahin.</string>
+    <string name="notice_questions_newer">File soal ini dibuat buat versi aplikasi yang lebih baru. Perbarui aplikasinya dulu.</string>
+    <plurals name="notice_files">
+        <item quantity="other">%1$d file diambil dari sini. Bukunya dibaca satu per satu, juga waktu aplikasinya ditutup.</item>
+    </plurals>
+    <string name="notice_backup">Ini file cadangan. Buka Pengaturan, lalu File cadangan, buat mengembalikannya.</string>
+    <string name="notice_open_tests">Buka tesnya</string>
 </resources>

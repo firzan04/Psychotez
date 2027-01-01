@@ -118,3 +118,22 @@ the specification in each case, because it is newer and more detailed. Nothing h
 | Old data | "Open to update" | Also when the clock was set back, or when the file cannot be read |
 | Kinds of mistakes found by code | Twelve | Ten. Imported tables do not say which row a question is about, and no generator builds a converse on purpose, so "wrong row or year" and "if-then turned around" are chosen by the user or suggested by a model |
 | Letters of the smallest widgets at 200% | Hidden in a fixed order | Measured with the letters of the phone first, then the longest version that fits is shown. The number of days is the last thing to go |
+
+## Decided in phase 9
+
+| Topic | Specifications | In the code |
+| --- | --- | --- |
+| Words that the user corrected in transcripts | A rule in `user_decision` | A table of its own, `interview_word`, since phase 6. It is in the backup, too |
+| Decisions about questions | The user's key, a confirmed key, a retired question, an own question | Also: "these two look alike but are not the same". Otherwise the app would ask again after every import |
+| Restoring a row that both phones have | The local row stays, except decisions and settings | The newer one also wins for notes and for own packs, which people change on purpose |
+| Runs that are not finished | Not placed | Stay out of the file. They can only go on where they began |
+| Numbers that the app can work out | Not placed | Stay out of the file and are worked out again after a restore, with progress shown |
+| Pages "Your data" and "Privacy" | Six kinds of data | Also application forms, and the text that is saved after a crash |
+| Saving one result as a file | Every run | Every run of a pack. A daily plan, a Check and the personality tests have no such file |
+| Left-handed | The buttons of two-sided games change sides | The game with arrows keeps its sides, because there the side is the answer |
+| Focus mode | On in Simulation, hides streak, tips and badges | The same, and the switch turns it on everywhere else, too |
+| Calm mode | On when the phone asks for it | It follows the phone until the user chooses. The choice then stays |
+| `StrictMode` | A crash in test builds | Test builds write it to the log, and the tests on a phone fail. Only the app's own code counts, because Android and its libraries also read files on the main thread, and nobody could use a test build that stops for that |
+| Deleting data | The rows | Also the free space inside the database file, which would still hold the old words |
+| Files that the importer does not know | Searched as a book | Also question files: ready-made questions, pictures and tests in one file, see [question-file.md](question-file.md). They keep all their questions in a bank of their own, because their tests need them all |
+| Baseline profile | The Macrobenchmark library | Recorded on an Android emulator by `scripts/record_profile.sh`, without one more module. Not recorded yet |

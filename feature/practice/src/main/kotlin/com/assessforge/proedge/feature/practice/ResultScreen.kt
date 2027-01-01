@@ -55,6 +55,7 @@ import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.ui.ResultCard
 import com.assessforge.proedge.ui.RunButtons
 import com.assessforge.proedge.ui.RunFacts
+import com.assessforge.proedge.ui.SaveRun
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.StatusLine
@@ -172,6 +173,7 @@ private fun Summary(r: RunResult, model: ResultModel, onBack: () -> Unit, onAgai
         if (r.away.isNotEmpty()) item(key = "away") { AwayCard(r.away.map { it.position + 1 to it.ms }) }
         item(key = "prepare") { remember(r, lang) { r.questions.mapNotNull { q -> q.question?.askWhy(q.answer, lang) } }.let { LocalModelHelp.current?.Prepare(it) } }
         item(key = "note") { NoteCard(r.run.note.orEmpty(), model::note) }
+        item(key = "files") { SaveRun(r.run.runId) }
         item(key = "list") {
             InfoCard {
                 CardTitle(tr(R.string.result_list)); Muted(tr(R.string.result_questions_text))

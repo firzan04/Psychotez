@@ -49,6 +49,7 @@ import com.assessforge.proedge.ui.Muted
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.Words
 import com.assessforge.proedge.ui.question.Chip
+import com.assessforge.proedge.ui.sides
 import com.assessforge.proedge.ui.tr
 import id.psychotez.games.Balloons
 import id.psychotez.games.Decks
@@ -230,6 +231,6 @@ internal fun PredictGame(seed: Long, onDone: (GameRecord) -> Unit) {
         Canvas(Modifier.size(140.dp).semantics { contentDescription = name }) { val w = size.width; if (day.sign == 0) { val star = Path().apply { for (i in 0 until 10) { val a = Math.PI * i / 5 - Math.PI / 2; val r = if (i % 2 == 0) .46f else .19f; val x = w / 2 + (Math.cos(a) * r * w).toFloat(); val y = w / 2 + (Math.sin(a) * r * w).toFloat(); if (i == 0) moveTo(x, y) else lineTo(x, y) }; close() }; drawPath(star, ink) } else for (k in 0..2) drawPath(Path().apply { val y = w * (.3f + .2f * k); moveTo(w * .1f, y); cubicTo(w * .3f, y - w * .18f, w * .35f, y + w * .18f, w * .5f, y); cubicTo(w * .65f, y - w * .18f, w * .7f, y + w * .18f, w * .9f, y) }, ink, style = Stroke(w * .06f, cap = StrokeCap.Round)) }
         Words(name, weight = FontWeight.SemiBold)
         Happened(if (show) tr(if (day.sun) R.string.game_was_sun else R.string.game_was_rain) else null, if (show) said.last() == day.sun else null)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { for ((sun, text) in listOf(true to R.string.game_sun, false to R.string.game_rain)) SideButton(tr(text), Modifier.weight(1f), enabled = !show && said.size < days.size) { show = true; said += sun } }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { for ((sun, text) in sides(true to R.string.game_sun, false to R.string.game_rain)) SideButton(tr(text), Modifier.weight(1f), enabled = !show && said.size < days.size) { show = true; said += sun } }
     }
 }

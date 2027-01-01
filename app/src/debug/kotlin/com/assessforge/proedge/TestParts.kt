@@ -12,6 +12,12 @@ import com.assessforge.proedge.core.audio.AudioHealthRegistry
 import com.assessforge.proedge.core.audio.UnifiedAudioEngine
 import com.assessforge.proedge.core.database.AssetPackDao
 import com.assessforge.proedge.core.database.DeviceDatabase
+import com.assessforge.proedge.core.backup.Arrivals
+import com.assessforge.proedge.core.backup.BackupDesk
+import com.assessforge.proedge.core.backup.BackupStore
+import com.assessforge.proedge.core.backup.CrashBook
+import com.assessforge.proedge.core.backup.Holdings
+import com.assessforge.proedge.core.backup.RunFiles
 import com.assessforge.proedge.core.engine.AppSettings
 import com.assessforge.proedge.core.engine.EngineStore
 import com.assessforge.proedge.core.engine.Reminders
@@ -66,6 +72,12 @@ interface TestParts {
     fun loader(): QuestionLoader
     fun runs(): RunStore
     fun engine(): EngineStore
+    fun backups(): BackupStore
+    fun backupDesk(): BackupDesk
+    fun holdings(): Holdings
+    fun runFiles(): RunFiles
+    fun arrivals(): Arrivals
+    fun crash(): CrashBook
     fun settings(): AppSettings
     fun widgets(): Widgets
     fun personality(): PersonalityStore

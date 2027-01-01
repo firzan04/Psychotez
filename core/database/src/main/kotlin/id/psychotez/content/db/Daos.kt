@@ -259,6 +259,10 @@ interface ImportDao {
     @Query("DELETE FROM stimulus_body WHERE stimulus_id IN (SELECT id FROM stimulus WHERE bank_id = :bankId)") suspend fun dropStimulusBodiesOf(bankId: String)
     @Query("DELETE FROM import_job WHERE source_sha256 = (SELECT source_sha256 FROM bank WHERE id = :bankId)") suspend fun dropJobsOf(bankId: String)
     @Query("UPDATE item SET status = 'RETIRED', status_reason = 'BANK_REMOVED', active_key_origin = NULL, updated_at = :now WHERE bank_id = :bankId") suspend fun retireAllOf(bankId: String, now: Long)
+    /** Questions of an older version of a file that the new one no longer has. */
+    @Query("""UPDATE item SET status = 'RETIRED', status_reason = 'NOT_IN_FILE', updated_at = :now
+              WHERE bank_id = :bankId AND status <> 'RETIRED' AND id NOT IN (SELECT item_id FROM item_source_ref WHERE source_sha256 = :sha)""") suspend fun retireOthers(bankId: String, sha: String, now: Long)
+    @Query("DELETE FROM import_job WHERE id <> :jobId AND source_sha256 IN (SELECT r.source_sha256 FROM item_source_ref r JOIN item i ON i.id = r.item_id WHERE i.bank_id = :bankId)") suspend fun dropOlderJobs(bankId: String, jobId: Long)
     @Query("DELETE FROM asset WHERE sha256 IN (:hashes)") suspend fun dropAssets(hashes: List<String>)
 
     @Transaction

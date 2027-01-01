@@ -27,6 +27,9 @@ jobs:
     name: Test and build
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read # the size of the last APK from main
     steps:
       - uses: actions/checkout@v7
 
@@ -91,6 +94,8 @@ jobs:
 
       - name: Check and name the APK
         id: apk
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           apk=$(ls app/build/outputs/apk/arm64/release/*.apk)
           python3 scripts/guard.py --apk "$apk"
@@ -104,6 +109,14 @@ jobs:
           cp app/build/outputs/mapping/arm64Release/mapping.txt dist/
           (cd dist && sha256sum "$name" > "$name.sha256")
           echo "name=$name" >> "$GITHUB_OUTPUT"
+          # More than 5 MB above the last build of main needs a reason in the pull request.
+          size=$(wc -c < "dist/$name")
+          before=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '[.artifacts[] | select(.workflow_run.head_branch == "main" and (.name | startswith("AssessForge_Pro_Edge_Release")))][0].size_in_bytes // empty' || true)
+          grown="no build of main to compare with"
+          if [ -n "$before" ]; then
+            grown="$(( (size - before) / 1000 )) kB against main"
+            [ $((size - before)) -gt 5000000 ] && echo "::warning::The APK grew by $(( (size - before) / 1000000 )) MB. Give the reason in the pull request."
+          fi
           {
             echo "### $name"
             echo
@@ -111,7 +124,7 @@ jobs:
             echo "| --- | --- |"
             echo "| App id | \`$(jq -r .applicationId app/build/outputs/apk/arm64/release/output-metadata.json)\` |"
             echo "| Version | $(jq -r '.elements[0].versionName + " (" + (.elements[0].versionCode | tostring) + ")"' app/build/outputs/apk/arm64/release/output-metadata.json) |"
-            echo "| Size | $(($(wc -c < "dist/$name") / 1000000)) MB |"
+            echo "| Size | $((size / 1000000)) MB ($grown) |"
             echo "| Signed with | $([ $signed = debug-signed ] && echo 'the public debug key (test build)' || echo 'the release key') |"
             echo "| SHA-256 | \`$(cut -d' ' -f1 "dist/$name.sha256")\` |"
           } >> "$GITHUB_STEP_SUMMARY"

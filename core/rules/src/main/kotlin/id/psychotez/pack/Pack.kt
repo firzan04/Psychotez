@@ -76,6 +76,8 @@ import kotlinx.serialization.json.jsonPrimitive
     val sizes: List<Size> = emptyList(),
     /** Set on a copy that the user has changed. */
     val copyOf: String? = null,
+    /** The name of the question file that brought the pack. */
+    val from: Both? = null,
 ) {
     /** All seconds of the pack, or null when a part has no clock. */
     val totalSeconds: Int? get() = when (clock) {

@@ -63,9 +63,9 @@ data class OpenRun(val runId: String, val pack: Pack)
 
 @HiltViewModel
 class PackListModel @Inject constructor(private val content: PracticeContent, private val store: RunStore) : ViewModel() {
-    data class State(val packs: List<Pack> = emptyList(), val own: List<Pack> = emptyList(), val open: OpenRun? = null)
+    data class State(val packs: List<Pack> = emptyList(), val own: List<Pack> = emptyList(), val open: OpenRun? = null, val few: Boolean = false)
     /** Null until everything is there, so that no card jumps away under the finger. */
-    val state = combine(store.ownPacks, store.openRun) { own, run -> State(content.packs, own, run?.let { OpenRun(it.runId, PackJson.decodeFromString(Pack.serializer(), it.packJson)) }) }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val state = combine(store.ownPacks, store.openRun, store.onlySamples) { own, run, few -> State(content.packs, own, run?.let { OpenRun(it.runId, PackJson.decodeFromString(Pack.serializer(), it.packJson)) }, few) }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     fun stop(runId: String) { viewModelScope.launch { store.interrupt(runId) } }
 }
 
@@ -82,7 +82,12 @@ fun PackListScreen(go: PracticeNavigation, language: @Composable RowScope.() -> 
                     SideButton(tr(R.string.packs_stop), Modifier.fillMaxWidth()) { model.stop(run.runId) }
                 }
             } }
-            if (state.own.isNotEmpty()) { item(key = "own") { SectionTitle(tr(R.string.packs_own)) }; for (p in state.own) item(key = p.id) { PackCard(p) { go.brief(p.id) } } }
+            if (state.few) item(key = "few") { InfoCard(border = App.colors.accent) { CardTitle(tr(R.string.packs_few)); Words(tr(R.string.packs_few_text)); MainButton(tr(R.string.packs_few_open), Modifier.fillMaxWidth(), onClick = go::library) } }
+            // Each question file is a part of its own, under the name that it gives itself.
+            for ((from, packs) in state.own.groupBy { it.from }.entries.sortedBy { it.key == null }) {
+                item(key = "own ${from?.en}") { SectionTitle(from?.of(lang) ?: tr(R.string.packs_own)) }
+                for (p in packs) item(key = p.id) { PackCard(p) { go.brief(p.id) } }
+            }
             item(key = "interviews") { InfoCard(onClick = go::interviews) { Words(tr(R.string.packs_interviews), weight = FontWeight.SemiBold); Muted(tr(R.string.packs_interviews_text)) } }
             item(key = "personality") { InfoCard(onClick = go::personality) { Words(tr(R.string.packs_personality), weight = FontWeight.SemiBold); Muted(tr(R.string.packs_personality_text)) } }
             for ((group, name) in listOf(PackGroup.SHORT to R.string.packs_short, PackGroup.COMPANY to R.string.packs_company, PackGroup.GAMES to R.string.packs_games, PackGroup.WORK to R.string.packs_work, PackGroup.PAPER to R.string.packs_paper)) {

@@ -66,6 +66,7 @@ import com.assessforge.proedge.ui.ResultCard
 import com.assessforge.proedge.ui.RunBar
 import com.assessforge.proedge.ui.RunButtons
 import com.assessforge.proedge.ui.RunFacts
+import com.assessforge.proedge.ui.SaveRun
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.Upright
@@ -92,7 +93,7 @@ fun NumberSheetScreen(onLeave: () -> Unit, onResult: (String) -> Unit, model: Sh
     WhileAway(model::left, model::back); BackHandler { leaving = true }; KeepAwake(); Upright()
     if (leaving) LeaveDialog(tr(UiR.string.leave_simulation), { leaving = false }, { leaving = false; model.left(); onLeave() }) { leaving = false; model.finish(EndState.INTERRUPTED) }
     if (sheet == null || state.over) { Box(Modifier.fillMaxSize().background(App.colors.background), contentAlignment = Alignment.Center) { CircularProgressIndicator() }; return }
-    var moved by remember { mutableStateOf(false) }; val haptics = LocalHapticFeedback.current; val tone = remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 70) }.getOrNull() }; DisposableEffect(tone) { onDispose { tone?.release() } }
+    var moved by remember { mutableStateOf(false) }; val haptics = LocalHapticFeedback.current; val sound = App.access.tones; val tone = remember(sound) { if (!sound) null else runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 70) }.getOrNull() }; DisposableEffect(tone) { onDispose { tone?.release() } }
     LaunchedEffect(state.signal) { if (state.signal > 0) { moved = true; tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 180); haptics.performHapticFeedback(HapticFeedbackType.LongPress); delay(400); moved = false } }
     Column(Modifier.fillMaxSize().background(App.colors.background)) {
         RunBar(tr(if (state.form.newColumn) R.string.sheet_column else R.string.sheet_interval, sheet.interval + 1, state.intervals), { leaving = true }, progress = sheet.interval.toFloat() / state.intervals, clock = model::remaining)
@@ -136,6 +137,7 @@ fun NumberSheetResultScreen(onBack: () -> Unit, onAgain: (String) -> Unit, model
             } }
             if (r.before.isNotEmpty()) item(key = "before") { InfoCard { CardTitle(tr(R.string.sheet_before)); Muted(tr(R.string.sheet_before_text)); for (b in r.before) Fact(DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(b.run.run.startedAt)), tr(R.string.sheet_before_line, one.format(b.score.speed), b.score.accuracy?.let(percent::format) ?: "–")) } }
             item(key = "away") { AwayCard(r.now.run.away.map { null to it.second }) }; item(key = "note") { NoteCard(r.now.run.run.note.orEmpty(), model::note) }
+            item(key = "files") { SaveRun(r.now.run.run.runId) }
         }
     }
 }

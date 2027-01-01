@@ -18,6 +18,7 @@ sudo apt-get install -y -qq pulseaudio >/dev/null 2>&1 && pulseaudio --start && 
 nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -audio pa -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 -camera-front emulated -camera-back emulated > "$RUNNER_TEMP/emulator.log" 2>&1 &
 timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail -50 "$RUNNER_TEMP/emulator.log"; exit 1; }
 for setting in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $setting 0; done
+adb shell settings put global hide_error_dialogs 1 # of other apps. A crash of this app is found in the log.
 adb shell input keyevent 82
 # With a camera hole, "uiautomator dump" of Android 11 gives no position for anything near the lower edge.
 # Right after the start Android sometimes forgets the order to fill it, so look whether it is really gone.

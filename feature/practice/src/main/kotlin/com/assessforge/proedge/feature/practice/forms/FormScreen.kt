@@ -122,9 +122,9 @@ fun FormScreen(onBack: () -> Unit, onCv: (String) -> Unit, model: FormModel = hi
 
 @Composable
 private fun PageView(s: FormModel.State, lang: Lang, model: FormModel) {
-    val list = rememberLazyListState(); val page = s.now; LaunchedEffect(s.page) { list.scrollToItem(0) }
+    val list = rememberLazyListState(); val page = s.now; val calm = App.calm; LaunchedEffect(s.page) { list.scrollToItem(0) }
     // The first field with a mistake comes into view.
-    LaunchedEffect(s.errors.keys.isNotEmpty()) { page.fields.indexOfFirst { it.id in s.errors }.takeIf { it >= 0 }?.let { list.animateScrollToItem(it + 1) } }
+    LaunchedEffect(s.errors.keys.isNotEmpty()) { page.fields.indexOfFirst { it.id in s.errors }.takeIf { it >= 0 }?.let { if (calm) list.scrollToItem(it + 1) else list.animateScrollToItem(it + 1) } }
     LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item(key = "top") { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             page.text?.let { Words(it.of(lang)) }; if (s.page == 0) Advert(s.system, lang); if (page.kind == PageKind.SCORECARD) for (f in s.system.pages.take(s.page).flatMap { it.fields }.filter { it.type == FieldType.LONG_TEXT }) InfoCard { Muted(f.label.of(lang)); Words(s.value(f)) }

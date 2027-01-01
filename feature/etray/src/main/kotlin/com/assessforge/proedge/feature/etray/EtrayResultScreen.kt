@@ -29,6 +29,7 @@ import com.assessforge.proedge.ui.NoteCard
 import com.assessforge.proedge.ui.ResultCard
 import com.assessforge.proedge.ui.RunButtons
 import com.assessforge.proedge.ui.RunFacts
+import com.assessforge.proedge.ui.SaveRun
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.StatusLine
@@ -61,6 +62,7 @@ private fun Summary(r: EtrayResult, onBack: () -> Unit, onAgain: (String) -> Uni
         } }
         item(key = "away") { AwayCard(r.run.away.map { null to it.second }) }
         item(key = "note") { NoteCard(r.run.run.note.orEmpty(), onNote) }
+        item(key = "files") { SaveRun(r.run.run.runId) }
         item(key = "mails") { InfoCard { CardTitle(tr(R.string.mail_all)); r.mails.forEachIndexed { i, m -> SideButton(tr(R.string.mail_line, m.subject.of(lang), m.score(r.inbox).total), Modifier.fillMaxWidth()) { onOpen(i) } } } }
     }
 }

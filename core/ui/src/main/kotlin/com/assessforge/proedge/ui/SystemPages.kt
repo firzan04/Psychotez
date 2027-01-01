@@ -19,6 +19,8 @@ object SystemPages {
 
     fun xiaomiPermissions(context: Context) = open(context, Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", context.packageName))
 
+    fun display(context: Context) = open(context, Intent(Settings.ACTION_DISPLAY_SETTINGS))
+
     fun speechEngines(context: Context) = open(context, Intent("com.android.settings.TTS_SETTINGS"))
 
     private fun open(context: Context, intent: Intent) {

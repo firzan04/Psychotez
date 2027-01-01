@@ -2,6 +2,11 @@ package com.assessforge.proedge
 
 import android.net.Uri
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.core.os.LocaleListCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -109,6 +115,16 @@ import com.assessforge.proedge.feature.results.SittingScreen
 import com.assessforge.proedge.feature.results.SkillScreen
 import com.assessforge.proedge.feature.results.SkillsScreen
 import com.assessforge.proedge.feature.results.TrendsScreen
+import com.assessforge.proedge.feature.settings.AboutScreen
+import com.assessforge.proedge.feature.settings.AccessScreen
+import com.assessforge.proedge.feature.settings.BackupScreen
+import com.assessforge.proedge.feature.settings.DataScreen
+import com.assessforge.proedge.feature.settings.LicenceScreen
+import com.assessforge.proedge.feature.settings.NewsCard
+import com.assessforge.proedge.feature.settings.NewsModel
+import com.assessforge.proedge.feature.settings.PrivacyScreen
+import com.assessforge.proedge.feature.settings.RunFilesCard
+import com.assessforge.proedge.feature.settings.SettingsNavigation
 import com.assessforge.proedge.feature.tapgrid.TapGridResultScreen
 import com.assessforge.proedge.feature.tapgrid.TapGridScreen
 import com.assessforge.proedge.feature.today.CalendarScreen
@@ -122,6 +138,7 @@ import com.assessforge.proedge.home.HomeScreen
 import com.assessforge.proedge.home.HomeViewModel
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.LocalModelHelp
+import com.assessforge.proedge.ui.LocalRunFiles
 import com.assessforge.proedge.ui.LocalSkills
 import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.ui.ScreenFrame
@@ -145,6 +162,8 @@ object Routes {
     const val PERSONALITY = "personality"; const val CAREER = "career"
     const val INTERVIEWS = "interviews"; const val VOICE_BRIEF = "voicebrief"; const val MIRROR = "mirror"; const val READY = "ready"; const val STORIES = "stories"; const val VIDEO = "video"; const val RECORDINGS = "recordings"
     const val ASSISTANT = "assistant"; const val HOME_PC = "homepc"; const val MODELS = "models"
+    const val ACCESS = "access"; const val BACKUP = "backup"; const val DATA = "data"; const val PRIVACY = "privacy"; const val ABOUT = "about"
+    fun licence(file: String) = "licence/$file"
     fun aiKey(place: AiPlace) = "aikey/${place.name}"
     fun bank(id: String) = "bank/${Uri.encode(id)}"
     fun question(id: String) = "question/${Uri.encode(id)}"
@@ -196,7 +215,7 @@ fun AssessForgeRoot(root: RootViewModel = hiltViewModel()) {
         val first = started ?: return@Column; val entry by nav.currentBackStackEntryAsState(); val place = entry?.destination?.route?.takeWhile { it != '?' && it != '/' }
         val tabs = place != null && place !in ALONE && !WindowInsets.isImeVisible
         val help = remember(nav) { AssistantHelp({ nav.navigate(Routes.ASSISTANT) }, { nav.navigate(Routes.aiKey(it)) }) }
-        Box(Modifier.weight(1f).then(if (tabs) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) { CompositionLocalProvider(LocalSkills provides root.skills, LocalModelHelp provides help) { Places(nav, if (first) Routes.TODAY else Routes.START, snackbar) } }
+        Box(Modifier.weight(1f).then(if (tabs) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) { CompositionLocalProvider(LocalSkills provides root.skills, LocalModelHelp provides help, LocalRunFiles provides { RunFilesCard(it) }) { Places(nav, if (first) Routes.TODAY else Routes.START, snackbar) } }
         val tap by root.tap.collectAsStateWithLifecycle(); val goal by root.goal.collectAsStateWithLifecycle(); var busy by remember { mutableStateOf(false) }
         LaunchedEffect(tap, place == null) { val t = tap; if (t != null && place != null) root.answer(t, busy = place in BUSY) }
         LaunchedEffect(goal) { goal?.let { nav.follow(it); root.arrived() } }
@@ -235,6 +254,7 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
             override fun bookPage(sha256: String, page: Int) = nav.navigate(Routes.page(sha256, page))
             override fun practise(bankId: String, sectionId: String?) = nav.navigate(Routes.practise(bankId, sectionId))
             override fun personality() = nav.navigate(Routes.PERSONALITY)
+            override fun tests() = nav.navigate(Routes.PACKS) { popUpTo(Routes.TODAY); launchSingleTop = true }
         }
     }
     val practice = remember(nav) {
@@ -338,13 +358,26 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
             override fun packs() = nav.navigate(Routes.ASSETS)
         }
     }
+    val settings = remember(nav) {
+        object : SettingsNavigation {
+            override fun back() = back()
+            override fun backup() = nav.navigate(Routes.BACKUP)
+            override fun privacy() = nav.navigate(Routes.PRIVACY)
+            override fun library() = nav.navigate(Routes.LIBRARY)
+            override fun licence(file: String) = nav.navigate(Routes.licence(file))
+        }
+    }
     // A finished run gives way to its result, so that Back does not open it again. The same goes for "Once more".
     val toPack: (String) -> Unit = { pack -> nav.navigate(Routes.pack(pack)) { popUpTo(Routes.PACKS) } }
     val language: @Composable RowScope.() -> Unit = { LanguageButton() }
     val text = { name: String -> navArgument(name) { type = NavType.StringType } }; val maybe = { name: String -> navArgument(name) { type = NavType.StringType; nullable = true } }
-    NavHost(nav, start, Modifier.background(App.colors.background)) {
+    val calm = App.calm
+    NavHost(nav, start, Modifier.background(App.colors.background), enterTransition = { if (calm) EnterTransition.None else fadeIn(tween(FADE_MS)) }, exitTransition = { if (calm) ExitTransition.None else fadeOut(tween(FADE_MS)) }) {
         composable(Routes.START) { StartScreen(today, ::speak, { nav.navigate(Routes.TODAY) { popUpTo(Routes.START) { inclusive = true } } }) }
-        composable(Routes.TODAY) { TodayScreen(today, language, snackbar) }
+        composable(Routes.TODAY) {
+            val model = hiltViewModel<NewsModel>(); val news by model.news.collectAsStateWithLifecycle(); LifecycleResumeEffect(Unit) { model.look(); onPauseOrDispose { } }
+            TodayScreen(today, language, snackbar, news?.let { n -> { NewsCard(n, settings, model) } })
+        }
         composable(Routes.DAILY) { DailyScreen(today) }
         composable(Routes.CALENDAR) { CalendarScreen(today) }
         composable(Routes.TRAINING) { TrainingScreen(today) }
@@ -368,6 +401,12 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
         composable("aikey/{place}", listOf(text("place"))) { KeyScreen(assistant) }
         composable(Routes.HOME_PC) { HomePcScreen(assistant) }
         composable(Routes.MODELS) { ModelListScreen(back) }
+        composable(Routes.ACCESS) { AccessScreen(settings) }
+        composable(Routes.BACKUP) { BackupScreen(settings) }
+        composable(Routes.DATA) { DataScreen(settings) }
+        composable(Routes.PRIVACY) { PrivacyScreen(settings) }
+        composable(Routes.ABOUT) { AboutScreen(settings, BuildConfig.VERSION_NAME, BuildConfig.COMMIT) }
+        composable("licence/{file}", listOf(text("file"))) { entry -> LicenceScreen(checkNotNull(entry.arguments?.getString("file")), back) }
         composable("library?find={find}", listOf(maybe("find"))) { LibraryScreen(library) }
         composable(Routes.PERSONALITY) { PersonalityHubScreen(personality) }
         composable("instrument/{instrument}", listOf(text("instrument"))) { InstrumentScreen(personality) }
@@ -411,6 +450,7 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
     }
 }
 
+private const val FADE_MS = 200
 private const val PACK = "pack/{pack}?slot={slot}&skill={skill}"; private const val CHECK = "check?domain={domain}&placement={placement}&slot={slot}&check={check}"; private const val SKILLS = "skills-custom"; private const val ANSWER = "answer/{instrument}"
 
 private fun speak(lang: Lang) = AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(if (lang == Lang.ID) "id" else "en"))

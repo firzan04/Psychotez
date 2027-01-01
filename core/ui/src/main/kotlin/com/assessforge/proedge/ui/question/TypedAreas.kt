@@ -61,7 +61,7 @@ private const val LONGEST_NUMBER = 12
 /** Digits, one minus in front and one decimal mark. Numbers are saved with a dot, and shown as the language writes them. */
 @Composable
 fun Keypad(value: String, modifier: Modifier = Modifier, decimals: Boolean = true, onNext: (() -> Unit)? = null, onValue: (String) -> Unit) {
-    val mark = decimalMark()
+    val mark = decimalMark(); val left = App.access.leftHanded
     fun press(key: String) = when (key) {
         DELETE -> onValue(value.dropLast(1))
         MINUS -> onValue(if (value.startsWith("-")) value.drop(1) else "-$value")
@@ -71,7 +71,8 @@ fun Keypad(value: String, modifier: Modifier = Modifier, decimals: Boolean = tru
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (row in listOf(listOf("1", "2", "3", DELETE), listOf("4", "5", "6", MINUS), listOf("7", "8", "9", if (decimals) "." else ""), listOf("0", if (onNext != null) NEXT else ""))) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (key in row) {
+                // The keys that are no digits stand at the side of the thumb.
+                for (key in if (left) listOf(row.last()) + row.dropLast(1) else row) {
                     if (key.isEmpty()) { if (row.size == 4) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); continue }
                     val name = when (key) { DELETE -> tr(R.string.key_delete); MINUS -> tr(R.string.key_minus); "." -> tr(R.string.key_decimal); NEXT -> tr(R.string.key_next); else -> key }.toString()
                     Surface(

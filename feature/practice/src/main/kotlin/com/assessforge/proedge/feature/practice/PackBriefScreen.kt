@@ -123,7 +123,7 @@ class PackBriefModel @Inject constructor(saved: SavedStateHandle, private val st
     fun remove(runId: String) { viewModelScope.launch { store.delete(runId) } }
     fun removePack(onDone: () -> Unit) { viewModelScope.launch { store.deleteOwn(packId); onDone() } }
     /** Makes a copy that the user can change. */
-    fun copy(pack: Pack, onCopy: (String) -> Unit) { viewModelScope.launch { val id = store.newId(); store.saveOwn(pack.copy(id = id, copyOf = pack.copyOf ?: pack.id, group = PackGroup.OWN)); onCopy(id) } }
+    fun copy(pack: Pack, onCopy: (String) -> Unit) { viewModelScope.launch { val id = store.newId(); store.saveOwn(pack.copy(id = id, copyOf = pack.copyOf ?: pack.id, group = PackGroup.OWN, from = null)); onCopy(id) } }
 }
 
 /** The pack as it will run with these settings. */
@@ -140,11 +140,11 @@ internal fun Pack.with(setup: Setup): Pack {
 fun PackBriefScreen(go: PracticeNavigation, model: PackBriefModel = hiltViewModel()) {
     val state by model.state.collectAsStateWithLifecycle(); val lang = langOf(); val pack = state.pack
     LaunchedEffect(lang) { model.load(lang) }
-    var mode by rememberSaveable { mutableStateOf(if (model.skill == null) RunMode.SIMULATION else RunMode.TRAINING) }; var factor by rememberSaveable { mutableStateOf<Double?>(1.0) }; var level by rememberSaveable { mutableStateOf(2) }; var size by rememberSaveable { mutableStateOf(0) }; var plain by rememberSaveable { mutableStateOf(false) }
+    var mode by rememberSaveable { mutableStateOf(if (model.skill == null) RunMode.SIMULATION else RunMode.TRAINING) }; val usual = App.access.moreTime; var factor by rememberSaveable { mutableStateOf<Double?>(usual) }; var level by rememberSaveable { mutableStateOf(2) }; var size by rememberSaveable { mutableStateOf(0) }; var plain by rememberSaveable { mutableStateOf(false) }
     var parts by rememberSaveable { mutableStateOf(listOf<Int>()) }; var short by remember { mutableStateOf(false) }
     LaunchedEffect(pack != null) { if (parts.isEmpty()) pack?.sections?.indexOfFirst { s -> s.source.any { model.skill in it.skills } }?.takeIf { model.skill != null && it >= 0 }?.let { parts = listOf(it) } }
     if (pack == null) { ScreenFrame("", go::back) { CircularProgressIndicator(it.padding(32.dp)) }; return }
-    val setup = Setup(mode, factor, level, pack.sizes.getOrNull(size), plain, parts.toSet()); val skills = pack.screen == "skills"
+    val setup = Setup(mode, if (pack.clock == ClockKind.NONE) 1.0 else factor, level, pack.sizes.getOrNull(size), plain, parts.toSet()); val skills = pack.screen == "skills"
     val chosen = if (skills) state.supply.filter { it.part in parts } else state.supply; val missing = chosen.filter { it.short }; val nothing = chosen.isNotEmpty() && chosen.all { it.have == 0 }
     fun start(shorter: Boolean, repeats: Boolean) {
         val ready = pack.with(setup); val index = chosen.map { it.part }.withIndex().associate { (i, p) -> p to i }

@@ -36,6 +36,18 @@ def screen():
     raise SystemExit("cannot get past the messages of other apps")
 
 
+def fill_camera_hole():
+    """With a camera hole, Android 11 gives no position for anything near the lower edge. start_emulator.sh takes the
+    hole away, but sometimes the emulator puts it back minutes later."""
+    hole = "com.android.internal.emulation.pixel_5"
+    if int(adb("shell", "getprop", "ro.build.version.sdk")) >= 31 or f"[x] {hole}" not in adb("shell", "cmd", "overlay", "list"):
+        return False
+    print("the camera hole came back")
+    adb("shell", "cmd", "overlay", "disable", hole)
+    time.sleep(5)
+    return True
+
+
 def read_screen():
     for _ in range(5):
         # Not on the shared storage: there the file dialog would list this file first, and every dump would move the rows.
@@ -52,6 +64,8 @@ def read_screen():
             box = tuple(map(int, re.findall(r"-?\d+", node.get("bounds"))))
             for label in {node.get("text"), node.get("content-desc")} - {"", None}:
                 found.append((label, *box))
+        if any(item[1:] == (0, 0, 0, 0) for item in found) and fill_camera_hole():
+            continue
         return found
     raise SystemExit("cannot read the screen")
 

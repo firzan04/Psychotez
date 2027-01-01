@@ -49,7 +49,7 @@
     <string name="storage_wifi_only">Unduh hanya lewat Wi-Fi</string>
     <string name="state_idle">Belum diunduh</string>
     <string name="state_cancelled">Dibatalkan</string>
-    <string name="state_ready">Siap dipakai offline</string>
+    <string name="state_ready">Siap dipakai <i>offline</i></string>
     <string name="state_queued">Menunggu koneksi</string>
     <string name="state_queued_wifi">Menunggu Wi-Fi</string>
     <string name="state_connecting">Menghubungkan…</string>
@@ -142,4 +142,13 @@
     <string name="home_assistant">Bantuan model AI</string>
     <string name="home_assistant_text">Modelnya bisa di HP, di komputermu, atau pakai <i>key</i>-mu sendiri. Tugasnya menjelaskan dan memberi komentar, nilaimu nggak pernah diubah.</string>
     <string name="home_open_assistant">Pilih model</string>
+    <string name="home_access">Tampilan dan akses</string>
+    <string name="home_access_text">Huruf yang lebih gampang dibaca, tombol buat kidal, waktu tambahan, mode tenang, getar, dan bunyi.</string>
+    <string name="home_open_access">Atur tampilan</string>
+    <string name="home_data">Data kamu</string>
+    <string name="home_data_text">Semuanya tetap di HP ini. Di sini kamu bisa simpan, hapus, dan lihat apa aja yang bisa keluar dari HP.</string>
+    <string name="home_open_backup">File cadangan</string>
+    <string name="home_open_data">Yang tersimpan, dan cara hapusnya</string>
+    <string name="home_open_privacy">Privasi</string>
+    <string name="home_open_about">Tentang aplikasi dan lisensi</string>
 </resources>

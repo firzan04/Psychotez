@@ -37,6 +37,7 @@ import com.assessforge.proedge.ui.NoteCard
 import com.assessforge.proedge.ui.RunBar
 import com.assessforge.proedge.ui.RunButtons
 import com.assessforge.proedge.ui.RunFacts
+import com.assessforge.proedge.ui.SaveRun
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.SwitchRow
@@ -131,6 +132,7 @@ fun GamesResultScreen(onBack: () -> Unit, onAgain: (String) -> Unit, model: Game
             item(key = "top") { InfoCard { CardTitle(tr(R.string.game_result)); RunFacts(r.run.session.endState == EndState.INTERRUPTED, 1.0); Words(tr(R.string.game_result_text)) } }
             for ((game, record, slow) in r.games) item(key = game.id) { GameCard(game, record, slow) }
             item(key = "away") { AwayCard(r.run.away.map { null to it.second }) }; item(key = "note") { NoteCard(r.run.run.note.orEmpty(), model::note) }
+            item(key = "files") { SaveRun(r.run.run.runId) }
         }
     }
 }

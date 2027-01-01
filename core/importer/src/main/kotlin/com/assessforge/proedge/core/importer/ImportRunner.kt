@@ -64,6 +64,8 @@ class ImportRunner(
     private val builtIn: CorrectionPack,
     private val writer: PictureWriter,
     private val openOcr: () -> PageOcr,
+    /** What the user decided about these questions before is done again. */
+    private val decided: suspend () -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val dao = db.imports()
@@ -168,6 +170,7 @@ class ImportRunner(
         saving()
         for (page in pdf.failed) saver.pageFailed(page)
         saver.finish()
+        decided()
         dao.setReport(job.id, saver.counts.copy(pagesFailed = pdf.failed.size).toJson())
         dao.closeJob(job.id, JobState.DONE, null, now())
         dao.dropOtherJobs(job.sourceSha256, job.id)

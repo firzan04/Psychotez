@@ -2,6 +2,8 @@ package com.assessforge.proedge.feature.etray
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -135,7 +137,7 @@ fun EtrayScreen(onLeave: () -> Unit, onResult: (String) -> Unit, model: EtrayMod
 }
 
 @Composable
-private fun OverList(open: Boolean, content: @Composable () -> Unit) = AnimatedVisibility(open, enter = slideInHorizontally(tween(200)) { it }, exit = slideOutHorizontally(tween(200)) { it }) { content() }
+private fun OverList(open: Boolean, content: @Composable () -> Unit) { val calm = App.calm; AnimatedVisibility(open, enter = if (calm) EnterTransition.None else slideInHorizontally(tween(200)) { it }, exit = if (calm) ExitTransition.None else slideOutHorizontally(tween(200)) { it }) { content() } }
 
 /** The labels grow to 130% at most, so that the number of emails is never cut off. */
 @OptIn(ExperimentalMaterial3Api::class)

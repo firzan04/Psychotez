@@ -67,13 +67,24 @@ fun HomeScreen(state: HomeViewModel.State, onAction: (HomeViewModel.Action) -> U
             OutlinedButton(onClick = { open(Routes.AUDIO) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_audio)) }
         }
         InfoCard {
+            Text(stringResource(R.string.home_access), style = MaterialTheme.typography.titleMedium)
+            Muted(stringResource(R.string.home_access_text))
+            OutlinedButton(onClick = { open(Routes.ACCESS) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_access)) }
+        }
+        InfoCard {
             Text(stringResource(R.string.home_training), style = MaterialTheme.typography.titleMedium)
             Muted(stringResource(R.string.home_training_text))
             OutlinedButton(onClick = { open(Routes.TRAINING) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_training)) }
         }
+        InfoCard {
+            Text(stringResource(R.string.home_data), style = MaterialTheme.typography.titleMedium)
+            Muted(stringResource(R.string.home_data_text))
+            for ((place, name) in listOf(Routes.BACKUP to R.string.home_open_backup, Routes.DATA to R.string.home_open_data, Routes.PRIVACY to R.string.home_open_privacy)) OutlinedButton(onClick = { open(place) }, Modifier.fillMaxWidth()) { Text(stringResource(name)) }
+        }
         BatteryCard(state.phone.batteryFree)
         SectionTitle(stringResource(R.string.home_phone))
         state.ai?.let { AiCard(it) }
+        OutlinedButton(onClick = { open(Routes.ABOUT) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_about)) }
         Muted(stringResource(R.string.home_version, BuildConfig.VERSION_NAME))
     }
 }

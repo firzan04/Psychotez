@@ -232,4 +232,7 @@
     <string name="packs_interviews_text">Di depan kamera atau lewat suara, lengkap dengan rekaman, teks, dan angka buat belajar</string>
     <string name="packs_personality">Kepribadian dan bidang karier</string>
     <string name="packs_personality_text">Sepuluh kuesioner, bidang karier, dan dua format buat latihan</string>
+    <string name="packs_few">Sejauh ini baru ada soal contoh</string>
+    <string name="packs_few_text">Banyak paket di bawah butuh lebih. Tambahin file soal kamu, nanti terisi. Filenya tetap di HP ini.</string>
+    <string name="packs_few_open">Tambah file soal</string>
 </resources>

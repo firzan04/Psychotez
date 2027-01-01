@@ -144,6 +144,13 @@ class EngineStore(
     /** What has begun is finished, also when the screen that asked for it closes meanwhile. When something goes wrong while saving, the memory is thrown away and read again. */
     private suspend fun <T> use(block: suspend Held.() -> T): T = withContext(Dispatchers.Default + NonCancellable) { lock.withLock { val h = held ?: load().also { held = it }; try { h.block() } catch (e: Throwable) { held = null; throw e } } }
     private fun changed() { changes.value++ }
+    /**
+     * Runs [block] while nobody else uses the log, for example when a backup brings other answers. Afterwards everything is worked out again from
+     * the log, with the next question that anyone asks. What follows from real results is, too.
+     */
+    suspend fun <T> replaceLog(block: suspend () -> T): T = withContext(Dispatchers.Default + NonCancellable) {
+        lock.withLock { held = null; try { block() } finally { held = null; settings.forgetDerived() } }.also { use { saveShift(); save() }; changed() }
+    }
     /** Another look at the clock, for example when the app comes back to the screen. */
     fun refresh() = changed()
 

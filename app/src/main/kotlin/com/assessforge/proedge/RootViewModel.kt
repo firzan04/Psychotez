@@ -24,6 +24,8 @@ import kotlinx.coroutines.launch
 class RootViewModel @Inject constructor(settings: AppSettings, catalogue: Catalogue, reminders: Reminders, private val runs: RunStore, private val engine: EngineStore, private val widgets: Widgets) : ViewModel() {
     /** Whether the first steps are done, or null while nobody knows. */
     val started = settings.values.map<AppSettings.Values, Boolean?> { it.started }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /** How this person wants the app to look and behave, or null while nobody knows. */
+    val access = settings.access.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val skills: Map<String, SkillName> = catalogue.skills.associate { it.id to SkillName(it.titleId, it.titleEn) }
     init { viewModelScope.launch { reminders.clear(); reminders.plan(fresh = false) } }
 

@@ -1,5 +1,6 @@
 package id.psychotez.ai
 
+import id.psychotez.content.imports.QuestionFile
 import id.psychotez.content.imports.plainText
 import id.psychotez.content.model.Answer
 import id.psychotez.content.model.AnswerKey
@@ -25,14 +26,14 @@ private fun Question.material(answer: Answer?, needsKey: Boolean): Exercise? {
     if (text.isBlank() || text.length + options.sumOf { it.text.length } > MOST_LETTERS) return null
     // The explanation of a book speaks of the letters in the book. When the options are mixed, it would point to the wrong ones.
     val moved = names.any { (id, name) -> id != name }
-    return Exercise(text, options, key, answer?.takeIf { !it.isEmpty() }?.let { told(body, it, names) }, why.takeIf { !moved }?.plainText()?.ifBlank { null }, stays = (ref as? QuestionRef.Book)?.bank in STAY_HERE)
+    return Exercise(text, options, key, answer?.takeIf { !it.isEmpty() }?.let { told(body, it, names) }, why.takeIf { !moved }?.plainText()?.ifBlank { null }, stays = staysHere)
 }
 /** Why the key is right, for an answer that is not. Null when there is nothing to explain in words. */
 fun Question.askWhy(answer: Answer?, lang: Lang): AiAsk.Explain? { val part = fraction(answer) ?: return null; return if (isRight(part, key ?: return null)) null else exercise(answer)?.let { AiAsk.Explain(ref.textsName, it, lang) } }
 /** The question in easy words. Only when there are enough words to get lost in, and never with the key. */
 fun Question.askEasy(lang: Lang): AiAsk.Simplify? = exercise(null)?.takeIf { e -> e.question.count { it == ' ' } >= 14 }?.let { AiAsk.Simplify(ref.textsName, it.copy(key = "", explanation = null), lang) }
 /** Points for a text that the user wrote freely. A few words give nothing to rate. */
-fun Question.askRating(answer: Answer?, lang: Lang): AiAsk.RateEssay? { val text = (answer as? Answer.Free)?.text?.trim() ?: return null; val task = (shared + body.stem).told() ?: return null; return if (Evidence.words(text).size < 20 || (ref as? QuestionRef.Book)?.bank in STAY_HERE) null else AiAsk.RateEssay(ref.textsName, WrittenAnswer(task, text), lang) }
+fun Question.askRating(answer: Answer?, lang: Lang): AiAsk.RateEssay? { val text = (answer as? Answer.Free)?.text?.trim() ?: return null; val task = (shared + body.stem).told() ?: return null; return if (Evidence.words(text).size < 20 || staysHere) null else AiAsk.RateEssay(ref.textsName, WrittenAnswer(task, text), lang) }
 
 /** A second solution, by somebody who does not see the key. Only for answers that can be compared: letters, or one result. */
 fun Question.askKey(lang: Lang): AiAsk.CheckKey? = if (body.response is Response.Choice || (body.response as? Response.Fields)?.fields?.size == 1) material(null, needsKey = false)?.let { AiAsk.CheckKey(ref.textsName, it.copy(key = "", explanation = null), lang) } else null
@@ -50,6 +51,7 @@ fun Question.compare(solution: AiResult.Solution, computed: Boolean): KeyOpinion
 
 /** Banks whose own rules forbid to pass their questions on. */
 val STAY_HERE: Set<String?> = setOf("cog")
+private val Question.staysHere: Boolean get() = (ref as? QuestionRef.Book)?.bank.let { it in STAY_HERE || it?.startsWith(QuestionFile.STAYS) == true }
 
 /** The name under which texts about this question are kept. Those about a book go when the book goes. */
 val QuestionRef.textsName: String get() = if (this is QuestionRef.Book) bookTexts(id) else name

@@ -130,7 +130,7 @@ class LookBackTest {
 
     @Test fun aCorrectedKeyChangesAnOldResult() = runBlocking {
         Invented.install(parts); val r = run(start(pack(5, "num.percent")), right = 4); assertEquals(Share(4, 5), r.share); assertEquals(0, r.remarked); val wrong = r.questions[4]
-        ReviewStore(parts.content()).useKey((wrong.ref as QuestionRef.Book).id, AnswerKey.Choice((wrong.answer as Answer.Choice).ids))
+        parts.review().useKey((wrong.ref as QuestionRef.Book).id, AnswerKey.Choice((wrong.answer as Answer.Choice).ids))
         val now = store.result(r.run.runId)!!; assertEquals(Share(5, 5), now.share); assertEquals(1, now.remarked); assertEquals("said once, however often it is opened", 1, store.result(r.run.runId)!!.remarked)
     }
 

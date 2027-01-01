@@ -155,19 +155,22 @@ private fun OrderRow(member: Label, at: Int, ids: List<String>, open: Boolean, k
             .border(BorderStroke(if (mark == Mark.CHOSEN) 1.dp else 2.dp, mark.color()), shape).defaultMinSize(minHeight = 56.dp).padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
+        val left = App.access.leftHanded
+        @Composable fun Handle() = Icon(
+            painterResource(R.drawable.ic_handle), null,
+            Modifier.size(32.dp).pointerInput(member.id) {
+                detectDragGestures(onDragEnd = { move((shift / (height + GAP.toPx())).roundToInt()); shift = 0f }, onDragCancel = { shift = 0f }) { change, amount -> change.consume(); shift += amount.y }
+            },
+            tint = App.colors.inkSoft,
+        )
+        if (open && left) Handle()
         Letter("${at + 1}", mark)
         Words(member.text, Modifier.weight(1f))
         if (open) {
             IconAction(R.drawable.ic_up, tr(R.string.move_up, member.text), enabled = at > 0) { move(-1) }
             IconAction(R.drawable.ic_down, tr(R.string.move_down, member.text), enabled = at < ids.lastIndex) { move(1) }
             IconAction(R.drawable.ic_close, tr(R.string.take_out, member.text)) { onAnswer(Answer.Order(ids - member.id)) }
-            Icon(
-                painterResource(R.drawable.ic_handle), null,
-                Modifier.size(32.dp).pointerInput(member.id) {
-                    detectDragGestures(onDragEnd = { move((shift / (height + GAP.toPx())).roundToInt()); shift = 0f }, onDragCancel = { shift = 0f }) { change, amount -> change.consume(); shift += amount.y }
-                },
-                tint = App.colors.inkSoft,
-            )
+            if (!left) Handle()
         } else mark.icon?.let { Icon(painterResource(it), null, tint = mark.color()) }
     }
 }

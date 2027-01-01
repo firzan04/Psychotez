@@ -14,6 +14,7 @@ DEBUG_KEY = "signing/debug.keystore"
 APK_ASSETS = {"assets/asset_packs.json", "assets/catalogue.json", "assets/corrections.json", "assets/demo.json",
               "assets/practice/packs.json", "assets/practice/forms.json", "assets/practice/listening.json", "assets/practice/code.json",
               "assets/practice/inbox.json",
+              "assets/licences/Apache-2.0.txt", "assets/licences/GPL-3.0.txt", "assets/licences/OFL-1.1.txt",
               "assets/tessdata/eng.traineddata", "assets/tessdata/ind.traineddata",
               "assets/PublicSuffixDatabase.list",  # the second one belongs to OkHttp
               "assets/dexopt/baseline.prof", "assets/dexopt/baseline.profm"}

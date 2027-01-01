@@ -61,6 +61,7 @@ import com.assessforge.proedge.ui.Muted
 import com.assessforge.proedge.ui.SectionTitle
 import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.fileSize
+import com.assessforge.proedge.ui.tr
 
 @Composable
 fun AssetStudioScreen(modifier: Modifier = Modifier, viewModel: AssetStudioViewModel = hiltViewModel()) {
@@ -182,7 +183,7 @@ private fun PackStateLine(status: PackStatus, wifiOnly: Boolean) {
     when (row.state) {
         PackState.IDLE -> StatusLine(UiR.drawable.ic_download, stringResource(R.string.state_idle), App.colors.inkSoft)
         PackState.CANCELLED -> StatusLine(UiR.drawable.ic_download, stringResource(R.string.state_cancelled), App.colors.inkSoft)
-        PackState.COMPLETED -> StatusLine(UiR.drawable.ic_check, stringResource(R.string.state_ready), App.colors.good, announce)
+        PackState.COMPLETED -> StatusLine(UiR.drawable.ic_check, tr(R.string.state_ready), App.colors.good, announce)
         PackState.FAILED_NETWORK -> Failure(stringResource(R.string.state_failed_network, fileSize(row.bytesDownloaded)), row.errorMessage)
         PackState.FAILED_CHECKSUM -> Failure(stringResource(R.string.state_failed_checksum), row.errorMessage)
         PackState.FAILED_CORRUPT_ARCHIVE -> Failure(stringResource(R.string.state_failed_archive), row.errorMessage)

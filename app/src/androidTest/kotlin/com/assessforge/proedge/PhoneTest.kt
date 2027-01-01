@@ -4,12 +4,19 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.graphics.Color
 import android.graphics.ImageFormat
+import android.graphics.pdf.PdfRenderer
 import android.media.ImageReader
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.util.Log
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -19,6 +26,8 @@ import com.assessforge.proedge.core.assets.PackNotifications
 import com.assessforge.proedge.core.audio.SoundEffect
 import com.assessforge.proedge.core.audio.SpeechResult
 import com.assessforge.proedge.core.audio.VoiceLayer
+import com.assessforge.proedge.core.backup.FileWords
+import com.assessforge.proedge.core.backup.OutFolder
 import com.assessforge.proedge.core.database.AssetPackRow
 import com.assessforge.proedge.core.database.AudioHealth
 import com.assessforge.proedge.core.database.PackState
@@ -32,7 +41,18 @@ import com.assessforge.proedge.core.session.PracticeContent
 import com.assessforge.proedge.feature.code.JsResult
 import dagger.hilt.android.EntryPointAccessors
 import id.psychotez.code.CodeKind
+import id.psychotez.content.model.Lang
+import id.psychotez.content.model.asAnswer
+import id.psychotez.pack.Both
+import id.psychotez.pack.ClockKind
+import id.psychotez.pack.Pack
+import id.psychotez.pack.PackSection
+import id.psychotez.pack.Phase
+import id.psychotez.pack.RunMode
+import id.psychotez.pack.Source
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.OutputStream
 import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -94,6 +114,33 @@ class PhoneTest {
         assertEquals(JsResult.TooSlow, js.run("while(true){}")); assertEquals(JsResult.Ok("3"), js.run("String(1+2)"))
         assertTrue(js.run("const a=[];while(true)a.push(new Array(1e6).fill(1))") !is JsResult.Ok); assertEquals(JsResult.Ok("4"), js.run("String(2+2)"))
         val failed = js.run("nothing()"); assertTrue("$failed", failed is JsResult.Failed && "nothing" in failed.message)
+    }
+
+    /** Reading a file on the main thread holds up the screen. The phone itself notices that, see SlowWork. */
+    @Test fun theTabsNeverWaitForAFile() {
+        run { parts.settings().started() }; val device = InstrumentationRegistry.getInstrumentation().uiAutomation
+        // On a slow computer the home screen of the virtual phone stops answering, and a message about it would lie over this app.
+        device.executeShellCommand("settings put global hide_error_dialogs 1").close(); SlowWork.found.clear()
+        fun find(words: String): AccessibilityNodeInfo? = device.rootInActiveWindow?.findAccessibilityNodeInfosByText(words)?.firstOrNull { it.text?.toString() == words }
+        fun wait(words: String): AccessibilityNodeInfo { val end = SystemClock.elapsedRealtime() + 60_000; while (SystemClock.elapsedRealtime() < end) { find(words)?.let { return it }; SystemClock.sleep(200) }; throw AssertionError("'$words' is not on the screen") }
+        fun tap(words: String) { var node: AccessibilityNodeInfo? = wait(words); while (node != null && !node.isClickable) node = node.parent; assertTrue(words, node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) }
+        ActivityScenario.launch(MainActivity::class.java).use { wait("Today's plan"); tap("Practise"); wait("Short practice"); tap("Results"); wait("Abilities"); tap("More"); wait("Library"); SystemClock.sleep(1_000) }
+        assertEquals(emptyList<String>(), SlowWork.found.map { v -> v.stackTrace.take(25).joinToString("\n", "${v.javaClass.simpleName}\n") })
+    }
+
+    /** The page to print is drawn by Android, so only a phone can show whether anything is on it. */
+    @Test fun aTestBecomesAPage() = run {
+        val pack = Pack("page", title = Both("Tes cetak", "Printed test"), clock = ClockKind.NONE, sections = listOf(1, 2).map { PackSection(Both("Bagian $it", "Part $it"), count = 20, source = listOf(Source(generator = "scan"))) })
+        val id = parts.runs().start(pack, RunMode.SIMULATION, 1.0, Lang.EN); val run = parts.runs().open(id)!!; var turn = 0
+        while (run.state.value.phase != Phase.FINISHED) { val s = run.state.value; if (s.phase == Phase.PART) { run.begin(); continue }; if (turn++ % 4 == 3) { run.skip(); continue }; run.answer(run.question(s.part, s.at)!!.key!!.asAnswer()!!); run.submit() }
+        val files = mutableMapOf<String, ByteArrayOutputStream>()
+        val folder = object : OutFolder { override suspend fun names() = files.keys.toList(); override suspend fun create(name: String, type: String): OutputStream = ByteArrayOutputStream().also { files[name] = it } }
+        assertEquals(listOf("json", "csv", "pdf"), parts.runFiles().save(id, folder, FileWords(context, Lang.EN, comma = false) { it }, page = true)!!.map { it.substringAfterLast('.') })
+        val pdf = File(context.getExternalFilesDir(null), "page.pdf").apply { writeBytes(files.entries.single { it.key.endsWith(".pdf") }.value.toByteArray()) }
+        PdfRenderer(ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY)).use { book ->
+            assertEquals(2, book.pageCount)
+            for (i in 0..1) book.openPage(i).use { page -> val b = createBitmap(page.width, page.height); page.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY); var dark = 0; for (y in 0 until b.height) for (x in 0 until b.width) if (b[x, y].let { Color.alpha(it) > 200 && Color.luminance(it) < 0.3f }) dark++; assertTrue("page $i has $dark dark dots", dark > 1_000) }
+        }
     }
 
     @Test fun databaseUsesTheBundledSqlite() = run {

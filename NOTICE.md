@@ -9,6 +9,7 @@
 | [PDFium](https://pdfium.googlesource.com/pdfium/) | BSD-3-Clause and Apache-2.0 | in the APK, reads PDF files |
 | [Tesseract](https://github.com/tesseract-ocr/tesseract) with its English and Indonesian data, through [Tesseract4Android](https://github.com/adaptech-cz/Tesseract4Android) | Apache-2.0 | in the APK, reads scanned pages |
 | [Leptonica](http://www.leptonica.org), [libjpeg](https://ijg.org), [libpng](http://www.libpng.org) | BSD-2-Clause, IJG, libpng | in the APK, inside Tesseract |
+| [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/), the letters of "Easier reading" | OFL-1.1 | in the APK |
 | AndroidX with its JavaScript engine client, Media3, Hilt, OkHttp, Kotlin libraries, Apache Commons Compress | Apache-2.0 | in the APK |
 
 The code in this repository is MIT. Because espeak-ng is part of the finished APK, **the APK as a whole is under the

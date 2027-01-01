@@ -26,6 +26,8 @@ import id.psychotez.progress.ProgressDao
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /**
@@ -40,6 +42,8 @@ class Feeder(private val content: ContentDatabase, private val practice: Practic
     /** Questions that belong together, such as three about one table. Without a common text a group is one question. */
     private class Group(val refs: List<QuestionRef>)
     private class Pool(val groups: List<Group>)
+
+    val onlySamples: Flow<Boolean> get() = content.library().banks().map { all -> all.none { it.id != SAMPLES } }
 
     /** One part for every kind of question that the books have enough of. The person picks some of them. */
     suspend fun skillParts(): List<PackSection> = content.items().stock(LEAST).map { k ->
@@ -204,7 +208,7 @@ class Feeder(private val content: ContentDatabase, private val practice: Practic
         return ref.copy(order = ids.shuffled(Random(seed * 131 + ref.id.hashCode())))
     }
 
-    private companion object { val MIX = listOf("?"); const val MIDDLE = 3; const val LEVELS = 5; const val LEAST = 5; const val PER_SKILL = 15 }
+    private companion object { val MIX = listOf("?"); const val MIDDLE = 3; const val LEVELS = 5; const val LEAST = 5; const val PER_SKILL = 15; const val SAMPLES = "demo" }
 }
 
 /** The questions are chosen one by one while the test runs. */

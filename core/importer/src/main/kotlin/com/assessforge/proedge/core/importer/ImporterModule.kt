@@ -8,10 +8,13 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import id.psychotez.content.db.ContentDatabase
+import id.psychotez.content.db.ReviewStore
 import id.psychotez.content.imports.Catalogue
 import id.psychotez.content.imports.Raster
 import id.psychotez.content.model.ContentJson
 import id.psychotez.content.model.CorrectionPack
+import id.psychotez.progress.DecisionDao
+import id.psychotez.progress.ProgressDao
 import java.io.File
 import java.io.IOException
 import javax.inject.Singleton
@@ -29,13 +32,17 @@ internal object ImporterModule {
 
     @Provides
     @Singleton
-    fun runner(@ApplicationContext context: Context, database: ContentDatabase, folders: ImportFolders, catalogue: Catalogue): ImportRunner = ImportRunner(
-        database, folders, catalogue, ContentJson.decodeFromString(CorrectionPack.serializer(), context.text("corrections.json")), ::writeWebp, openOcr = { TesseractOcr.open(context) },
+    fun runner(@ApplicationContext context: Context, database: ContentDatabase, folders: ImportFolders, catalogue: Catalogue, review: ReviewStore): ImportRunner = ImportRunner(
+        database, folders, catalogue, ContentJson.decodeFromString(CorrectionPack.serializer(), context.text("corrections.json")), ::writeWebp, openOcr = { TesseractOcr.open(context) }, decided = { review.applyDecisions() },
     )
 
     @Provides
     @Singleton
-    fun sheets(database: ContentDatabase, catalogue: Catalogue) = SheetImporter(database, catalogue)
+    fun sheets(database: ContentDatabase, catalogue: Catalogue, decisions: DecisionDao) = SheetImporter(database, catalogue, decisions)
+
+    @Provides
+    @Singleton
+    fun questionFiles(database: ContentDatabase, catalogue: Catalogue, folders: ImportFolders, packs: ProgressDao, review: ReviewStore) = QuestionFiles(database, catalogue, folders, packs, decided = { review.applyDecisions() })
 
     @Provides
     @Singleton

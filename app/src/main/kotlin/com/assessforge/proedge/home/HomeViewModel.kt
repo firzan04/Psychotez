@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -49,7 +50,7 @@ class HomeViewModel @Inject constructor(
         data object Resumed : Action
     }
 
-    private val phone = MutableStateFlow(readPhone())
+    private val phone = MutableStateFlow(PhoneState())
 
     /** Loading the libraries takes a moment, so it does not happen on the main thread. */
     private val ai = flow {
@@ -71,7 +72,7 @@ class HomeViewModel @Inject constructor(
     fun onAction(action: Action) {
         when (action) {
             is Action.ReadyPackSeen -> viewModelScope.launch { packs.markCompletionSeen(action.id) }
-            Action.Resumed -> phone.value = readPhone()
+            Action.Resumed -> viewModelScope.launch { phone.value = withContext(Dispatchers.IO) { readPhone() } }
         }
     }
 

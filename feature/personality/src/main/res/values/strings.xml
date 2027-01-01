@@ -88,11 +88,9 @@
     <string name="per_delete">Delete</string>
     <string name="per_private_note">These answers stay on this phone. They never go to an online AI, a widget or a notification.</string>
     <string name="per_start">Start</string>
-    <string name="per_go_on">Continue</string>
     <string name="per_repeat">Do it again</string>
     <string name="per_earlier">Your results</string>
     <string name="per_no_clock">There is no clock. You can stop at any time and go on later.</string>
-    <string name="per_right_answers">This part has right answers.</string>
     <string name="per_english_items">The book is in English, so the questions are too.</string>
     <string name="per_item_of">%1$d of %2$d</string>
     <string name="per_most">Most</string>
@@ -120,10 +118,8 @@
     <string name="per_sheet_done_text">Sheet 2 has the same words, but a different question. Your ticks from sheet 1 are not shown.</string>
     <string name="per_quality_title">How reliable is this?</string>
     <string name="per_quality_text">A note like this never changes a score. Repeat this part when you have quiet time.</string>
-    <string name="per_all_scales">All %1$d in order</string>
     <string name="per_show_all">Show all %1$d</string>
     <string name="per_show_less">Show fewer</string>
-    <string name="per_code">Your pattern: %1$s</string>
     <string name="per_own_average">Compared with your own average</string>
     <string name="per_sheets_line">Real self %1$s, expected %2$s</string>
     <string name="per_everyday">Everyday</string>

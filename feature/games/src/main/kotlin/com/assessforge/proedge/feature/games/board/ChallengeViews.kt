@@ -65,6 +65,7 @@ import com.assessforge.proedge.ui.question.BoardScreen
 import com.assessforge.proedge.ui.question.DigitPad
 import com.assessforge.proedge.ui.question.Mark
 import com.assessforge.proedge.ui.tabular
+import com.assessforge.proedge.ui.sides
 import com.assessforge.proedge.ui.tr
 import com.assessforge.proedge.ui.R as UiR
 import id.psychotez.board.DigitBoard
@@ -146,7 +147,7 @@ class DotsView @Inject constructor() : BoardScreen<DotsTask, DotsState>(DotsBoar
             step < task.steps -> {
                 val pair = task.patterns[step / 2]; Muted(tr(R.string.gam_mirror_ask))
                 Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) { Pattern(pair.left); Pattern(pair.right) }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { for ((yes, name) in listOf(true to R.string.gam_mirror_yes, false to R.string.gam_mirror_no)) SideButton(tr(name), Modifier.weight(1f)) { onState(state.copy(step = step + 1, mirror = state.mirror + yes)) } }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { for ((yes, name) in sides(true to R.string.gam_mirror_yes, false to R.string.gam_mirror_no)) SideButton(tr(name), Modifier.weight(1f)) { onState(state.copy(step = step + 1, mirror = state.mirror + yes)) } }
             }
             else -> {
                 Muted(tr(R.string.gam_dots_tap, state.taps.size, task.dots.size)); Field(task, { i -> state.taps.indexOf(i).takeIf { it >= 0 }?.let { "${it + 1}" } }, { if (it in state.taps) Mark.CHOSEN else Mark.NONE }, open = open) { i -> if (i !in state.taps && state.taps.size < task.dots.size) onState(state.copy(taps = state.taps + i)) }
@@ -183,8 +184,8 @@ class MotionView @Inject constructor() : BoardScreen<MotionTask, MotionState>(Mo
         Words(if (review) tr(R.string.gam_motion_yours, state.slides.size, task.best) else tr(R.string.gam_motion_count, state.slides.size), weight = FontWeight.SemiBold)
         var held by rememberSaveable { mutableStateOf<Int?>(null) }; val c = App.colors
         BoxWithConstraints(Modifier.widthIn(max = 372.dp).fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(c.surface).border(2.dp, c.ink, RoundedCornerShape(8.dp))) {
-            val cell = maxWidth / MotionTask.SIDE; val px = with(LocalDensity.current) { cell.toPx() }; val out = remember(task) { Animatable(0f) }
-            LaunchedEffect(done) { if (done) out.animateTo((MotionTask.SIDE - task.ballCol).toFloat(), tween(700, easing = LinearEasing)) else out.snapTo(0f) }
+            val cell = maxWidth / MotionTask.SIDE; val px = with(LocalDensity.current) { cell.toPx() }; val out = remember(task) { Animatable(0f) }; val calm = App.calm
+            LaunchedEffect(done) { val end = (MotionTask.SIDE - task.ballCol).toFloat(); if (done && !calm) out.animateTo(end, tween(700, easing = LinearEasing)) else out.snapTo(if (done) end else 0f) }
             Canvas(Modifier.fillMaxSize()) { for (i in 1 until MotionTask.SIDE) { drawLine(c.outline.copy(alpha = 0.3f), Offset(i * px, 0f), Offset(i * px, size.height), 1f); drawLine(c.outline.copy(alpha = 0.3f), Offset(0f, i * px), Offset(size.width, i * px), 1f) }
                 val y = (task.ballRow + 0.5f) * px; drawLine(c.accent, Offset(size.width - 3.dp.toPx(), y - px / 2), Offset(size.width - 3.dp.toPx(), y + px / 2), 6.dp.toPx()); drawCircle(c.accent, px * 0.32f, Offset((task.ballCol + 0.5f + out.value) * px, y)) }
             for (i in slabs.indices) Block(slabs[i], MotionBoard.room(task, slabs, i), cell, px, i == held, open && !done, i, { held = if (held == i) null else i }) { slide(i, it) }

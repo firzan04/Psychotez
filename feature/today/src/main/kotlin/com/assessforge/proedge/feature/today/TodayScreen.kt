@@ -140,14 +140,16 @@ class TodayModel @Inject constructor(private val engine: EngineStore, private va
     private fun act(step: suspend () -> Unit) { viewModelScope.launch { step() } }
 }
 
+/** @param news something that the app has to say before anything else */
 @Composable
-fun TodayScreen(go: TodayNavigation, language: @Composable RowScope.() -> Unit, snackbar: SnackbarHostState, model: TodayModel = hiltViewModel()) {
+fun TodayScreen(go: TodayNavigation, language: @Composable RowScope.() -> Unit, snackbar: SnackbarHostState, news: (@Composable () -> Unit)? = null, model: TodayModel = hiltViewModel()) {
     val loaded by model.state.collectAsStateWithLifecycle(); val steps by model.steps.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) { model.refresh(); onPauseOrDispose { } }
     ScreenFrame(tr(R.string.today_title), actions = { IconAction(UiR.drawable.ic_settings, tr(R.string.training_title), onClick = go::training); language() }, snackbar = snackbar) { modifier ->
         val s = loaded ?: return@ScreenFrame Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         val t = s.today
         CardList(modifier) {
+            news?.let { item(key = "news") { it() } }
             s.open?.let { item(key = "open") { OpenCard(it, go, model) } }
             t.openCheck?.let { c -> item(key = "open-check") { InfoCard(border = App.colors.accent) {
                 CardTitle(tr(R.string.open_title)); Words(tr(UiR.string.check_of, tr(c.domain.label))); Muted(tr(R.string.open_check_text))
