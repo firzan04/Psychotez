@@ -8,6 +8,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.assessforge.proedge.core.importer.LibraryNotice
 import dagger.hilt.android.EntryPointAccessors
+import id.psychotez.content.db.ImportJobEntity
+import id.psychotez.content.db.SourceFileEntity
 import id.psychotez.content.imports.CapturedFigure
 import id.psychotez.content.imports.QuestionFile
 import id.psychotez.content.imports.sha256
@@ -17,9 +19,11 @@ import id.psychotez.content.model.ContentJson
 import id.psychotez.content.model.ItemBody
 import id.psychotez.content.model.ItemDraft
 import id.psychotez.content.model.ItemStatus
+import id.psychotez.content.model.JobState
 import id.psychotez.content.model.Lang
 import id.psychotez.content.model.Option
 import id.psychotez.content.model.Response
+import id.psychotez.content.model.Rights
 import id.psychotez.content.model.Run
 import id.psychotez.content.model.VectorFigure
 import id.psychotez.content.model.VectorOp
@@ -109,6 +113,16 @@ class QuestionFileTest {
         waitFor("Harbour test"); assertTrue("the card for an empty library is gone", !sees("So far only the sample questions")); picture("practise")
         tap("The whole harbour test"); waitFor("Start"); picture("brief"); tapButton("Start"); waitFor("Start"); tapButton("Start")
         waitFor(hasContentDescription("Flag this question"), 6_000); waitFor("Which shape fits?"); picture("run")
+    }
+
+    /** Books wait in a queue of their own. A question file that is being saved at that moment is not one of them. */
+    @Test fun theQueueOfBooksLeavesAQuestionFileAlone() = runBlocking {
+        val dao = parts.content().imports(); suspend fun job(sha: String, path: String?, state: JobState, at: Long) = dao.begin(SourceFileEntity(sha, sha, 1, 0, null, path, Rights.OWN_WORK, at), ImportJobEntity(0, sha, "", 0, state, null, at, null))
+        suspend fun shown() = parts.content().library().jobs().first().filter { it.state != JobState.DONE }.map { it.name to it.state }
+        val saving = job("questions", null, JobState.RUNNING, 50); assertNull(dao.nextJob()); assertEquals(emptyList<Any>(), shown())
+        val book = job("book", "book.pdf", JobState.QUEUED, 60); assertEquals(book, dao.nextJob()!!.id)
+        dao.closeUnfinished(50, "FILE_GONE", 70); assertEquals("it began in this run of the app", JobState.RUNNING, dao.job(saving)!!.state)
+        dao.closeUnfinished(51, "FILE_GONE", 70); assertEquals(listOf("book" to JobState.QUEUED, "questions" to JobState.FAILED), shown()); assertEquals("FILE_GONE", dao.job(saving)!!.failureCode)
     }
 
     @Test fun aZipThatBeginsWithABookIsStillAZip() = walk.through {

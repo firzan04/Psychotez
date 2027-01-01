@@ -104,7 +104,7 @@ fun LibraryScreen(go: LibraryNavigation, model: LibraryViewModel = hiltViewModel
         CardList(modifier) {
             item(key = "search") { SearchField(query) { model.query.value = it } }
             if (query.isNotBlank()) { searchResults(found, go); return@CardList }
-            items(state.work.notices, key = { "n${it.id}" }) { NoticeCard(it, go::tests) { model.dismiss(it.id) } }
+            // What goes on right now comes first. A ZIP with many books leaves several notices, and its progress would stand far below them.
             for (name in state.work.copies) item(key = "c$name") { InfoCard { CardTitle(name); LinearProgressIndicator(Modifier.fillMaxWidth()); Muted(tr(R.string.import_copying)) } }
             state.work.running?.let { run ->
                 item(key = "running") {
@@ -116,6 +116,7 @@ fun LibraryScreen(go: LibraryNavigation, model: LibraryViewModel = hiltViewModel
                     }
                 }
             }
+            items(state.work.notices, key = { "n${it.id}" }) { NoticeCard(it, go::tests) { model.dismiss(it.id) } }
             items(state.openJobs, key = { "j${it.id}" }) { JobView(it, model) }
             if (state.isEmpty) item(key = "empty") {
                 InfoCard {

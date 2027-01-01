@@ -59,6 +59,7 @@ class LibraryRepository @Inject constructor(
     private val questions: QuestionFiles,
 ) {
     private val dao = db.imports()
+    private val began = System.currentTimeMillis()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, error -> Log.e(TAG, "library job failed: ${error::class.simpleName}") })
     private val copying = Mutex()
 
@@ -260,6 +261,7 @@ class LibraryRepository @Inject constructor(
     suspend fun cleanUp() = withContext(Dispatchers.IO) { files.withLock { tidy() } }
 
     private suspend fun tidy() {
+        dao.closeUnfinished(began, ImportFailure.FILE_GONE.name, now())
         val assets = dao.orphanAssets()
         for (part in assets.chunked(500)) dao.dropAssets(part.map { it.sha256 })
         assets.mapNotNull { it.filePath }.forEach { folders.pictures.resolve(it).delete() }

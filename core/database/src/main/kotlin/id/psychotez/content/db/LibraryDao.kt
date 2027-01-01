@@ -124,7 +124,7 @@ interface LibraryDao {
     fun sections(bankId: String): Flow<List<SectionCard>>
 
     @Query("""SELECT j.id, j.source_sha256, f.display_name, j.profile_id, j.state, j.failure_code, j.finished_at, j.report
-              FROM import_job j JOIN source_file f ON f.sha256 = j.source_sha256 ORDER BY j.id DESC""")
+              FROM import_job j JOIN source_file f ON f.sha256 = j.source_sha256 WHERE j.state <> 'RUNNING' OR f.stored_path IS NOT NULL ORDER BY j.id DESC""")
     fun jobs(): Flow<List<JobCard>>
 
     @Query("""SELECT j.id, j.source_sha256, f.display_name, j.profile_id, j.state, j.failure_code, j.finished_at, j.report

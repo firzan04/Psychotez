@@ -280,9 +280,17 @@ interface ImportDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putCandidates(rows: List<ImportCandidateEntity>)
     @Insert suspend fun addIssues(rows: List<ImportIssueEntity>)
 
-    /** A job that Android stopped is still RUNNING and comes first. A PAUSED one waits for an answer of the user. */
-    @Query("SELECT * FROM import_job WHERE state IN ('QUEUED', 'RUNNING') ORDER BY state = 'RUNNING' DESC, created_at, id LIMIT 1")
+    /**
+     * A job that Android stopped is still RUNNING and comes first. A PAUSED one waits for an answer of the user.
+     * Question files and sheets are saved at once and keep no copy of their file, so the queue has nothing to read for them.
+     */
+    @Query("""SELECT j.* FROM import_job j JOIN source_file f ON f.sha256 = j.source_sha256 WHERE j.state IN ('QUEUED', 'RUNNING') AND f.stored_path IS NOT NULL
+              ORDER BY j.state = 'RUNNING' DESC, j.created_at, j.id LIMIT 1""")
     suspend fun nextJob(): ImportJobEntity?
+    /** The app ended while it saved a file of which it keeps no copy. Only the user can add that one again. */
+    @Query("""UPDATE import_job SET state = 'FAILED', failure_code = :code, finished_at = :now
+              WHERE state = 'RUNNING' AND created_at < :began AND source_sha256 IN (SELECT sha256 FROM source_file WHERE stored_path IS NULL)""")
+    suspend fun closeUnfinished(began: Long, code: String, now: Long)
 
     @Query("SELECT page FROM import_page WHERE job_id = :jobId AND state = 'PENDING' ORDER BY page")
     suspend fun pendingPages(jobId: Long): List<Int>
