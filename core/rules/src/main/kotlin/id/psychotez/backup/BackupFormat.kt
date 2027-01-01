@@ -108,8 +108,8 @@ val NOT_IN_BACKUP: Map<String, String> = mapOf(
 /** The settings travel beside the tables. */
 const val SETTINGS_PART = "settings"
 
-/** assessforge-2027-01-04-0930.zip */
-fun backupName(at: LocalDateTime) = "assessforge-${at.format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm", Locale.ROOT))}.zip"
+/** psychotez-2027-01-04-0930.zip */
+fun backupName(at: LocalDateTime) = "psychotez-${at.format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm", Locale.ROOT))}.zip"
 
 /** What the user has decided about questions. It is kept beside the answers, because the question bank is never backed up. */
 enum class DecisionKind {

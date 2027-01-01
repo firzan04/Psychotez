@@ -82,6 +82,12 @@
     <string name="drill_result">%1$d benar, %2$d salah</string>
     <string name="drill_none">Belum ada yang dijawab, jadi nggak dihitung.</string>
     <string name="drill_note">Kecepatan kamu dicatat sendiri, terpisah dari ukuran kemampuan.</string>
+    <string name="drill_speed">%1$s jawaban benar per menit</string>
+    <string name="drill_before">Terakhir %1$s, paling bagus %2$s</string>
+    <string name="drill_accuracy">Lebih dari seperlima salah. Pelan sedikit sampai hampir semua benar, baru tambah kecepatan.</string>
+    <string name="drill_faster">Hampir semuanya benar, jadi berikutnya kamu bisa coba lebih cepat.</string>
+    <string name="drill_chart">Dari latihan ke latihan</string>
+    <string name="drill_rate">Benar per menit</string>
     <string name="block_sprint">Lari cepat</string>
     <string name="block_sprint_text">Satu tes pendek dengan waktu asli. Pilih salah satu.</string>
     <string name="block_mock">Simulasi mini</string>
@@ -95,6 +101,8 @@
     <string name="finished_title">Beres!</string>
     <string name="finished_short">Rencananya habis</string>
     <string name="finished_short_text">Waktunya belum cukup buat paket ini, karena ada bagian yang dilewati atau soalnya kurang.</string>
+    <string name="finished_questions">Semua soal hari ini</string>
+    <string name="finished_counts">%1$d benar, %2$d belum tepat</string>
     <string name="finished_back">Kembali</string>
     <string name="training_title">Setelan latihan</string>
     <string name="calendar_title">Kalender</string>
@@ -210,6 +218,6 @@
     <string name="widget_offer_no">Nggak usah</string>
     <string name="widget_steps_title">HP kamu nggak nanya apa-apa?</string>
     <string name="widget_step_1">Tekan lama bagian kosong di layar utama.</string>
-    <string name="widget_step_2">Ketuk <i>Widget</i>, lalu cari AssessForge Pro Edge.</string>
+    <string name="widget_step_2">Ketuk <i>Widget</i>, lalu cari Psychotez.</string>
     <string name="widget_step_3">Seret salah satu dari tiga pilihan ke tempatnya.</string>
 </resources>

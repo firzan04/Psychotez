@@ -10,9 +10,9 @@
     <string name="mark_right">benar</string>
     <string name="mark_wrong">salah</string>
     <string name="mark_missed">harusnya ini juga benar</string>
-    <string name="right_one">jawaban benar</string>
     <string name="right_too">juga benar</string>
     <string name="right_answer">Jawaban benar: %1$s</string>
+    <string name="right_several">Soal ini punya lebih dari satu jawaban benar. Salah satu saja sudah dihitung benar.</string>
     <string name="choose_exactly">%1$d dari %2$d dipilih</string>
     <string name="choose_any">Pilih semua yang cocok. %1$d dipilih</string>
     <string name="key_delete">Hapus angka terakhir</string>
@@ -183,18 +183,28 @@
     </plurals>
     <string name="compare_time_same">Waktu per soalnya sama</string>
     <string name="time_title">Waktu per soal</string>
-    <string name="time_text">Tiap batang membandingkan waktumu dengan waktu yang seharusnya.</string>
-    <string name="time_limit">target</string>
-    <string name="time_one">Soal %1$d: %2$s dari %3$s</string>
+    <string name="time_text">Tiap batang itu satu soal. Garis yang melintang itu waktu yang seharusnya.</string>
+    <string name="time_text_plain">Tiap batang itu satu soal.</string>
+    <string name="time_average">Rata-rata %1$s, targetnya %2$s</string>
+    <string name="time_average_plain">Rata-rata %1$s per soal</string>
+    <string name="time_legend_used">waktumu</string>
+    <string name="time_legend_long">dua kali target atau lebih</string>
+    <string name="time_legend_target">target</string>
+    <string name="time_legend_open">nggak dijawab</string>
+    <string name="time_cut">Panah berarti batangnya lebih panjang dari gambarnya.</string>
+    <string name="time_one">Soal %1$d: %2$s, target %3$s</string>
+    <string name="time_one_plain">Soal %1$d: %2$s</string>
     <string name="time_question">Soal</string>
     <string name="time_used">Waktumu</string>
     <string name="time_target">Target</string>
-    <string name="time_sinks">Ini makan waktu minimal dua kali lipat dari seharusnya:</string>
+    <string name="time_result">Hasil</string>
     <string name="time_spoken_none">Batang untuk waktu tiap soal. Nggak ada yang makan waktu dua kali lipat.</string>
     <plurals name="time_spoken">
         <item quantity="other">Batang untuk waktu tiap soal. %1$d soal makan waktu minimal dua kali lipat.</item>
     </plurals>
+    <string name="open_short">Buka</string>
     <string name="time_open">Buka soal %1$d</string>
+    <string name="pace_title">Cepat dan tepat</string>
     <string name="pace_secure">Aman</string>
     <string name="pace_slow">Benar, tapi lambat</string>
     <string name="pace_hasty">Buru-buru</string>
@@ -208,6 +218,71 @@
     <string name="report_ask">Ada yang salah dengan soal ini?</string>
     <string name="report_text">Soal ini nggak dihitung dan masuk daftar periksa di Perpustakaan.</string>
     <string name="report_yes">Laporkan</string>
+    <string name="insight_title">Yang bisa kamu tingkatkan</string>
+    <string name="insight_fine">Hasil sesi ini</string>
+    <plurals name="insight_few">
+        <item quantity="other">Cuma %1$d soal yang bisa dinilai, jadi faktor kebetulannya masih besar.</item>
+    </plurals>
+    <string name="insight_basics">Cuma %1$d dari %2$d yang benar</string>
+    <string name="insight_basics_do">Baca dulu pembahasannya. Lalu latih lagi jenis soal yang sama tanpa waktu. Kecepatan menyusul.</string>
+    <string name="insight_weak">Paling lemah: %1$s, benar %2$d dari %3$d</string>
+    <string name="insight_weak_do">Buka yang salah dan cari langkah mana yang keliru. Lalu latih jenis ini saja.</string>
+    <string name="insight_practise">Latih jenis ini</string>
+    <string name="insight_practise_none">Soal jenis ini sudah habis.</string>
+    <plurals name="insight_open">
+        <item quantity="other">%1$d soal nggak dijawab</item>
+    </plurals>
+    <string name="insight_open_do">Jawaban salah nggak mengurangi nilai di sini. Pilih sesuatu di semua soal sebelum waktunya habis.</string>
+    <string name="insight_open_costs">Jawaban salah mengurangi nilai di sini. Jawab kalau kamu bisa mencoret beberapa pilihan, sisanya biarkan kosong.</string>
+    <plurals name="insight_sinks">
+        <item quantity="other">%1$d soal makan waktu minimal dua kali lipat, total kelebihan %2$s</item>
+    </plurals>
+    <string name="insight_sinks_wrong">%1$d di antaranya tetap salah. Kalau jatah waktu satu soal habis, pilih jawaban terbaikmu dan lanjut.</string>
+    <string name="insight_sinks_right">Jawabannya nggak salah, tapi di tes waktu ini bakal kurang di belakang. Cari cara yang lebih singkat di pembahasannya.</string>
+    <plurals name="insight_rushed">
+        <item quantity="other">%1$d jawaban salah diberikan kurang dari setengah waktunya</item>
+    </plurals>
+    <string name="insight_rushed_do">Waktunya masih ada. Baca soalnya sekali lagi sebelum menjawab.</string>
+    <string name="insight_fading">Paruh pertama: benar %1$d dari %2$d. Paruh kedua: %3$d dari %4$d</string>
+    <string name="insight_fading_do">Soal belakangan bisa lebih sulit. Kalau nggak, berarti kamu capek atau kehabisan waktu. Latih sesi penuh dengan tempo yang stabil.</string>
+    <string name="insight_slow">%1$d dari %2$d jawaban benarmu lewat dari waktunya</string>
+    <string name="insight_slow_do">Caranya sudah kamu kuasai. Sekarang latih pakai waktu.</string>
+    <string name="insight_good">Benar %1$d dari %2$d, dan nggak ada yang menonjol lemah</string>
+    <string name="insight_good_do">Berikutnya ambil tes yang lebih sulit, atau jenis yang sudah lama nggak kamu latih.</string>
+    <string name="insight_even">Benar %1$d dari %2$d, tanpa satu titik lemah yang jelas</string>
+    <string name="insight_even_do">Kesalahannya menyebar. Baca pembahasan yang salah, lalu kerjakan sekali lagi.</string>
+    <string name="insight_time">Nggak ada soal yang jauh lebih lama dari seharusnya</string>
+    <string name="insight_time_do">Pertahankan tempo ini.</string>
+    <plurals name="insight_more">
+        <item quantity="other">dan %1$d lagi</item>
+    </plurals>
+    <string name="kinds_title">Jenis soal</string>
+    <string name="kinds_right">benar %1$d dari %2$d</string>
+    <string name="kinds_time">%1$s per soal, target %2$s</string>
+    <string name="kinds_time_plain">%1$s per soal</string>
+    <string name="kinds_before">sebelumnya: benar %1$d%%</string>
+    <plurals name="kinds_more">
+        <item quantity="other">Tampilkan %1$d jenis lagi</item>
+    </plurals>
+    <string name="course_title">Dari awal sampai akhir</string>
+    <string name="course_text">Berapa yang benar di tiap seperempat sesi. Soal belakangan bisa lebih sulit.</string>
+    <string name="course_spoken">Empat batang untuk jawaban benar di tiap seperempat sesi.</string>
+    <string name="course_one">Soal %1$d sampai %2$d: benar %3$d dari %4$d, %5$s per soal</string>
+    <string name="course_part">Soal</string>
+    <string name="course_right">Benar</string>
+    <string name="course_time">Per soal</string>
+    <string name="sessions_title">Sesi demi sesi</string>
+    <string name="sessions_same">Semua saat kamu menyelesaikan tes ini.</string>
+    <string name="sessions_kinds">Sesi dengan jenis soal yang sama. Cuma jenis ini yang dihitung.</string>
+    <string name="sessions_days">Latihan harianmu. Soalnya makin sulit saat kamu makin jago, jadi persentase benarnya bisa tetap sama.</string>
+    <string name="sessions_first">Ini sesi pertama yang bisa dibandingkan. Setelah sesi berikutnya, di sini kelihatan perubahan jawaban benar dan waktumu.</string>
+    <string name="sessions_spoken">Satu garis untuk jawaban benar dan satu garis untuk waktu per soal, dari %1$d sesi terakhirmu.</string>
+    <string name="runs_spoken">Satu garis untuk “%1$s” dari %2$d sesi terakhirmu.</string>
+    <string name="sessions_right">Jawaban benar</string>
+    <string name="sessions_time">Waktu per soal</string>
+    <string name="sessions_day">Hari</string>
+    <string name="sessions_one">%1$s: benar %2$d%%</string>
+    <string name="sessions_one_time">%1$s: %2$s</string>
     <string name="result_wrong_again">Ulangi yang salah</string>
     <string name="result_wrong_text">Soal ulangan menambah waktu latihan, tapi nggak mengubah perkiraan.</string>
     <plurals name="result_remarked">

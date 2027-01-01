@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -79,8 +80,8 @@ internal fun CellsArea(r: Response.Cells, answer: Answer.Cells, open: Boolean, k
                     val at = (row - 1) * r.cols + col - 1; val id = "r${row}c$col"; val label = r.labels.getOrNull(at).orEmpty(); val asset = r.assets.getOrNull(at)
                     val chosen = id in answer.ids; val mark = Mark.of(chosen, key?.let { if (chosen) id in it.ids || id in it.also else id in it.ids && !counted }); val word = mark.word?.let { tr(it).toString() }
                     val name = label.ifBlank { tr(R.string.cell_place, row, col).toString() }; val shape = RoundedCornerShape(8.dp)
-                    Box(
-                        Modifier.size(side, if (wide) 52.dp else side).clip(shape).background(if (mark == Mark.CHOSEN) App.colors.accent.copy(alpha = if (asset == null) 1f else 0.2f) else App.colors.surface)
+                    Box(Modifier.size(side, if (wide) 52.dp else side)) { Box(
+                        Modifier.fillMaxSize().clip(shape).background(if (mark == Mark.CHOSEN) App.colors.accent.copy(alpha = if (asset == null) 1f else 0.2f) else mark.ground())
                             .border(BorderStroke(if (mark == Mark.NONE) 1.dp else 3.dp, mark.color()), shape)
                             .toggleable(chosen, open, Role.Checkbox) {
                                 tooMany = !chosen && r.exactly != null && answer.ids.size >= r.exactly!!
@@ -94,8 +95,7 @@ internal fun CellsArea(r: Response.Cells, answer: Answer.Cells, open: Boolean, k
                             color = if (mark == Mark.CHOSEN && asset == null) App.colors.onAccent else if (asset != null) App.colors.inkSoft else App.colors.ink, weight = if (chosen) FontWeight.Bold else FontWeight.Medium,
                             style = (if (asset != null) MaterialTheme.typography.labelSmall else if (wide) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge).tabular(),
                         )
-                        mark.icon?.let { Icon(painterResource(it), null, Modifier.align(Alignment.TopEnd).size(18.dp), tint = mark.color()) }
-                    }
+                    }; CornerSign(mark) }
                 }
             }
         }
@@ -113,7 +113,7 @@ internal fun PairsArea(r: Response.Pairs, answer: Answer.Pairs, open: Boolean, k
         for (member in r.members) {
             val number = answer.pairs.indexOfFirst { member.id in it }; val chosen = number >= 0 || member.id == answer.open
             val mark = if (right == null) Mark.of(chosen, null) else if (number < 0) Mark.NONE else Mark.of(true, answer.pairs[number].toSet() in right)
-            Pick(chosen, mark, several = true, open, Modifier.width(100.dp), onClick = {
+            Pick(chosen, mark, several = true, open, Modifier.width(100.dp), corner = true, onClick = {
                 onAnswer(when {
                     number >= 0 -> answer.copy(pairs = answer.pairs - listOf(answer.pairs[number]))
                     answer.open == null -> answer.copy(open = member.id)
@@ -126,7 +126,7 @@ internal fun PairsArea(r: Response.Pairs, answer: Answer.Pairs, open: Boolean, k
             }
         }
     }
-    if (key != null) { val names = r.members.associate { it.id to it.text }; RightAnswer(key.pairs.joinToString(", ") { p -> p.joinToString("–") { names[it] ?: it } }) }
+    if (key != null && (answer.pairs.size < key.pairs.size || answer.pairs.any { it.toSet() !in right.orEmpty() })) { val names = r.members.associate { it.id to it.text }; RightAnswer(key.pairs.joinToString(", ") { p -> p.joinToString("–") { names[it] ?: it } }) }
 }
 
 // ---- order ----
@@ -153,7 +153,7 @@ private fun OrderRow(member: Label, at: Int, ids: List<String>, open: Boolean, k
         if (from != to) change(Answer.Order(order.toMutableList().apply { add(to, removeAt(from)) }))
     }
     Row(
-        Modifier.zIndex(if (shift != 0f) 1f else 0f).graphicsLayer { translationY = shift }.onSizeChanged { height = it.height }.fillMaxWidth().clip(shape).background(App.colors.surface)
+        Modifier.zIndex(if (shift != 0f) 1f else 0f).graphicsLayer { translationY = shift }.onSizeChanged { height = it.height }.fillMaxWidth().clip(shape).background(if (mark == Mark.CHOSEN) App.colors.surface else mark.ground())
             .border(BorderStroke(if (mark == Mark.CHOSEN) 1.dp else 2.dp, mark.color()), shape).defaultMinSize(minHeight = 56.dp).padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -173,7 +173,7 @@ private fun OrderRow(member: Label, at: Int, ids: List<String>, open: Boolean, k
             IconAction(R.drawable.ic_down, tr(R.string.move_down, member.text), enabled = at < ids.lastIndex) { move(1) }
             IconAction(R.drawable.ic_close, tr(R.string.take_out, member.text)) { onAnswer(Answer.Order(ids - member.id)) }
             if (!left) Handle()
-        } else mark.icon?.let { Icon(painterResource(it), null, tint = mark.color()) }
+        } else SignBadge(mark)
     }
 }
 

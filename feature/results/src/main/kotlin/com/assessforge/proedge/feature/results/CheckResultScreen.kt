@@ -15,6 +15,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.assessforge.proedge.core.engine.EngineStore
+import com.assessforge.proedge.core.engine.PastAnswer
+import com.assessforge.proedge.core.session.PastWork
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.CardList
 import com.assessforge.proedge.ui.CardTitle
@@ -27,6 +29,7 @@ import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.Words
+import com.assessforge.proedge.ui.insightCards
 import com.assessforge.proedge.ui.label
 import com.assessforge.proedge.ui.tr
 import com.assessforge.proedge.ui.trCount
@@ -35,15 +38,26 @@ import id.psychotez.engine.AbilityDomain
 import id.psychotez.engine.EngineParams
 import id.psychotez.progress.CheckKind
 import id.psychotez.progress.CheckRow
+import id.psychotez.review.Basis
+import id.psychotez.review.Insight
+import id.psychotez.review.Timed
 import javax.inject.Inject
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 @HiltViewModel
-class CheckResultModel @Inject constructor(saved: SavedStateHandle, engine: EngineStore) : ViewModel() {
+class CheckResultModel @Inject constructor(saved: SavedStateHandle, engine: EngineStore, past: PastWork) : ViewModel() {
     val id: String = checkNotNull(saved["check"])
+    /** Where the time went. Right and wrong say little in a Check, because it looks for questions of which half go wrong. */
+    class Times(val answers: List<PastAnswer>, val timed: List<Timed>, val insight: Insight)
+    private val mutableTimes = MutableStateFlow<Times?>(null); val times: StateFlow<Times?> = mutableTimes.asStateFlow()
+    init { viewModelScope.launch { val s = engine.sitting(id); if (s.answers.isNotEmpty()) mutableTimes.value = Times(s.answers, s.timed, past.of(s.timed, Basis.MEASURED, s.at)) } }
     /** @property before the result in the same field that came before this one. @property next what is left to measure at the start */
     data class State(val check: CheckRow, val before: CheckRow?, val next: AbilityDomain?)
     val state = combine(engine.finishedChecks, engine.today) { all, today ->
@@ -54,7 +68,7 @@ class CheckResultModel @Inject constructor(saved: SavedStateHandle, engine: Engi
 
 @Composable
 fun CheckResultScreen(go: ResultsNavigation, model: CheckResultModel = hiltViewModel()) {
-    val loaded by model.state.collectAsStateWithLifecycle()
+    val loaded by model.state.collectAsStateWithLifecycle(); val times by model.times.collectAsStateWithLifecycle()
     ScreenFrame(tr(R.string.result_title), go::back) { modifier ->
         val s = loaded ?: return@ScreenFrame Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }; val c = s.check; val shown = Shown.of(c).takeIf { c.used }
         CardList(modifier) {
@@ -69,6 +83,7 @@ fun CheckResultScreen(go: ResultsNavigation, model: CheckResultModel = hiltViewM
             } }
             val before = s.before?.let(Shown::of)
             if (shown != null && before != null) item(key = "before") { InfoCard { CardTitle(tr(R.string.result_before)); RangeBar(before.value, before.from, before.to); Words(before.text()); Words(tr(if (!shown.differs(before)) R.string.result_same else if (shown.value > before.value) R.string.result_up else R.string.result_down), weight = FontWeight.Medium) } }
+            times?.let { t -> insightCards(t.insight, t.timed, { go.sitting(model.id, t.answers[it].position) }, go::skill) }
             item(key = "next") { InfoCard {
                 s.next?.let { d -> MainButton(tr(R.string.result_next, tr(d.label)), Modifier.fillMaxWidth()) { go.check(d, true) } }
                 SideButton(tr(R.string.result_answers), Modifier.fillMaxWidth()) { go.sitting(c.checkId) }; SideButton(tr(R.string.result_done), Modifier.fillMaxWidth(), onClick = go::back)

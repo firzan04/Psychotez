@@ -24,6 +24,8 @@ interface ResultsNavigation {
     fun history(day: LocalDate?)
     /** @param at opens one of its questions */
     fun sitting(id: String, at: Int? = null)
+    /** Questions of one book, or of one section of it, once more. */
+    fun practiseAgain(bank: String, section: String?)
     fun result(runner: Runner, runId: String)
     fun run(runner: Runner, runId: String)
     fun daily()

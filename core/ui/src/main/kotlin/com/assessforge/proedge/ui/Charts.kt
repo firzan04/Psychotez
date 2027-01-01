@@ -63,13 +63,14 @@ class ChartTable(val head: List<CharSequence>, val rows: List<List<CharSequence>
 /**
  * A chart with its title, its sentence and its table.
  * @param drawn false shows only the table, because fewer than three points make no picture
+ * @param above and [below] stand outside of the picture, so that the screen reader and a finger can reach them
  */
 @Composable
-fun ChartCard(title: CharSequence, sentence: CharSequence, table: ChartTable, note: CharSequence? = null, drawn: Boolean = table.rows.size >= LEAST, chart: @Composable () -> Unit) = InfoCard {
+fun ChartCard(title: CharSequence, sentence: CharSequence, table: ChartTable, note: CharSequence? = null, drawn: Boolean = table.rows.size >= LEAST, above: @Composable () -> Unit = {}, below: @Composable () -> Unit = {}, chart: @Composable () -> Unit) = InfoCard {
     val context = LocalContext.current; val reader = remember(context) { context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true }
     var open by rememberSaveable { mutableStateOf(reader) }
-    CardTitle(title); if (note != null) Muted(note)
-    if (drawn) Box(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.clearAndSetSemantics { contentDescription = sentence.toString() }) { chart() }
+    CardTitle(title); above(); if (note != null) Muted(note)
+    if (drawn) Box(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.clearAndSetSemantics { contentDescription = sentence.toString() }) { chart() }; if (drawn) below()
     if (!drawn || open) TableView(table)
     if (drawn) SideButton(tr(if (open) R.string.chart_hide else R.string.chart_table)) { open = !open }
 }
@@ -91,11 +92,11 @@ class ChartBar(val value: Double, val label: String?, val spoken: CharSequence, 
 /**
  * Columns that stand on zero. A tap says what one of them means.
  * @param limit a value to compare with, and its name
- * @param onPick set when a tap leads somewhere. It then gets the number of the column
+ * @param top the end of the scale, where the columns themselves do not say it, such as 100 percent
  */
 @Composable
-fun ColumnChart(bars: List<ChartBar>, modifier: Modifier = Modifier, height: Dp = 150.dp, limit: Pair<Double, String>? = null, axis: (Double) -> String = ::plain) {
-    var picked by remember(bars.size) { mutableIntStateOf(bars.lastIndex) }; val kit = kit(); val s = remember(bars, limit) { scale(maxOf(bars.maxOf { it.value }, limit?.first ?: 0.0)) }
+fun ColumnChart(bars: List<ChartBar>, modifier: Modifier = Modifier, height: Dp = 150.dp, limit: Pair<Double, String>? = null, top: Double? = null, axis: (Double) -> String = ::plain) {
+    var picked by remember(bars.size) { mutableIntStateOf(bars.lastIndex) }; val kit = kit(); val s = remember(bars, limit) { top?.let { Scale(it, listOf(0.0, it / 2, it)) } ?: scale(maxOf(bars.maxOf { it.value }, limit?.first ?: 0.0)) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         bars.getOrNull(picked)?.let { Words(it.spoken, weight = FontWeight.Medium) }
         Canvas(Modifier.fillMaxWidth().height(height * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)).pointerInput(bars) { detectTapGestures { at -> val p = plot(size.width.toFloat(), size.height.toFloat(), kit, s.steps.map(axis)); picked = ((at.x - p.left) / (p.width / bars.size)).toInt().coerceIn(0, bars.lastIndex) } }) {
@@ -110,6 +111,60 @@ fun ColumnChart(bars: List<ChartBar>, modifier: Modifier = Modifier, height: Dp 
             limit?.let { (v, name) -> val t = kit.measure(name); drawLine(kit.c.inkSoft, Offset(p.left, y(v)), Offset(p.right, y(v)), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))); val at = Offset(p.right - t.size.width, y(v) - t.size.height); drawRect(kit.c.surface.copy(alpha = 0.85f), at, Size(t.size.width.toFloat(), t.size.height.toFloat())); drawText(t, topLeft = at) }
             under(kit, p, bars.mapIndexed { i, b -> b.label to p.left + slot * (i + 0.5f) })
         }
+    }
+}
+
+/** What came out of one question. */
+enum class Outcome { RIGHT, WRONG, EMPTY, NONE }
+/** One question in a picture of times. @property target the seconds that it should take, or null. @property spoken what a tap on it says */
+class TimeBar(val number: Int, val seconds: Double, val target: Int?, val outcome: Outcome, val spoken: CharSequence) { val long get() = target != null && seconds >= 2 * target }
+
+/** The top of the picture. One very long answer would press all others flat, so it is cut and gets an arrow. */
+internal fun timeTop(bars: List<TimeBar>): Double {
+    val most = bars.maxOf { it.seconds }; val middle = bars.map { it.seconds }.sorted().let { it[it.size / 2] }
+    return maxOf(most.coerceAtMost(maxOf(3.0 * (bars.maxOfOrNull { it.target ?: 0 } ?: 0), 4 * middle)), (bars.maxOfOrNull { it.target ?: 0 } ?: 0) * 1.15, 4.0)
+}
+/** At most four lines at times that people think in. */
+internal fun timeSteps(top: Double): List<Double> { val step = listOf(1, 2, 5, 10, 15, 20, 30, 60, 90, 120, 180, 300, 600, 900, 1800, 3600).firstOrNull { it * 4 >= top } ?: ceil(top / 4).toInt(); return (0..4).map { it * step.toDouble() }.filter { it <= top + 1e-9 } }
+
+/**
+ * The time of each question in order. A short line across a bar is its target, and a sign below it says how the answer was.
+ * A long session gets several rows with one scale, so that each bar stays wide enough to be seen and touched.
+ * @param picked the bar that the line below the picture speaks about
+ * @param millis the values are thousandths of a second, as in games of reaction
+ */
+@Composable
+fun TimeChart(bars: List<TimeBar>, picked: Int, modifier: Modifier = Modifier, millis: Boolean = false, onPick: (Int) -> Unit) = Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val top = remember(bars) { timeTop(bars) }; val rows = (bars.size + ROW - 1) / ROW; val size = (bars.size + rows - 1) / rows
+    bars.chunked(size).forEachIndexed { i, row -> TimeRow(row, size, top, picked - i * size, if (rows == 1) 170.dp else 130.dp, millis) { onPick(i * size + it) } }
+}
+private const val ROW = 40
+
+@Composable
+private fun TimeRow(bars: List<TimeBar>, places: Int, top: Double, picked: Int, height: Dp, millis: Boolean, onPick: (Int) -> Unit) {
+    val kit = kit(); val steps = remember(top) { if (millis) scale(top).steps.filter { it <= top } else timeSteps(top) }; val names = steps.map { if (millis) plain(it) else clockText(it.toLong()) }; val signs = bars.any { it.outcome != Outcome.NONE }
+    Canvas(Modifier.fillMaxWidth().height(height * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)).pointerInput(bars) { detectTapGestures { at -> val p = plot(size.width.toFloat(), size.height.toFloat(), kit, names); onPick(((at.x - p.left) / (p.width / places)).toInt().coerceIn(0, bars.lastIndex)) } }) {
+        val whole = plot(size.width, size.height, kit, names); val row = if (signs) 14.dp.toPx() else 0f; val p = Rect(whole.left, whole.top, whole.right, whole.bottom - row); fun y(v: Double) = p.bottom - (minOf(v, top) / top * p.height).toFloat()
+        grid(kit, p, steps.mapIndexed { i, x -> names[i] to y(x) })
+        val slot = p.width / places; val wide = minOf(slot - minOf(2.dp.toPx(), slot * 0.25f), 24.dp.toPx())
+        bars.forEachIndexed { i, b ->
+            val x = p.left + slot * i + (slot - wide) / 2; val middle = x + wide / 2; val color = if (b.long) kit.c.warn else kit.c.accent
+            if (b.seconds > 0) column(Rect(x, minOf(y(b.seconds), p.bottom - 1.dp.toPx()), x + wide, p.bottom), if (i == picked) color else color.copy(alpha = 0.6f))
+            if (b.seconds > top * 1.001) { val r = minOf(slot * 0.5f, 5.dp.toPx()); drawPath(Path().apply { moveTo(middle - r, p.top - 2.dp.toPx()); lineTo(middle + r, p.top - 2.dp.toPx()); lineTo(middle, p.top - 2.dp.toPx() - r * 1.3f); close() }, kit.c.ink) }
+            b.target?.let { t -> val line = y(t.toDouble()); drawLine(kit.c.surface, Offset(p.left + slot * i, line), Offset(p.left + slot * (i + 1), line), 4.dp.toPx()); drawLine(kit.c.ink, Offset(p.left + slot * i, line), Offset(p.left + slot * (i + 1), line), 2.dp.toPx()) }
+            sign(b.outcome, Offset(middle, p.bottom + row / 2 + 1.dp.toPx()), minOf(slot * 0.38f, 4.dp.toPx()), kit.c)
+        }
+        under(kit, whole, bars.mapIndexed { i, b -> (if (i == 0 || b.number % 5 == 0) "${b.number}" else null) to p.left + slot * (i + 0.5f) })
+    }
+}
+/** A tick, a cross or an open ring. The shape says it, the colour only helps. */
+internal fun DrawScope.sign(o: Outcome, at: Offset, r: Float, c: AppColors) {
+    val w = (r * 0.55f).coerceAtLeast(1.5.dp.toPx())
+    when (o) {
+        Outcome.RIGHT -> drawPath(Path().apply { moveTo(at.x - r, at.y + r * 0.1f); lineTo(at.x - r * 0.25f, at.y + r * 0.8f); lineTo(at.x + r, at.y - r * 0.75f) }, c.good, style = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        Outcome.WRONG -> { drawLine(c.bad, at - Offset(r, r) * 0.85f, at + Offset(r, r) * 0.85f, w, StrokeCap.Round); drawLine(c.bad, at + Offset(-r, r) * 0.85f, at + Offset(r, -r) * 0.85f, w, StrokeCap.Round) }
+        Outcome.EMPTY -> drawCircle(c.inkSoft, r * 0.85f, at, style = Stroke(w * 0.85f))
+        Outcome.NONE -> Unit
     }
 }
 

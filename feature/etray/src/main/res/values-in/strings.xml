@@ -57,4 +57,27 @@
     <plurals name="mail_left">
         <item quantity="other">%1$d surel tidak dikirim, jadi nilainya 0.</item>
     </plurals>
+    <plurals name="tip_unsent">
+        <item quantity="other">%1$d email nggak pernah dikirim, jadi nggak ada poinnya</item>
+    </plurals>
+    <string name="tip_unsent_do">Email yang baru setengah benar tetap dihitung. Kirim saja yang sudah ada, jangan simpan untuk akhir.</string>
+    <string name="tip_too_late">%1$d dari %2$d email sebenarnya lebih mendesak</string>
+    <string name="tip_too_late_do">Tanya tiga hal berurutan: Ada yang bisa celaka? Ada kewajiban atau tenggat hari ini? Ada yang menunggu kamu?</string>
+    <string name="tip_too_early">%1$d dari %2$d email sebenarnya kurang mendesak</string>
+    <string name="tip_too_early_do">Nada yang keras atau pengirim yang jabatannya tinggi nggak bikin email jadi mendesak. Lihat akibatnya kalau ditunda sampai besok.</string>
+    <string name="tip_order">Email yang kurang mendesak sering keluar lebih dulu</string>
+    <string name="tip_order_do">Baca semua judulnya dulu dan tentukan tingkat mendesaknya. Lalu kerjakan dari jalur paling atas.</string>
+    <string name="tip_best">Respons terbaik ketemu di %1$d dari %2$d email</string>
+    <string name="tip_best_do">Yang terbaik menyelesaikan masalah, mengabari orang yang terkait, dan ada tanggalnya. Baca alasan untuk yang lain di bawah.</string>
+    <string name="tip_worst">Respons terlemah ketemu di %1$d dari %2$d email</string>
+    <string name="tip_worst_do">Yang terlemah sering kali yang mengabaikan risiko atau melempar masalah tanpa mengeceknya.</string>
+    <string name="tip_mail_good">Tingkat mendesak, urutan, dan responsnya sebagian besar benar</string>
+    <string name="tip_mail_good_do">Berikutnya kerjakan dengan waktu simulasi.</string>
+    <string name="mail_times">Waktu per email</string>
+    <string name="mail_times_text">Sampai kamu mengirimnya. Angka di atas batang berarti email itu dapat 3 dari 6 poin atau kurang.</string>
+    <string name="mail_times_spoken">Batang untuk waktu dari %1$d email.</string>
+    <string name="mail_time_one">%1$d. %2$s: %3$s, %4$d dari 6 poin</string>
+    <string name="mail_one">Email</string>
+    <string name="mail_time_points">Poin</string>
+    <string name="mail_runs_text">Cuma latihan selesai dengan waktu yang sama yang dibandingkan.</string>
 </resources>

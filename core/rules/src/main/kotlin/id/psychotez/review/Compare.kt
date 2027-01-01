@@ -38,8 +38,9 @@ enum class Pace { SECURE, SLOW, HASTY, NOT_YET }
  * One question of a result.
  * @property right null when nothing can be right or wrong
  * @property target the seconds that it should take, or null when nobody knows
+ * @property skill the kind of question
  */
-data class Timed(val at: Int, val right: Boolean?, val empty: Boolean, val millis: Long, val target: Int?) {
+data class Timed(val at: Int, val right: Boolean?, val empty: Boolean, val millis: Long, val target: Int?, val skill: String = "") {
     val ratio: Double? get() = target?.takeIf { it > 0 }?.let { millis / 1000.0 / it }
     val pace: Pace? get() { val r = ratio ?: return null; return if (right == null || empty) null else if (right) (if (r <= 1) Pace.SECURE else Pace.SLOW) else if (r <= 1) Pace.HASTY else Pace.NOT_YET }
     /** It took at least twice as long as it should. */

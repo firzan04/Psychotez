@@ -100,6 +100,11 @@ data class SeenRow(val ref: String, val at: Long)
 data class PastRun(val runId: String, val packJson: String, val runNo: Int, val startedAt: Long, val endState: EndState?, val n: Int, val points: Double?, @ColumnInfo(name = "max") val max: Double, val activeMs: Long)
 data class PastSitting(val id: String, val screen: String, val startedAt: Long, val n: Int, val points: Double?, @ColumnInfo(name = "max") val max: Double, val activeMs: Long)
 
+/** One kind of question before some moment. */
+data class SkillCount(val skillId: String, @ColumnInfo(name = "good") val right: Int, val n: Int)
+/** One session in short. @property n questions with a right answer. @property asked questions that were on the screen */
+data class SessionCount(val id: String, val at: Long, @ColumnInfo(name = "good") val right: Int, val n: Int, val asked: Int, val activeMs: Long)
+
 @Dao
 interface ProgressDao {
     @Insert suspend fun addSession(row: SessionRow)
@@ -146,6 +151,26 @@ interface ProgressDao {
               FROM session s LEFT JOIN item i ON i.sessionId = s.id
               WHERE s.screen IN ('DAILY', 'CHECK', 'FREE') AND s.startedAtWall >= :from AND s.startedAtWall < :to GROUP BY s.id ORDER BY s.startedAtWall DESC LIMIT 500""")
     suspend fun sittings(from: Long, to: Long): List<PastSitting>
+    /** How some kinds of questions went in practice before a moment. Checks are left out, because their questions are picked to be hard. */
+    @Query("""SELECT i.skillId, SUM(CASE WHEN i.points > i.maxPoints - 0.001 THEN 1 ELSE 0 END) AS good, COUNT(*) AS n
+              FROM session s JOIN item i ON i.sessionId = s.id
+              WHERE s.startedAtWall >= :from AND s.startedAtWall < :before AND s.screen IN ('QUESTIONS', 'DAILY', 'FREE') AND i.submitted = 1 AND i.points IS NOT NULL AND i.skillId IN (:skills) GROUP BY i.skillId""")
+    suspend fun skillsBefore(skills: List<String>, from: Long, before: Long): List<SkillCount>
+    /** The newest sessions that had at least three questions of some kinds, with only these questions counted. */
+    @Query("""SELECT COALESCE(p.runId, s.id) AS id, MIN(s.startedAtWall) AS at, SUM(CASE WHEN i.points > i.maxPoints - 0.001 THEN 1 ELSE 0 END) AS good, COUNT(*) AS n, COUNT(*) AS asked, SUM(i.activeMs) AS activeMs
+              FROM session s JOIN item i ON i.sessionId = s.id LEFT JOIN pack_part p ON p.sessionId = s.id
+              WHERE s.startedAtWall <= :until AND s.screen IN ('QUESTIONS', 'DAILY', 'FREE') AND i.submitted = 1 AND i.points IS NOT NULL AND i.skillId IN (:skills)
+              GROUP BY COALESCE(p.runId, s.id) HAVING COUNT(*) >= 3 ORDER BY at DESC LIMIT :most""")
+    suspend fun sessionsWith(skills: List<String>, until: Long, most: Int): List<SessionCount>
+    /** The newest runs of one test that came to their end. */
+    @Query("""SELECT r.runId AS id, r.startedAt AS at, COALESCE(SUM(CASE WHEN i.points > i.maxPoints - 0.001 THEN 1 ELSE 0 END), 0) AS good, COUNT(i.points) AS n, COALESCE(SUM(CASE WHEN i.openedMs >= 0 THEN 1 ELSE 0 END), 0) AS asked, COALESCE(SUM(i.activeMs), 0) AS activeMs
+              FROM pack_run r JOIN pack_part p ON p.runId = r.runId JOIN item i ON i.sessionId = p.sessionId
+              WHERE r.packId = :packId AND r.endState = 'FINISHED' AND r.startedAt <= :until GROUP BY r.runId ORDER BY r.startedAt DESC LIMIT :most""")
+    suspend fun sessionsOf(packId: String, until: Long, most: Int): List<SessionCount>
+    /** The newest sittings of the day's plan. One day can have several. */
+    @Query("""SELECT s.id, s.startedAtWall AS at, SUM(CASE WHEN i.points > i.maxPoints - 0.001 THEN 1 ELSE 0 END) AS good, COUNT(i.points) AS n, COUNT(*) AS asked, SUM(i.activeMs) AS activeMs
+              FROM session s JOIN item i ON i.sessionId = s.id WHERE s.screen = 'DAILY' AND s.startedAtWall <= :until GROUP BY s.id ORDER BY s.startedAtWall DESC LIMIT :most""")
+    suspend fun dailySessions(until: Long, most: Int): List<SessionCount>
     @Query("SELECT packId AS ref, MAX(startedAt) AS at FROM pack_run GROUP BY packId") suspend fun lastRuns(): List<SeenRow>
     @Query("DELETE FROM session WHERE id IN (SELECT sessionId FROM pack_part WHERE runId = :runId)") suspend fun dropSessions(runId: String)
     @Query("DELETE FROM pack_run WHERE runId = :runId") suspend fun dropRun(runId: String)

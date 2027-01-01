@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -106,14 +107,14 @@ private fun NumberBox(label: CharSequence, value: String, active: Boolean, mark:
     val shown = shownNumber(value); val spoken = "$label: ${shown.ifEmpty { tr(R.string.field_empty).toString() }}"
     val line = if (mark != Mark.NONE) mark.color() else if (active && open) App.colors.accent else App.colors.outline
     Surface(
-        shape = RoundedCornerShape(10.dp), color = App.colors.surface, contentColor = App.colors.ink, border = BorderStroke(if (mark != Mark.NONE || (active && open)) 2.dp else 1.dp, line),
+        shape = RoundedCornerShape(10.dp), color = mark.ground(), contentColor = App.colors.ink, border = BorderStroke(if (mark != Mark.NONE || (active && open)) 2.dp else 1.dp, line),
         modifier = modifier.clickable(open, role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = spoken; selected = active && open },
     ) {
         Row(Modifier.defaultMinSize(minWidth = 96.dp, minHeight = 52.dp).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (label.isNotEmpty() && !unit) Words(label, color = App.colors.inkSoft)
             Words(shown.ifEmpty { "…" }, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge.tabular(), align = TextAlign.End, color = if (shown.isEmpty()) App.colors.inkSoft else App.colors.ink)
             if (label.isNotEmpty() && unit) Words(label, color = App.colors.inkSoft)
-            mark.icon?.let { Icon(painterResource(it), null, tint = mark.color()) }
+            SignBadge(mark)
         }
     }
 }
@@ -144,14 +145,14 @@ internal fun FieldsArea(r: Response.Fields, answer: Answer.Fields, open: Boolean
             answer.values[field.id].orEmpty(), { set(field.id, it) }, Modifier.fillMaxWidth(), readOnly = !open, singleLine = true,
             label = { Words(field.label.ifBlank { tr(R.string.field_answer) }) },
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-            trailingIcon = markOf(field).takeIf { key != null }?.let { m -> { m.icon?.let { Icon(painterResource(it), tr(m.word!!).toString(), tint = m.color()) } } },
+            trailingIcon = markOf(field).takeIf { key != null }?.let { m -> { val word = m.word?.let { tr(it).toString() }; SignBadge(m, Modifier.semantics { if (word != null) contentDescription = word }) } },
         )
         FieldKind.CHOICE -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Words(field.label, weight = FontWeight.SemiBold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (choice in field.choices) {
                     val chosen = answer.values[field.id] == choice
-                    Chip(choice, chosen, Mark.of(chosen, (key as? AnswerKey.Fields)?.let { choice in it.values[field.id].orEmpty() }), open) { set(field.id, choice) }
+                    Chip(field.shownAs(choice), chosen, Mark.of(chosen, (key as? AnswerKey.Fields)?.let { choice in it.values[field.id].orEmpty() }), open) { set(field.id, choice) }
                 }
             }
         }
@@ -161,7 +162,10 @@ internal fun FieldsArea(r: Response.Fields, answer: Answer.Fields, open: Boolean
 }
 
 @Composable
-internal fun RightAnswer(text: CharSequence) = StatusLine(R.drawable.ic_tick, tr(R.string.right_answer, text), App.colors.good)
+internal fun RightAnswer(text: CharSequence) {
+    val said = tr(R.string.right_answer, text).toString()
+    Row(Modifier.clearAndSetSemantics { contentDescription = said }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { SignBadge(Mark.MISSED); Words(text, weight = FontWeight.SemiBold) }
+}
 
 @Composable
 internal fun SolutionsArea(r: Response.Solutions, answer: Answer.Solutions, open: Boolean, key: AnswerKey.Equations?, onAnswer: (Answer) -> Unit) {
@@ -191,7 +195,7 @@ internal fun SolutionsArea(r: Response.Solutions, answer: Answer.Solutions, open
             else if (rows.size < r.need && full(row)) { change(rows + emptyMap()); activeRow = rows.size; activeName = r.names[0] }
         }) { text -> change(rows.mapIndexed { i, old -> if (i == activeRow) old + (activeName to text) else old }) }
         if (rows.size < r.need) SideButton(tr(R.string.solution_add), enabled = rows.all(::full)) { change(rows + emptyMap()); activeRow = rows.size; activeName = r.names[0] }
-    } else if (key != null) RightAnswer(key.printed.joinToString("; ") { p -> p.entries.joinToString(", ") { "${it.key} = ${it.value}" } })
+    } else if (key != null && score(body, key, answer) < 1.0) RightAnswer(key.printed.joinToString("; ") { p -> p.entries.joinToString(", ") { "${it.key} = ${it.value}" } })
 }
 
 @Composable

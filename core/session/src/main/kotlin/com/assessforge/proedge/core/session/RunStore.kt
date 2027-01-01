@@ -55,7 +55,7 @@ class RunResult(val run: PackRunRow, val pack: Pack, val mode: RunMode, val fact
     fun score(part: Int): Score = pack.score(questions.filter { it.part == part }.map { it.mark })
     val total: Score get() = pack.sections.indices.map(::score).fold(Score.NONE) { a, b -> a + b }
     /** Each question with its time and the time that it should take. */
-    val timed: List<Timed> by lazy { questions.mapIndexed { i, q -> Timed(i, q.mark.right.takeIf { q.mark.fraction != null }, q.mark.empty, q.mark.activeMs, pack.target(q.part, q.position, q.question?.seconds)) } }
+    val timed: List<Timed> by lazy { questions.mapIndexed { i, q -> Timed(i, q.mark.right.takeIf { q.mark.fraction != null }, q.mark.empty, q.mark.activeMs, pack.target(q.part, q.position, q.question?.seconds), q.ref.skill) } }
     /** Right answers among the questions that have one. */
     val share get() = questions.filter { it.mark.fraction != null }.let { q -> Share(q.count { it.mark.right }, q.size) }
     /** Seconds for one question, or null when none was seen. */
@@ -63,6 +63,8 @@ class RunResult(val run: PackRunRow, val pack: Pack, val mode: RunMode, val fact
     /** Questions that were not right, so that they can be practised again. */
     val missed: List<QuestionRef> get() = questions.filter { it.question != null && it.mark.fraction != null && !it.mark.right }.map { it.ref }
     fun session(q: QuestionResult) = "${run.runId}-${q.part}"
+    /** No pack stands behind this run, so there is no page to start it from, and the run before it had other questions. */
+    val loose get() = pack.id.startsWith(RunStore.AGAIN) || pack.id == RunStore.DRILLS
 }
 
 /** Hears about every run that is over, also one that was stopped early. */

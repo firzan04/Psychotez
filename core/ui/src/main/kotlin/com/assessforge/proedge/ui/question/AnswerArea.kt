@@ -5,12 +5,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -30,12 +32,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.BlockView
@@ -56,10 +59,10 @@ import id.psychotez.content.model.Response
 
 enum class RenderMode { ANSWER, REVIEW }
 
-/** How one option, cell or row looks. A colour never stands alone: a sign and a word go with it. */
+/** How one option, cell or row looks. A colour never stands alone: a sign goes with it, and TalkBack says the word. No word ever stands on the answer itself. */
 enum class Mark(internal val icon: Int?, internal val word: Int?) {
     NONE(null, null), CHOSEN(null, null),
-    RIGHT(R.drawable.ic_tick, R.string.mark_right), WRONG(R.drawable.ic_close, R.string.mark_wrong), MISSED(R.drawable.ic_dash, R.string.mark_missed);
+    RIGHT(R.drawable.ic_tick, R.string.mark_right), WRONG(R.drawable.ic_close, R.string.mark_wrong), MISSED(R.drawable.ic_tick, R.string.mark_missed);
 
     companion object {
         fun of(chosen: Boolean, right: Boolean?): Mark = when {
@@ -72,6 +75,21 @@ enum class Mark(internal val icon: Int?, internal val word: Int?) {
 
 @Composable
 fun Mark.color(): Color = when (this) { Mark.NONE -> App.colors.outline; Mark.CHOSEN -> App.colors.accent; Mark.RIGHT, Mark.MISSED -> App.colors.good; Mark.WRONG -> App.colors.bad }
+
+/** The sign of a [mark]: a full circle on what was chosen, and an open one on a right answer that nobody chose. */
+@Composable
+fun SignBadge(mark: Mark, modifier: Modifier = Modifier, size: Dp = 24.dp) {
+    val icon = mark.icon ?: return; val color = mark.color(); val full = mark != Mark.MISSED
+    Box(modifier.size(size).clip(CircleShape).background(if (full) color else App.colors.surface).border(BorderStroke(size / 14, if (full) App.colors.surface else color), CircleShape), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), null, Modifier.size(size * 0.68f), tint = if (full) App.colors.surface else color)
+    }
+}
+/** The sign on the edge of a small card, half outside it, so that it covers nothing of the picture or number. */
+@Composable
+internal fun BoxScope.CornerSign(mark: Mark) = Box(Modifier.matchParentSize()) { SignBadge(mark, Modifier.align(Alignment.TopEnd).offset(7.dp, (-7).dp), 20.dp) }
+/** What lies behind a marked card: a light shade of its colour. */
+@Composable
+internal fun Mark.ground(): Color = when (this) { Mark.NONE, Mark.MISSED -> App.colors.surface; Mark.CHOSEN -> App.colors.accent.copy(alpha = 0.14f); else -> color().copy(alpha = 0.12f).compositeOver(App.colors.surface) }
 
 /**
  * The part of a question that takes the answer. One renderer per kind of response.
@@ -145,33 +163,29 @@ private fun ChoiceArea(r: Response.Choice, type: ItemType, answer: Answer.Choice
     for (row in rows) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         for (option in row) {
             val chosen = option.id in answer.ids; val mark = Mark.of(chosen, good?.let { option.id in it })
-            Pick(chosen, mark, several, open, Modifier.weight(1f), missed = if (counted) R.string.right_too else R.string.right_one, onClick = { tap(option.id) }) {
+            Pick(chosen, mark, several, open, Modifier.weight(1f), word = if (counted && mark == Mark.MISSED) R.string.right_too else mark.word, corner = row.size > 1, onClick = { tap(option.id) }) {
                 if (letters && !option.isSmall()) Letter(if (moved) "${'A' + r.options.indexOf(option)}" else option.id, mark)
                 if (option.isSmall()) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { BlockView(option.blocks) } else BlockView(option.blocks, Modifier.weight(1f), grow = if (option.isPicture()) pictures.grow else 1.3f)
             }
         }
         if (rows.size > 1 && rows[0].size > row.size) Spacer(Modifier.weight(1f))
     }
+    if (!several && good.orEmpty().distinct().size > 1) Muted(tr(R.string.right_several))
 }
 
-/** A card that can be chosen, at least 56 dp high. */
+/** A card that can be chosen, at least 56 dp high. Its sign stands at the end of the row, or with [corner] on the edge, where the card is too small to give up room. */
 @Composable
-fun Pick(chosen: Boolean, mark: Mark, several: Boolean, open: Boolean, modifier: Modifier = Modifier, missed: Int = R.string.right_one, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
-    val shape = RoundedCornerShape(12.dp); val word = mark.word?.let { tr(it).toString() }
+fun Pick(chosen: Boolean, mark: Mark, several: Boolean, open: Boolean, modifier: Modifier = Modifier, word: Int? = mark.word, corner: Boolean = false, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+    val shape = RoundedCornerShape(12.dp); val said = word?.let { tr(it).toString() }
     val action = if (several) Modifier.toggleable(chosen, open, Role.Checkbox) { onClick() } else Modifier.selectable(chosen, open, Role.RadioButton, onClick = onClick)
-    // Nobody chose this one, so it says in words that it was right. Large letters need the whole width for the option itself.
-    val below = LocalDensity.current.fontScale > 1.3f; val told: @Composable () -> Unit = { if (mark == Mark.MISSED) Words(tr(missed), color = App.colors.good, style = MaterialTheme.typography.bodyMedium) }
-    Column(
-        modifier.clip(shape).background(if (mark == Mark.CHOSEN) App.colors.accent.copy(alpha = 0.14f) else App.colors.surface)
-            .border(BorderStroke(if (mark == Mark.NONE) 1.dp else 2.dp, mark.color()), shape)
-            .then(action).semantics { if (word != null) stateDescription = word }.defaultMinSize(minHeight = 56.dp).padding(12.dp), verticalArrangement = Arrangement.Center,
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            content(); if (!below) told()
-            (if (mark == Mark.MISSED) Mark.RIGHT.icon else mark.icon)?.let { Icon(painterResource(it), null, Modifier.size(24.dp), tint = mark.color()) }
-        }
-        if (below) told()
+    @Composable fun Card(outer: Modifier) {
+        Row(
+            outer.clip(shape).background(mark.ground()).border(BorderStroke(if (mark == Mark.NONE) 1.dp else 2.dp, mark.color()), shape)
+                .then(action).semantics { if (said != null) stateDescription = said }.defaultMinSize(minHeight = 56.dp).padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+        ) { content(); if (!corner) SignBadge(mark) }
     }
+    if (corner) Box(modifier, propagateMinConstraints = true) { Card(Modifier); CornerSign(mark) } else Card(modifier)
 }
 
 @Composable
@@ -184,13 +198,13 @@ fun Letter(text: String, mark: Mark) = Box(
 fun Chip(text: CharSequence, chosen: Boolean, mark: Mark = Mark.of(chosen, null), open: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val word = mark.word?.let { tr(it).toString() }
     Surface(
-        color = if (mark == Mark.CHOSEN) App.colors.accent else App.colors.surface, contentColor = if (mark == Mark.CHOSEN) App.colors.onAccent else App.colors.ink,
+        color = if (mark == Mark.CHOSEN) App.colors.accent else mark.ground(), contentColor = if (mark == Mark.CHOSEN) App.colors.onAccent else App.colors.ink,
         shape = RoundedCornerShape(24.dp), border = BorderStroke(if (mark == Mark.NONE) 1.dp else 2.dp, mark.color()),
         modifier = modifier.selectable(chosen, open, Role.RadioButton, onClick = onClick).semantics { if (word != null) stateDescription = word },
     ) {
         Row(Modifier.defaultMinSize(48.dp, 48.dp).padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             Words(text, weight = if (chosen) FontWeight.Bold else null)
-            mark.icon?.let { Icon(painterResource(it), null, Modifier.size(18.dp), tint = mark.color()) }
+            SignBadge(mark, size = 20.dp)
         }
     }
 }

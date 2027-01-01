@@ -3,9 +3,9 @@
     <string name="practice_title">Practice</string>
     <string name="practice_place">Question %1$d of %2$d</string>
     <string name="practice_none">There is nothing to practise here yet.</string>
-    <string name="practice_result">%1$d of %2$d right</string>
-    <string name="practice_result_text">This says how these questions went, and nothing about you compared with other people.</string>
-    <string name="practice_again">Once more</string>
+    <string name="practice_finish">Finish</string>
+    <string name="practice_over">See your result</string>
+    <string name="practice_time">Your time %1$s, target %2$s</string>
     <string name="run_flag">Flag this question</string>
     <string name="run_unflag">Remove the flag</string>
     <string name="run_menu">More</string>

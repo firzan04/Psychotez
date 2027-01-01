@@ -62,7 +62,7 @@ class SettingsScreensTest {
 
     @Test fun privacyAndLicences() = walk.through {
         tapButton("More"); tapButton("Privacy"); waitFor("Answers"); picture("privacy"); waitFor("Google account"); picture("privacy-end"); back()
-        tapButton("About this app and licences"); waitFor("AssessForge Pro Edge"); picture("about"); waitFor("llama.cpp"); picture("about-parts"); app.onAllNodes(hasText("Read the GPL-3.0") and hasClickAction()).onFirst().performScrollTo().performClick(); waitFor("GNU GENERAL PUBLIC LICENSE"); picture("licence")
+        tapButton("About this app and licences"); waitFor("Psychotez"); picture("about"); waitFor("llama.cpp"); picture("about-parts"); app.onAllNodes(hasText("Read the GPL-3.0") and hasClickAction()).onFirst().performScrollTo().performClick(); waitFor("GNU GENERAL PUBLIC LICENSE"); picture("licence")
     }
 
     @Test fun aResultAsFiles() = walk.through { tapButton("Results"); tap("All practice, tests and Checks"); tap("Made test · test 2"); tapButton("Save as file"); waitFor("This test as files"); waitFor("Choose a folder and save"); picture("files") }

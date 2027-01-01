@@ -161,8 +161,28 @@ interface ItemDao {
     }
 }
 
+/** A question of one language, with what it needs to be read in the other one. */
+data class TextRow(
+    val id: String, @ColumnInfo(name = "skill_id") val skillId: String, @ColumnInfo(name = "translation_policy") val policy: TranslationPolicy, @ColumnInfo(name = "stimulus_id") val stimulusId: String?,
+    val lang: Lang, @ColumnInfo(name = "body_json") val bodyJson: String,
+)
+
 @Dao
 interface ImportDao {
+    // ---- the other language ----
+    @Query("""SELECT i.id, i.skill_id, i.translation_policy, i.stimulus_id, b.lang, b.body_json FROM item i JOIN item_body b ON b.item_id = i.id AND b.origin = 'SOURCE'
+              WHERE i.bank_id = :bankId AND i.status <> 'RETIRED' AND i.id > :after ORDER BY i.id LIMIT :limit""")
+    suspend fun textRows(bankId: String, after: String, limit: Int): List<TextRow>
+    @Query("SELECT * FROM item_body WHERE item_id IN (:ids) AND origin <> 'SOURCE'") suspend fun otherBodies(ids: List<String>): List<ItemBodyEntity>
+    @Query("SELECT * FROM explanation WHERE item_id IN (:ids)") suspend fun explanationsOf(ids: List<String>): List<ExplanationEntity>
+    @Query("SELECT * FROM stimulus_body WHERE stimulus_id IN (SELECT id FROM stimulus WHERE bank_id = :bankId)") suspend fun stimulusBodies(bankId: String): List<StimulusBodyEntity>
+    @Query("DELETE FROM item_body WHERE item_id IN (:ids) AND origin = 'MACHINE'") suspend fun dropMachineBodies(ids: List<String>)
+    @Query("DELETE FROM explanation WHERE item_id IN (:ids) AND origin = 'MACHINE'") suspend fun dropMachineExplanations(ids: List<String>)
+    @Query("DELETE FROM stimulus_body WHERE stimulus_id IN (:ids) AND origin = 'MACHINE'") suspend fun dropMachineStimuli(ids: List<String>)
+    @Query("SELECT id FROM bank") suspend fun bankIds(): List<String>
+    @Query("SELECT * FROM bank_section WHERE bank_id = :bankId") suspend fun sectionsOf(bankId: String): List<BankSectionEntity>
+    @Query("UPDATE source_file SET display_name = :name WHERE sha256 = :sha AND display_name <> :name") suspend fun renameSource(sha: String, name: String)
+
     @Upsert suspend fun putSkills(rows: List<SkillEntity>)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun addBank(row: BankEntity): Long
     @Query("UPDATE bank SET source_sha256 = :sha WHERE id = :bankId")

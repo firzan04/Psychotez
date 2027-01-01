@@ -7,7 +7,7 @@ fun AnswerKey.short(body: ItemBody): String {
     val r = body.response
     return when (this) {
         is AnswerKey.Choice -> all.joinToString(" / ") { it.joinToString(", ") }
-        is AnswerKey.Fields -> values.entries.joinToString("; ") { (id, v) -> (r as? Response.Fields)?.fields?.takeIf { it.size > 1 }?.find { it.id == id }?.let { "${it.label.ifBlank { it.id }} = " }.orEmpty() + v.first() }
+        is AnswerKey.Fields -> { val fields = (r as? Response.Fields)?.fields.orEmpty(); values.entries.joinToString("; ") { (id, v) -> val f = fields.find { it.id == id }; f?.takeIf { fields.size > 1 }?.let { "${it.label.ifBlank { it.id }} = " }.orEmpty() + (f?.shownAs(v.first()) ?: v.first()) } }
         is AnswerKey.Equations -> printed.joinToString("; ") { p -> p.entries.joinToString(", ") { "${it.key} = ${it.value}" } }
         is AnswerKey.Cells -> { val c = r as? Response.Cells; ids.joinToString(", ") { cellName(it, c) } + if (also.isEmpty()) "" else also.joinToString(" / ", " (", ")") { cellName(it, c) } }
         is AnswerKey.Pairs -> { val names = (r as? Response.Pairs)?.members.orEmpty().associate { it.id to it.text }; pairs.joinToString(", ") { p -> p.joinToString("–") { names[it] ?: it } } }

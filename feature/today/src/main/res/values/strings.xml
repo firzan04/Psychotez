@@ -82,6 +82,12 @@
     <string name="drill_result">%1$d right, %2$d wrong</string>
     <string name="drill_none">Nothing was answered, so it does not count.</string>
     <string name="drill_note">Your pace is kept on its own, apart from your measured level.</string>
+    <string name="drill_speed">%1$s right answers in a minute</string>
+    <string name="drill_before">Last time %1$s, and %2$s at best</string>
+    <string name="drill_accuracy">More than one in five was wrong. Go a little slower until almost all are right, then speed up.</string>
+    <string name="drill_faster">Almost all were right, so you can try to go faster next time.</string>
+    <string name="drill_chart">Drill by drill</string>
+    <string name="drill_rate">Right in a minute</string>
     <string name="block_sprint">Sprint</string>
     <string name="block_sprint_text">One short test with its real clock. Choose one.</string>
     <string name="block_mock">Mini-mock</string>
@@ -95,6 +101,8 @@
     <string name="finished_title">All done!</string>
     <string name="finished_short">The plan is used up</string>
     <string name="finished_short_text">The time is too short for this tier, because parts were skipped or questions ran out.</string>
+    <string name="finished_questions">All questions of today</string>
+    <string name="finished_counts">%1$d right, %2$d not right</string>
     <string name="finished_back">Back</string>
     <string name="training_title">Training settings</string>
     <string name="calendar_title">Calendar</string>
@@ -220,6 +228,6 @@
     <string name="widget_offer_no">No, thanks</string>
     <string name="widget_steps_title">Did your phone not ask anything?</string>
     <string name="widget_step_1">Touch and hold an empty spot on the home screen.</string>
-    <string name="widget_step_2">Tap Widgets and look for AssessForge Pro Edge.</string>
+    <string name="widget_step_2">Tap Widgets and look for Psychotez.</string>
     <string name="widget_step_3">Drag one of the three to its place.</string>
 </resources>

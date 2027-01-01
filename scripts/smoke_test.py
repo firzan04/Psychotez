@@ -28,7 +28,7 @@ def screen():
     for _ in range(5):
         items = read_screen()
         hung = next((item[0] for item in items if "isn't responding" in item[0]), None)
-        if hung is None or "AssessForge" in hung:
+        if hung is None or "Psychotez" in hung:
             return items
         # The emulator is slow after its start, and Android's own home screen gives up. That is not this app.
         print("closing:", hung)
@@ -84,7 +84,9 @@ def picture(name):
 
 def find(text, below=None, among=None):
     top = below[2] if below else -1
-    hits = [item for item in (among or screen()) if text in item[0] and item[2] >= top]
+    items = among or screen()
+    # Some phones write the buttons of a dialog in capitals.
+    hits = [item for item in items if text in item[0] and item[2] >= top] or [item for item in items if text.upper() in item[0] and item[2] >= top]
     return min(hits, key=lambda item: item[2]) if hits else None
 
 

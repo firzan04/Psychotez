@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the 40 demo questions of the app. All of them were made for AssessForge, none comes from a book or a test.
+"""Writes the 40 demo questions of the app. All of them were made for this app, none comes from a book or a test.
 
 Run: python3 scripts/make_demo.py
 Every answer that can be computed is computed here, so a wrong key stops the script.

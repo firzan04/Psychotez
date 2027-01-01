@@ -24,6 +24,8 @@ internal object SessionModule {
 
     @Provides @Singleton fun mistakes(progress: ProgressDatabase, loader: QuestionLoader, clock: SessionClock) = MistakeBook(progress, loader, clock)
 
+    @Provides @Singleton fun past(progress: ProgressDatabase) = PastWork(progress.progress())
+
     /** Outlives every screen, so that the last answer is still saved when the user closes the app. */
     @Provides @Singleton
     fun runs(progress: ProgressDatabase, practice: PracticeContent, feeder: Feeder, loader: QuestionLoader, clock: SessionClock, listener: RunListener) =

@@ -11,9 +11,9 @@ set "STUB=false"
 if "%~1"=="--stub" (set "STUB=true" & shift)
 set "KIND=%~1"
 if "%KIND%"=="" set "KIND=release"
-if "%KIND%"=="release"   (set "TASK=assembleArm64Release"     & set "DIR=arm64\release"     & set "NAME=AssessForge_Pro_Edge_Release")
-if "%KIND%"=="debug"     (set "TASK=assembleArm64Debug"       & set "DIR=arm64\debug"       & set "NAME=AssessForge_Pro_Edge_Debug")
-if "%KIND%"=="universal" (set "TASK=assembleUniversalRelease" & set "DIR=universal\release" & set "NAME=AssessForge_Pro_Edge_Universal")
+if "%KIND%"=="release"   (set "TASK=assembleArm64Release"     & set "DIR=arm64\release"     & set "NAME=Psychotez_Release")
+if "%KIND%"=="debug"     (set "TASK=assembleArm64Debug"       & set "DIR=arm64\debug"       & set "NAME=Psychotez_Debug")
+if "%KIND%"=="universal" (set "TASK=assembleUniversalRelease" & set "DIR=universal\release" & set "NAME=Psychotez_Universal")
 if not defined TASK (call :fail "unknown build '%KIND%'. Use release, debug or universal." & exit /b 1)
 
 rem ---------- tools ----------

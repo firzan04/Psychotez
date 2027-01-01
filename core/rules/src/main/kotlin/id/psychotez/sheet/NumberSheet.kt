@@ -72,3 +72,14 @@ fun scoreSheet(state: SheetState, intervals: Int): SheetScore {
     val done = state.sums.filter { it.interval < intervals }
     return scoreSheet((0 until intervals).map { i -> done.count { it.interval == i } }, done.count { it.right }, state.corrected)
 }
+
+/** What a number sheet shows to work on, the most useful first. */
+enum class SheetTip { CARRY, WRONG, SLOWER, UNEVEN }
+/** Wrong sums among those of ten or more, and among the others. */
+fun wrongByCarry(sums: List<Sum>): Pair<Pair<Int, Int>, Pair<Int, Int>> { val (over, under) = sums.partition { it.a + it.b >= 10 }; return (over.count { !it.right } to over.size) to (under.count { !it.right } to under.size) }
+fun sheetTips(score: SheetScore, sums: List<Sum>): List<SheetTip> = buildList {
+    val (over, under) = wrongByCarry(sums); fun share(x: Pair<Int, Int>) = if (x.second == 0) 0.0 else x.first.toDouble() / x.second
+    if (sums.isNotEmpty() && sums.count { !it.right } >= 3 && (score.accuracy ?: 1.0) < 0.95) add(if (over.first >= 3 && share(over) >= 2 * share(under)) SheetTip.CARRY else SheetTip.WRONG)
+    if (score.perInterval.size >= 5 && score.endurance <= -0.1 * score.speed) add(SheetTip.SLOWER)
+    if (score.perInterval.size >= 5 && score.steadiness > 0.15 * score.speed) add(SheetTip.UNEVEN)
+}

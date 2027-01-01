@@ -77,6 +77,9 @@ data class SectionStock(val ref: String, val n: Int)
 /** What the library, the search and the review screen show and change. */
 data class PatternCount(val code: String, val n: Int)
 
+/** [twice] of [total] can be read in both languages. */
+data class LanguageCount(val total: Int, val twice: Int)
+
 @Dao
 interface LibraryDao {
     @Query("""SELECT b.id, b.title_id, b.title_en, b.enabled, COUNT(*) AS total,
@@ -117,6 +120,11 @@ interface LibraryDao {
 
     @Query("UPDATE bank SET enabled = :enabled WHERE id = :bankId")
     suspend fun setEnabled(bankId: String, enabled: Boolean)
+
+    /** Of the questions with words in them: how many can be read in both languages? */
+    @Query("""SELECT COUNT(*) AS total, COALESCE(SUM(n > 1), 0) AS twice FROM (SELECT COUNT(DISTINCT b.lang) AS n, MIN(b.lang) AS one FROM item i JOIN item_body b ON b.item_id = i.id
+              WHERE i.bank_id = :bankId AND i.status = 'ACTIVE' AND i.usage = 'PRACTICE' GROUP BY i.id) WHERE n > 1 OR one <> 'ZXX'""")
+    fun languages(bankId: String): Flow<LanguageCount>
 
     @Query("""SELECT s.id, s.title_id, s.title_en, s.skill_id, COUNT(*) AS total, SUM(i.status = 'ACTIVE' AND i.usage = 'PRACTICE') AS active,
                      SUM(i.status IN ('NEEDS_REVIEW', 'UNKEYED')) AS review

@@ -91,7 +91,7 @@ class LookBackScreensTest {
     @Test fun aResultToItsNotes() = walk.through {
         tapButton("Results"); tap("All practice, tests and Checks"); waitFor("Made test · test 2"); picture("history"); tapButton("Tests"); waitFor("Made test · test 1"); assertFalse(sees("Daily practice, ")); tap("Made test · test 2")
         waitFor("Practise the wrong ones again"); picture("result"); waitFor("Compared with last time"); picture("result-2"); waitFor("Time for each question"); waitFor("Not learned yet"); picture("result-time"); tap("Right, but slow"); picture("result-cell")
-        tapButton("Show as table"); waitFor("Target"); picture("result-table");
+        waitFor("Kinds of questions"); picture("result-kinds"); waitFor(hasContentDescription("over your last 2 sessions", substring = true)); picture("result-sessions")
     }
 
     @Test fun aWrongAnswer() = walk.through {

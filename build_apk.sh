@@ -12,9 +12,9 @@ fail() { echo "ERROR: $1" >&2; exit 1; }
 STUB=false
 [ "${1:-}" = "--stub" ] && { STUB=true; shift; }
 case "${1:-release}" in
-  release)   TASK=assembleArm64Release;     DIR=arm64/release;     NAME=AssessForge_Pro_Edge_Release ;;
-  debug)     TASK=assembleArm64Debug;       DIR=arm64/debug;       NAME=AssessForge_Pro_Edge_Debug ;;
-  universal) TASK=assembleUniversalRelease; DIR=universal/release; NAME=AssessForge_Pro_Edge_Universal ;;
+  release)   TASK=assembleArm64Release;     DIR=arm64/release;     NAME=Psychotez_Release ;;
+  debug)     TASK=assembleArm64Debug;       DIR=arm64/debug;       NAME=Psychotez_Debug ;;
+  universal) TASK=assembleUniversalRelease; DIR=universal/release; NAME=Psychotez_Universal ;;
   *) fail "unknown build '$1'. Use release, debug or universal." ;;
 esac
 

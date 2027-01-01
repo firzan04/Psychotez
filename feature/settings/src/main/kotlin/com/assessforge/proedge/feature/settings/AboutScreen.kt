@@ -50,7 +50,7 @@ fun AboutScreen(go: SettingsNavigation, version: String, commit: String) {
     ScreenFrame(tr(R.string.about_title), go::back) { modifier ->
         CardList(modifier) {
             item(key = "app") { InfoCard {
-                CardTitle("AssessForge Pro Edge"); Words(tr(R.string.about_version, version)); if (commit.isNotEmpty()) Muted(tr(R.string.about_commit, commit.take(12)))
+                CardTitle("Psychotez"); Words(tr(R.string.about_version, version)); if (commit.isNotEmpty()) Muted(tr(R.string.about_commit, commit.take(12)))
                 MainButton(tr(R.string.about_source), Modifier.fillMaxWidth()) { open(if (commit.isEmpty()) SOURCE else "$SOURCE/tree/$commit") }
             } }
             item(key = "licence") { InfoCard { CardTitle(tr(R.string.about_licence)); Words(tr(R.string.about_licence_text)); SideButton(tr(R.string.about_read, GPL), Modifier.fillMaxWidth()) { go.licence(GPL) } } }

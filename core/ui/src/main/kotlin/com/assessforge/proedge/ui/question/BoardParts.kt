@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,7 +23,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -44,14 +42,13 @@ fun BoardCell(
     selected: Boolean = mark == Mark.CHOSEN, border: BorderStroke? = null, onClick: () -> Unit, content: @Composable BoxScope.() -> Unit,
 ) {
     val word = mark.word?.let { tr(it).toString() }; val line = border ?: BorderStroke(if (mark == Mark.NONE) 1.dp else 3.dp, mark.color()); val dashed = mark == Mark.MISSED; val color = mark.color()
-    Box(
-        modifier.clip(shape).background(fill).then(if (dashed) Modifier.dashed(color, 3.dp) else Modifier.border(line, shape))
+    Box(modifier, propagateMinConstraints = true) { Box(
+        Modifier.clip(shape).background(fill).then(if (dashed) Modifier.dashed(color, 3.dp) else Modifier.border(line, shape))
             .clickable(open, role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = spoken.toString(); this.selected = selected; if (word != null) stateDescription = word },
         contentAlignment = Alignment.Center,
     ) {
         content()
-        mark.icon?.let { Icon(painterResource(it), null, Modifier.align(Alignment.TopEnd).size(18.dp), tint = color) }
-    }
+    }; CornerSign(mark) }
 }
 
 fun Modifier.dashed(color: Color, width: Dp, corner: Dp = 8.dp) = drawBehind {

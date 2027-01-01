@@ -1,7 +1,8 @@
 # Psychotez
 
 An Android app for practising psychometric tests, assessments and interviews, in Indonesian and English. It works
-offline and is tuned for the POCO M4 Pro 4G. The app is called **AssessForge Pro Edge**.
+offline and is tuned for the POCO M4 Pro 4G. In the code it still has its first name, AssessForge Pro Edge: the
+application ID stays `com.assessforge.proedge`, so that an update keeps your data.
 
 It has nine parts: the foundation, the question library, the practice packs, the daily plan, the personality tests,
 the interviews, the help from AI models, the widgets with the look back, and backup, privacy and access settings:
@@ -10,9 +11,10 @@ the interviews, the help from AI models, the widgets with the look back, and bac
   example, questions at the right level, reviews just before they are forgotten, speed drills and short tests. A streak
   with rest days and freezes counts the days, and a plan for a real test shows the latest time to start it.
 - **Results** shows each ability with its range on a scale of this app, measured by short Checks, the state of every
-  kind of question, and how well the predictions of the app hold. Every test can be opened again: what changed since the
-  last time and whether that can still be chance, time for each question, kinds of mistakes, and a button to practise
-  the wrong ones once more. Trends over 7, 30 and 90 days are charts and tables. Your own tricks go into a notebook.
+  kind of question, and how well the predictions of the app hold. Every session ends with what to improve next, a chart
+  of the time for each question, the kinds of questions compared, and the sessions before it. All of them can be opened
+  again, with a button to practise the wrong ones once more. Trends over 7, 30 and 90 days are charts and tables. Your
+  own tricks go into a notebook.
 - **Widgets** in three sizes show the days in a row, today's ring and the minutes of the week, and start a session with
   one tap. They never show a result, a company or the name of a test.
 - **Your data** stays on the phone. One file holds your answers, results and plans, and brings them to another phone
@@ -24,7 +26,8 @@ the interviews, the help from AI models, the widgets with the look back, and bac
 - **Library** turns PDF question books that you own into questions to practise: it reads the text, the tables and the
   drawings, checks the answer keys, and finds repeats. Scanned books become searchable, and questions of your own come
   in from an Excel file, or with pictures and whole tests from a [question file](docs/question-file.md). One ZIP can
-  bring all of them at once. 40 demo questions are already there.
+  bring all of them at once, also their texts in the other language, so that questions follow the language of the app.
+  40 demo questions are already there.
 - **Practice** runs timed packs in the formats of well-known tests, as a simulation or as training: numerical, verbal
   and logical questions, folded paper and turned shapes, a tap grid, number sheets, an email inbox, 16 short games,
   SQL and JavaScript tasks that run on the phone, and application forms. Most questions are made by rules in this

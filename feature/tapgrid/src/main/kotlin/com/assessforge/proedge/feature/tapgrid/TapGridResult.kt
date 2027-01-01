@@ -28,6 +28,10 @@ import com.assessforge.proedge.core.session.SoloResult
 import com.assessforge.proedge.ui.AwayCard
 import com.assessforge.proedge.ui.CardList
 import com.assessforge.proedge.ui.CardTitle
+import com.assessforge.proedge.ui.ChartBar
+import com.assessforge.proedge.ui.ChartCard
+import com.assessforge.proedge.ui.ChartTable
+import com.assessforge.proedge.ui.ColumnChart
 import com.assessforge.proedge.ui.Fact
 import com.assessforge.proedge.ui.InfoCard
 import com.assessforge.proedge.ui.MainButton
@@ -37,21 +41,30 @@ import com.assessforge.proedge.ui.NoteCard
 import com.assessforge.proedge.ui.ResultCard
 import com.assessforge.proedge.ui.RunButtons
 import com.assessforge.proedge.ui.RunFacts
+import com.assessforge.proedge.ui.RunValue
+import com.assessforge.proedge.ui.RunsCard
 import com.assessforge.proedge.ui.SaveRun
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
+import com.assessforge.proedge.ui.Tip
+import com.assessforge.proedge.ui.TipsCard
 import com.assessforge.proedge.ui.Words
+import com.assessforge.proedge.ui.clockText
 import com.assessforge.proedge.ui.tabular
 import com.assessforge.proedge.ui.tr
 import com.assessforge.proedge.ui.R as UiR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import id.psychotez.progress.EndState
 import id.psychotez.tapgrid.COLS
+import id.psychotez.tapgrid.GridTip
 import id.psychotez.tapgrid.ROWS
 import id.psychotez.tapgrid.SessionScore
+import id.psychotez.tapgrid.Sheet
 import id.psychotez.tapgrid.TARGETS
 import id.psychotez.tapgrid.Trend
 import id.psychotez.tapgrid.fitGrid
+import id.psychotez.tapgrid.gridTips
+import id.psychotez.tapgrid.missedByRows
 import id.psychotez.tapgrid.scoreSession
 import java.text.NumberFormat
 import javax.inject.Inject
@@ -66,24 +79,27 @@ class GridResult(val run: SoloResult) {
     val sheets = run.items.map(TapGridModel::sheet)
     val score: SessionScore = scoreSession(sheets.map { it.result() }, run.pack.seconds?.let { s -> run.session.timeFactor?.let { (s * 1000L * it).toLong() } } ?: sheets.maxOfOrNull { it.closedMs ?: 0 }?.coerceAtLeast(1) ?: 1)
     val closed = sheets.count { it.submitted }
+    val perMinute: Double get() = sheets.map { it.result() }.let { all -> val ms = all.sumOf { it.activeMs }; if (ms <= 0) 0.0 else score.net * 60_000.0 / ms }
 }
 
 @HiltViewModel
 class TapGridResultModel @Inject constructor(saved: SavedStateHandle, private val store: RunStore) : ViewModel() {
     private val runId: String = checkNotNull(saved["run"]); private val mutableResult = MutableStateFlow<GridResult?>(null); val result = mutableResult.asStateFlow()
-    init { viewModelScope.launch { mutableResult.value = withContext(Dispatchers.Default) { store.soloResult(runId)?.let(::GridResult) } } }
+    /** This run and finished ones of the same kind before it, the oldest first. */
+    private val mutableRuns = MutableStateFlow<List<GridResult>>(emptyList()); val runs = mutableRuns.asStateFlow()
+    init { viewModelScope.launch(Dispatchers.Default) { val r = store.soloResult(runId)?.let(::GridResult) ?: return@launch; mutableResult.value = r; mutableRuns.value = store.soloBefore(r.run, 11).map(::GridResult).reversed() + r } }
     fun note(text: String) { viewModelScope.launch { store.saveNote(runId, text) } }
 }
 
 @Composable
 fun TapGridResultScreen(onBack: () -> Unit, onAgain: (String) -> Unit, model: TapGridResultModel = hiltViewModel()) {
-    val result by model.result.collectAsStateWithLifecycle(); var open by rememberSaveable { mutableStateOf<Int?>(null) }; val r = result; val at = open
+    val result by model.result.collectAsStateWithLifecycle(); val runs by model.runs.collectAsStateWithLifecycle(); var open by rememberSaveable { mutableStateOf<Int?>(null) }; val r = result; val at = open
     if (r == null) { ScreenFrame("", onBack) { CircularProgressIndicator(it.padding(32.dp)) }; return }
-    if (at != null && at in r.sheets.indices) { BackHandler { open = null }; SheetReview(r, at, { open = it }) { open = null } } else Summary(r, onBack, onAgain, { open = it }, model::note)
+    if (at != null && at in r.sheets.indices) { BackHandler { open = null }; SheetReview(r, at, { open = it }) { open = null } } else Summary(r, runs, onBack, onAgain, { open = it }, model::note)
 }
 
 @Composable
-private fun Summary(r: GridResult, onBack: () -> Unit, onAgain: (String) -> Unit, onOpen: (Int) -> Unit, onNote: (String) -> Unit) = ScreenFrame(tr(R.string.grid_title), onBack, bottom = { RunButtons { SideButton(tr(UiR.string.result_again), Modifier.weight(1f)) { onAgain(r.run.pack.id) }; MainButton(tr(UiR.string.close), Modifier.weight(1f), onClick = onBack) } }) { modifier ->
+private fun Summary(r: GridResult, runs: List<GridResult>, onBack: () -> Unit, onAgain: (String) -> Unit, onOpen: (Int) -> Unit, onNote: (String) -> Unit) = ScreenFrame(tr(R.string.grid_title), onBack, bottom = { RunButtons { SideButton(tr(UiR.string.result_again), Modifier.weight(1f)) { onAgain(r.run.pack.id) }; MainButton(tr(UiR.string.close), Modifier.weight(1f), onClick = onBack) } }) { modifier ->
     val percent = remember { NumberFormat.getPercentInstance() }; val one = remember { NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 } }; val s = r.score
     CardList(modifier) {
         item(key = "score") {
@@ -95,6 +111,12 @@ private fun Summary(r: GridResult, onBack: () -> Unit, onAgain: (String) -> Unit
                 Fact(tr(R.string.grid_speed), one.format(s.sheetsPerMinute))
             }
         }
+        item(key = "tips") { TipsCard(r.tips()) }
+        if (r.sheets.isNotEmpty()) item(key = "times") { val all = remember(r) { r.sheets.map { it.result() } }; val used = tr(UiR.string.time_used); val wrong = tr(R.string.grid_errors)
+            val bars = all.mapIndexed { i, x -> val n = x.misses + x.falseTaps; ChartBar(x.activeMs / 1000.0, "${i + 1}".takeIf { _ -> i == 0 || (i + 1) % 5 == 0 }, tr(R.string.grid_sheet_time, i + 1, clockText(x.activeMs / 1000), n), "$n".takeIf { n > 0 }) }
+            ChartCard(tr(R.string.grid_times), tr(R.string.grid_times_spoken, all.size), ChartTable(listOf(tr(R.string.grid_one_sheet), used, wrong), all.mapIndexed { i, x -> listOf("${i + 1}", clockText(x.activeMs / 1000), "${x.misses + x.falseTaps}") }), tr(R.string.grid_times_text)) { ColumnChart(bars, axis = { clockText(it.toLong()) }) }
+        }
+        if (runs.isNotEmpty()) item(key = "runs") { RunsCard(runs.map { RunValue(it.run.run.startedAt, it.perMinute, one.format(it.perMinute)) }, tr(R.string.grid_rate), tr(R.string.grid_runs_text)) }
         item(key = "pattern") {
             InfoCard {
                 CardTitle(tr(R.string.grid_pattern)); Muted(tr(R.string.grid_pattern_note))
@@ -108,6 +130,17 @@ private fun Summary(r: GridResult, onBack: () -> Unit, onAgain: (String) -> Unit
         item(key = "files") { SaveRun(r.run.run.runId) }
         item(key = "sheets") { InfoCard { CardTitle(tr(R.string.grid_sheets)); r.sheets.forEachIndexed { i, sheet -> val x = sheet.result(); SideButton(tr(R.string.grid_sheet_line, i + 1, x.hits, x.misses, x.falseTaps), Modifier.fillMaxWidth()) { onOpen(i) } } } }
     }
+}
+
+@Composable
+private fun GridResult.tips(): List<Tip> {
+    val s = score; val percent = remember { NumberFormat.getPercentInstance() }; if (closed == 0) return emptyList()
+    return gridTips(s).map { when (it) {
+        GridTip.EXTRA -> Tip(UiR.drawable.ic_warning, false, tr(R.string.tip_extra, s.falseTaps, percent.format(1 - (s.precision ?: 1.0))), tr(R.string.tip_extra_do))
+        GridTip.MISSED -> { val rows = missedByRows(sheets.filter { x -> x.submitted }.map { x -> Sheet(0, 0, x.numbers) to x.selected }); val worst = rows.indices.maxBy { i -> rows[i].let { (n, all) -> if (all == 0) 0.0 else n.toDouble() / all } }
+            Tip(UiR.drawable.ic_target, false, tr(R.string.tip_missed, s.misses, closed * TARGETS), tr(listOf(R.string.tip_missed_top, R.string.tip_missed_middle, R.string.tip_missed_bottom)[worst])) }
+        GridTip.SLOWER -> Tip(UiR.drawable.ic_down, false, tr(R.string.tip_slower), tr(R.string.tip_slower_do))
+    } }.ifEmpty { listOf(Tip(UiR.drawable.ic_tick, true, tr(R.string.tip_grid_good), tr(R.string.tip_grid_good_do))) }
 }
 
 @Composable

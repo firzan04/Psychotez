@@ -38,6 +38,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import id.psychotez.content.db.BankEntity
 import id.psychotez.content.db.ImportIssueEntity
 import id.psychotez.content.db.JobCard
+import id.psychotez.content.db.LanguageCount
 import id.psychotez.content.db.LibraryDao
 import id.psychotez.content.db.SectionCard
 import javax.inject.Inject
@@ -51,10 +52,10 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class BankViewModel @Inject constructor(saved: SavedStateHandle, dao: LibraryDao, private val library: LibraryRepository) : ViewModel() {
     class Report(val job: JobCard, val counts: SavedCounts, val issues: List<ImportIssueEntity>)
-    class State(val bank: BankEntity?, val sections: List<SectionCard>, val reports: List<Report>)
+    class State(val bank: BankEntity?, val sections: List<SectionCard>, val reports: List<Report>, val languages: LanguageCount)
 
     val bankId: String = checkNotNull(saved["id"])
-    val state: StateFlow<State?> = combine(dao.bank(bankId), dao.sections(bankId), dao.jobsOf(bankId).map { jobs -> jobs.map { Report(it, SavedCounts.of(it.report), dao.issues(it.id, MOST_ISSUES)) } }, ::State)
+    val state: StateFlow<State?> = combine(dao.bank(bankId), dao.sections(bankId), dao.jobsOf(bankId).map { jobs -> jobs.map { Report(it, SavedCounts.of(it.report), dao.issues(it.id, MOST_ISSUES)) } }, dao.languages(bankId), ::State)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setEnabled(on: Boolean) = library.setEnabled(bankId, on)
@@ -73,6 +74,7 @@ fun BankScreen(go: LibraryNavigation, model: BankViewModel = hiltViewModel()) {
         CardList(modifier) {
             item { SwitchRow(tr(R.string.bank_switch), bank?.enabled == true, text = tr(R.string.bank_switch_text), onChange = model::setEnabled) }
             if (now.sections.sumOf { it.active } > 0) item { MainButton(tr(R.string.practise_all), Modifier.fillMaxWidth()) { go.practise(model.bankId, null) } }
+            if (now.languages.twice > 0) item { Muted(tr(R.string.bank_languages, now.languages.twice, now.languages.total)) }
             if (model.bankId == QUESTIONNAIRES) item { MainButton(tr(R.string.bank_questionnaires), Modifier.fillMaxWidth(), onClick = go::personality) }
             items(now.sections, key = { it.id }) { SectionView(it) { go.practise(model.bankId, it.id) } }
             if (now.reports.isNotEmpty()) item { SectionTitle(tr(R.string.report_title)) }

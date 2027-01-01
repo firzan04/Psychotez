@@ -65,7 +65,7 @@ fun PrivacyScreen(go: SettingsNavigation, model: PrivacyModel = hiltViewModel())
             stopped?.let { s -> item(key = "crash") { InfoCard(border = App.colors.warn) {
                 CardTitle(tr(R.string.crash_title)); Words(tr(R.string.crash_text, dayText(s.at)))
                 if (open) Text(s.text, Modifier.horizontalScroll(rememberScrollState()), style = codeStyle()) else SideButton(tr(R.string.crash_show), Modifier.fillMaxWidth()) { open = true }
-                MainButton(tr(R.string.crash_save), Modifier.fillMaxWidth()) { save.launch("assessforge-error.txt") }; SideButton(tr(UiR.string.delete), Modifier.fillMaxWidth(), onClick = model::forget)
+                MainButton(tr(R.string.crash_save), Modifier.fillMaxWidth()) { save.launch("psychotez-error.txt") }; SideButton(tr(UiR.string.delete), Modifier.fillMaxWidth(), onClick = model::forget)
                 saved?.let { if (it) StatusLine(UiR.drawable.ic_tick, tr(R.string.crash_saved), App.colors.good) else WarningLine(tr(R.string.crash_not_saved)) }
             } } }
             item(key = "none") { InfoCard { CardTitle(tr(R.string.privacy_none_title)); Words(tr(R.string.privacy_none)) } }

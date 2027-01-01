@@ -44,10 +44,11 @@ class DemoSet(private val db: ContentDatabase, private val catalogue: Catalogue,
     private val once = Mutex()
 
     /** Puts them in at the first start, and again after an update has changed them. Not after the user has removed them. */
-    suspend fun atStart() { if (db.library().bankRow(bank)?.let { db.library().liveItems(bank) == 0 } != true) install() }
+    suspend fun atStart() { dao.renameSource(sha256(asset()), NAME); if (db.library().bankRow(bank)?.let { db.library().liveItems(bank) == 0 } != true) install() }
 
     suspend fun install() = once.withLock {
         val json = asset(); val hash = sha256(json)
+        dao.renameSource(hash, NAME) // the app had another name once
         if (dao.source(hash) != null && db.library().liveItems(bank) > 0) return@withLock
         val pack = ContentJson.decodeFromString(Pack.serializer(), json)
         val jobId = dao.begin(SourceFileEntity(hash, NAME, json.length.toLong(), 0, bank, null, Rights.OWN_WORK, now()), ImportJobEntity(0, hash, bank, pack.v, JobState.RUNNING, null, now(), null))
@@ -90,7 +91,7 @@ class DemoSet(private val db: ContentDatabase, private val catalogue: Catalogue,
 
     companion object {
         const val BANK = "demo"
-        private const val NAME = "AssessForge Pro Edge"
+        private const val NAME = "Psychotez"
         private const val SECONDS = 60
     }
 }

@@ -2,6 +2,7 @@ package com.assessforge.proedge
 
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,12 +37,13 @@ class ScreensTest {
             waitFor("Question $i of 40")
             answerSomething()
             tap("Check")
-            waitFor("Next")
+            val on = if (i < 40) "Next" else "See your result"; waitFor(on)
             if (i <= 12) picture("demo$i")
-            tap("Next")
+            tap(on)
         }
-        waitFor("of 40 right")
-        picture("result")
+        // Practice by kind ends with the same analysis as a test.
+        waitFor("did not count"); picture("result"); waitFor("Time for each question"); waitFor("Speed and accuracy"); picture("result-time"); waitFor("Kinds of questions"); picture("result-kinds"); waitFor("Session by session"); picture("result-sessions")
+        tapButton("Once more"); waitFor("Question 1 of 40"); assertFalse(sees("Finish")); answerSomething(); tap("Check"); waitFor("Your time"); tapButton("Finish"); waitFor("Once more"); waitFor("1 question could be marked"); back(); waitFor("Try the 40 demo questions")
     }
 
     @Test

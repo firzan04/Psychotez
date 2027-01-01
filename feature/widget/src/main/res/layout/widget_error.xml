@@ -3,4 +3,4 @@
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@drawable/widget_card" android:gravity="center" android:padding="8dp"
-    android:text="@string/widget_old" android:textColor="#FF14181F" android:textSize="14sp" />
+    android:text="@string/widget_old" android:textColor="#FF0B0E1F" android:textSize="14sp" />

@@ -59,8 +59,9 @@ jobs:
       - name: Unit tests
         timeout-minutes: 25
         run: |
-          # Tests that stand still say nothing. After ten minutes the log gets what their threads wait for, three times over.
-          (sleep 600; for i in 1 2 3; do for p in $(pgrep -f GradleWorkerMain); do jcmd "$p" GC.heap_info || true; jstack "$p" | grep -A 60 -E '^"(SDK|Default|WM)' || true; done; sleep 90; done) &
+          # Work that stands still says nothing. After ten minutes the log gets what the threads of the tests and of Gradle itself wait for, three times over.
+          (sleep 600; for i in 1 2 3; do for p in $(pgrep -f GradleWorkerMain); do jcmd "$p" GC.heap_info || true; jstack "$p" | grep -A 60 -E '^"(SDK|Default|WM)' || true; done
+            for p in $(pgrep -f 'GradleDaemon|KotlinCompileDaemon'); do jcmd "$p" GC.heap_info || true; jstack "$p" | grep -A 40 -E '^"(Execution worker|RMI TCP|DefaultDispatcher|ForkJoinPool)' | head -400 || true; done; sleep 90; done) &
           trap "kill $! || true" EXIT
           ./gradlew :core:rules:test :core:assets:testDebugUnitTest :core:audio:testDebugUnitTest \
             :app:testArm64DebugUnitTest --continue --no-configuration-cache
@@ -108,14 +109,14 @@ jobs:
           signer=$("$tools/apksigner" verify --print-certs "$apk" | grep -m1 'certificate DN')
           case "$signer" in *"CN=Android Debug"*) signed=debug-signed ;; *) signed=release-signed ;; esac
           mkdir -p dist
-          name="AssessForge_Pro_Edge_Release_$signed.apk"
+          name="Psychotez_Release_$signed.apk"
           cp "$apk" "dist/$name"
           cp app/build/outputs/mapping/arm64Release/mapping.txt dist/
           (cd dist && sha256sum "$name" > "$name.sha256")
           echo "name=$name" >> "$GITHUB_OUTPUT"
           # More than 5 MB above the last build of main needs a reason in the pull request.
           size=$(wc -c < "dist/$name")
-          before=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '[.artifacts[] | select(.workflow_run.head_branch == "main" and (.name | startswith("AssessForge_Pro_Edge_Release")))][0].size_in_bytes // empty' || true)
+          before=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '[.artifacts[] | select(.workflow_run.head_branch == "main" and (.name | startswith("Psychotez_Release")))][0].size_in_bytes // empty' || true)
           grown="no build of main to compare with"
           if [ -n "$before" ]; then
             grown="$(( (size - before) / 1000 )) kB against main"

@@ -9,6 +9,7 @@ import com.assessforge.proedge.core.engine.Today
 import com.assessforge.proedge.core.engine.Work
 import com.assessforge.proedge.core.importer.ContentPictures
 import com.assessforge.proedge.core.session.MistakeBook
+import com.assessforge.proedge.core.session.PastWork
 import com.assessforge.proedge.core.session.PracticeContent
 import com.assessforge.proedge.core.session.RunStore
 import com.assessforge.proedge.core.session.SessionClock
@@ -29,6 +30,9 @@ import id.psychotez.engine.Kind
 import id.psychotez.pack.Pack
 import id.psychotez.pack.Question
 import id.psychotez.pack.QuestionRef
+import id.psychotez.review.Basis
+import id.psychotez.review.Insight
+import id.psychotez.review.Timed
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -46,7 +50,7 @@ import kotlinx.coroutines.launch
  */
 @HiltViewModel
 class DailyModel @Inject constructor(
-    private val saved: SavedStateHandle, private val engine: EngineStore, private val runs: RunStore, private val content: PracticeContent, private val review: ReviewStore, private val book: MistakeBook, private val clock: SessionClock,
+    private val saved: SavedStateHandle, private val engine: EngineStore, private val runs: RunStore, private val content: PracticeContent, private val review: ReviewStore, private val book: MistakeBook, private val past: PastWork, private val clock: SessionClock,
     val pictures: ContentPictures, views: Set<@JvmSuppressWildcards BoardView>,
 ) : ViewModel() {
     val boards: Map<String, BoardView> = views.associateBy { it.kind }
@@ -55,8 +59,10 @@ class DailyModel @Inject constructor(
     data class Shown(val question: Question, val number: Int, val total: Int, val answer: Answer, val guessed: Boolean = false, val aided: Boolean = false, val feedback: Feedback? = null, val notes: List<String> = emptyList())
     /** @property made the question on the screen, or null before the drill begins and while it is paused */
     data class Drill(val made: Made?, val answer: Answer?, val begun: Boolean, val right: Int, val wrong: Int, val seconds: Int)
-    /** Exactly one of the parts is set when [loaded]. All are null when the plan is finished. */
-    data class State(val loaded: Boolean = false, val work: Work? = null, val shown: Shown? = null, val drill: Drill? = null, val drilled: Drill? = null, val picks: List<Pack> = emptyList(), val today: Today? = null)
+    /** All questions of the day together. @property places the sitting of each one, and its place there */
+    class Day(val timed: List<Timed>, val places: List<Pair<String, Int>>, val insight: Insight)
+    /** Exactly one of the parts is set when [loaded]. All are null when the plan is finished. @property speeds right answers in a minute, in this drill and in those before it */
+    data class State(val loaded: Boolean = false, val work: Work? = null, val shown: Shown? = null, val drill: Drill? = null, val drilled: Drill? = null, val picks: List<Pack> = emptyList(), val today: Today? = null, val day: Day? = null, val speeds: List<Pair<Long, Double>> = emptyList())
 
     private val mutableState = MutableStateFlow(State())
     val state: StateFlow<State> = mutableState.asStateFlow()
@@ -103,7 +109,7 @@ class DailyModel @Inject constructor(
 
     private suspend fun next() {
         saved.remove<String>("checked"); val lang = lang!!; val w = engine.next(lang)
-        if (w == null) { forget(null); mutableState.value = State(true, today = engine.today.first()); return }
+        if (w == null) { forget(null); mutableState.value = State(true, today = engine.today.first()); val d = day(); mutableState.update { if (it.today == null) it else it.copy(day = d) }; return }
         // The same slot shows the same question again after a restart, with the answer as far as it was given.
         val key = w.slot.id + "/" + w.slot.itemId + "/" + w.slot.replaced; val same = saved.get<String>("slot") == key; if (!same) forget(key)
         restart(if (same) active else 0)
@@ -115,6 +121,12 @@ class DailyModel @Inject constructor(
             is Work.Check -> State(true, w)
         }
     }
+    private suspend fun day(): Day? {
+        val all = engine.plannedToday().filter { it.second.answers.isNotEmpty() }.ifEmpty { return null }; val timed = all.flatMap { it.second.timed }.mapIndexed { i, t -> t.copy(at = i) }
+        return Day(timed, all.flatMap { (id, s) -> s.answers.map { id to it.position } }, past.of(timed, Basis.PLANNED, all.last().second.at))
+    }
+    /** A few questions of one kind, straight away. */
+    fun practise(skill: String, onNone: () -> Unit, onRun: (String) -> Unit) { viewModelScope.launch { runs.drill(listOf(skill), lang!!, KIND)?.let(onRun) ?: onNone() } }
     private fun forget(key: String?) {
         for (k in listOf("answer", "guessed", "aided", "right", "wrong", "ref", "checked", "active", "seed")) saved.remove<Any>(k)
         if (key == null) saved.remove<String>("slot") else saved["slot"] = key; saved["id"] = UUID.randomUUID().toString()
@@ -163,8 +175,8 @@ class DailyModel @Inject constructor(
     }
     private fun endDrill() = act {
         val d = state.value.drill ?: return@act; val w = state.value.work as Work.Drill
-        engine.drillDone(w.slot.id, w.slot.ref, d.right, d.wrong, d.made?.seconds ?: saved["each"] ?: 1, d.seconds * 1000L); forget(null); mutableState.value = State(true, w, drilled = d)
+        engine.drillDone(w.slot.id, w.slot.ref, d.right, d.wrong, d.made?.seconds ?: saved["each"] ?: 1, d.seconds * 1000L); forget(null); mutableState.value = State(true, w, drilled = d, speeds = engine.drills(w.slot.ref))
     }
 
-    private companion object { const val PICKS = 3; const val DRILL_LEVEL = 2 }
+    private companion object { const val PICKS = 3; const val DRILL_LEVEL = 2; const val KIND = 10 }
 }

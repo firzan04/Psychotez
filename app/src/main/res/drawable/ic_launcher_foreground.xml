@@ -1,6 +1,6 @@
-<!-- An A made of two forged bars, with a rising mark as its crossbar. -->
+<!-- A P made of a bar and a bow, with a rising mark at its foot. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFF8FAFC" android:pathData="M50,30h8l19,48h-9L54,41.5 40,78h-9z" />
-    <path android:fillColor="#FF22D3EE" android:pathData="M42,68l10,-9 6,5 11,-10v6.5L58,70.5l-6,-5 -10,9z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M38,30h19a15.5,15.5 0 0,1 0,31h-10v17h-9zM47,39v13h9.5a6.5,6.5 0 0,0 0,-13z" />
+    <path android:fillColor="#FFA9B4FF" android:pathData="M52,71l6,-5.5 4.5,4 9,-8.5v6.5L62.5,76l-4.5,-4 -6,5.5z" />
 </vector>

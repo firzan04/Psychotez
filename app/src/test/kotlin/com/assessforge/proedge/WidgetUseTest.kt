@@ -29,7 +29,10 @@ import com.assessforge.proedge.feature.widget.Widgets
 import id.psychotez.engine.Tier
 import id.psychotez.progress.ExamPlanRow
 import id.psychotez.widget.WidgetState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -90,9 +93,10 @@ class WidgetUseTest {
     }
     private fun words(v: android.view.View): List<String> = if (v is TextView) listOf(v.text.toString()) else if (v is android.view.ViewGroup) (0 until v.childCount).flatMap { words(v.getChildAt(it)) } else emptyList()
 
-    @Test fun nothingPrivateInTheFile() = runBlocking {
-        val now = System.currentTimeMillis(); engine.saveExam(ExamPlanRow("x", "Secret title", now + 12 * 86_400_000L, now + 13 * 86_400_000L, "Asia/Jakarta", oneSitting = true, clusterCode = "PET", resultAsked = false, updatedAt = now), emptyList())
-        place(); first.parts.widgets().show(); val text = WidgetFile.place(context).readBytes().decodeToString()
+    @Test fun nothingPrivateInTheFile() {
+        val now = System.currentTimeMillis(); runBlocking { engine.saveExam(ExamPlanRow("x", "Secret title", now + 12 * 86_400_000L, now + 13 * 86_400_000L, "Asia/Jakarta", oneSitting = true, clusterCode = "PET", resultAsked = false, updatedAt = now), emptyList()) }
+        // The widgets draw on the thread of the screen, so this one must not stand still on it.
+        place(); val drawn = CoroutineScope(Dispatchers.IO).launch { first.parts.widgets().show() }; walk.until("the widgets") { drawn.isCompleted }; val text = WidgetFile.place(context).readBytes().decodeToString()
         assertTrue(text, "examOpensAt" in text); for (word in listOf("Secret", "title", "PET", "rating", "score")) assertFalse(word, word in text); assertEquals(12, file()!!.daysToExam(java.time.Instant.ofEpochMilli(now)))
     }
 

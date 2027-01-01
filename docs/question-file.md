@@ -73,3 +73,27 @@ A correction pack changes what the app reads from a PDF book. The one in `core/i
 | `words` | Whole words that the file shows damaged, and how they should read |
 
 A book that is already in the app is read again when a pack changes it. What you answered and decided stays.
+
+## Text packs
+
+A text pack lets questions be read in the other language. It finds every text by its own words, so one line serves each question that has it. A question is only shown in the other language when all of its texts are known. Otherwise it stays as the book has it.
+
+```json
+{
+  "v": 1,
+  "kind": "texts",
+  "id": {"How many workers are needed?": "Berapa pekerja yang diperlukan?"},
+  "en": {"Semua benar": "All are right"},
+  "keep": ["PT Contoh"],
+  "only": {"bank:1.05": {"Right": "Kanan"}}
+}
+```
+
+| Part | Meaning |
+| --- | --- |
+| `id`, `en` | From an English text to the Indonesian one, and the other way round |
+| `keep` | Texts that are the same in both languages, such as names and codes |
+| `only` | The same words need another translation in one question or in one text that several questions share |
+| `tested` | Skills that test words and may be read in the other language all the same. Questions of all others that test a language stay as they are |
+
+Keys and saved answers never change, because only what one sees is translated. Translated texts of a book are as private as the book itself.

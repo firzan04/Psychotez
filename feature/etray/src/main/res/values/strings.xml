@@ -58,4 +58,28 @@
         <item quantity="one">%1$d email was not sent, so it counts 0.</item>
         <item quantity="other">%1$d emails were not sent, so they count 0.</item>
     </plurals>
+    <plurals name="tip_unsent">
+        <item quantity="one">%1$d email was never sent, so it brought no points</item>
+        <item quantity="other">%1$d emails were never sent, so they brought no points</item>
+    </plurals>
+    <string name="tip_unsent_do">An email that is only half right still counts. Send what you have and do not save anything for the end.</string>
+    <string name="tip_too_late">%1$d of %2$d emails are more urgent than you said</string>
+    <string name="tip_too_late_do">Ask three questions in this order: Can somebody get hurt? Is there a duty or a deadline today? Is somebody waiting for you?</string>
+    <string name="tip_too_early">%1$d of %2$d emails are less urgent than you said</string>
+    <string name="tip_too_early_do">A loud tone or a high sender does not make an email urgent. Look at what happens when it waits until tomorrow.</string>
+    <string name="tip_order">Less urgent emails often went out first</string>
+    <string name="tip_order_do">Read all subjects first and set the urgency. Then work from the top lane down.</string>
+    <string name="tip_best">You found the best response in %1$d of %2$d emails</string>
+    <string name="tip_best_do">The best one solves the problem, tells the people concerned and has a date. Read the reasons of the others below.</string>
+    <string name="tip_worst">You found the weakest response in %1$d of %2$d emails</string>
+    <string name="tip_worst_do">The weakest one is often the one that ignores the risk or hands the problem on without checking it.</string>
+    <string name="tip_mail_good">Urgency, order and responses were mostly right</string>
+    <string name="tip_mail_good_do">Next time do it with the clock of the simulation.</string>
+    <string name="mail_times">Time for each email</string>
+    <string name="mail_times_text">Until you sent it. A number on a bar means that the email got 3 of 6 points or fewer.</string>
+    <string name="mail_times_spoken">Bars for the time of %1$d emails.</string>
+    <string name="mail_time_one">%1$d. %2$s: %3$s, %4$d of 6 points</string>
+    <string name="mail_one">Email</string>
+    <string name="mail_time_points">Points</string>
+    <string name="mail_runs_text">Only finished runs with the same time are compared.</string>
 </resources>

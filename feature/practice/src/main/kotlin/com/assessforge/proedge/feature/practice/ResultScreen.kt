@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.assessforge.proedge.core.importer.ContentPictures
 import com.assessforge.proedge.core.session.MistakeBook
+import com.assessforge.proedge.core.session.PastWork
 import com.assessforge.proedge.core.session.Place
 import com.assessforge.proedge.core.session.QuestionResult
 import com.assessforge.proedge.core.session.RunResult
@@ -59,11 +60,11 @@ import com.assessforge.proedge.ui.SaveRun
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.StatusLine
-import com.assessforge.proedge.ui.TimeCard
 import com.assessforge.proedge.ui.Words
 import com.assessforge.proedge.ui.WrongAgainCard
 import com.assessforge.proedge.ui.clockText
 import com.assessforge.proedge.ui.dotted
+import com.assessforge.proedge.ui.insightCards
 import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.question.BoardView
 import com.assessforge.proedge.ui.question.LocalBoards
@@ -85,6 +86,7 @@ import id.psychotez.pack.QuestionRef
 import id.psychotez.pack.Score
 import id.psychotez.progress.EndState
 import id.psychotez.review.Change
+import id.psychotez.review.Insight
 import id.psychotez.review.Mistake
 import id.psychotez.review.Share
 import id.psychotez.review.Tag
@@ -108,49 +110,51 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class ResultModel @Inject constructor(saved: SavedStateHandle, private val store: RunStore, private val book: MistakeBook, private val reviews: ReviewStore, val pictures: ContentPictures, views: Set<@JvmSuppressWildcards BoardView>) : ViewModel() {
+class ResultModel @Inject constructor(saved: SavedStateHandle, private val store: RunStore, private val past: PastWork, private val book: MistakeBook, private val reviews: ReviewStore, val pictures: ContentPictures, views: Set<@JvmSuppressWildcards BoardView>) : ViewModel() {
     /** @property at when the run before this one was */
     class Before(val at: Long, val number: Int, val change: Change, val now: Share)
     private val runId: String = checkNotNull(saved["run"]); val boards = views.associateBy { it.kind }
     private val mutableResult = MutableStateFlow<RunResult?>(null); val result: StateFlow<RunResult?> = mutableResult.asStateFlow()
     private val mutableBefore = MutableStateFlow<Before?>(null); val before: StateFlow<Before?> = mutableBefore.asStateFlow()
+    private val mutableInsight = MutableStateFlow<Insight?>(null); val insight: StateFlow<Insight?> = mutableInsight.asStateFlow()
     private val mutableReported = MutableStateFlow(emptySet<String>()); val reported: StateFlow<Set<String>> = mutableReported.asStateFlow()
     @OptIn(ExperimentalCoroutinesApi::class)
     val tags: StateFlow<Map<Place, List<Tag>>> = mutableResult.filterNotNull().flatMapLatest { r -> book.tags(r.questions.map(r::session).distinct()) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
     init { viewModelScope.launch(Dispatchers.Default) {
         val r = store.result(runId); mutableResult.value = r
-        if (r != null) { book.look(r.run.startedAt); store.before(r)?.let { old -> compare(old.share, r.share, old.pace, r.pace)?.let { mutableBefore.value = Before(old.run.startedAt, old.run.runNo, it, r.share) } } }
+        if (r != null) { mutableInsight.value = past.of(r); book.look(r.run.startedAt); store.before(r)?.let { old -> compare(old.share, r.share, old.pace, r.pace)?.let { mutableBefore.value = Before(old.run.startedAt, old.run.runNo, it, r.share) } } }
     } }
     fun note(text: String) { viewModelScope.launch { store.saveNote(runId, text) } }
     fun tap(at: Place, code: Mistake) { viewModelScope.launch { book.tap(at, code) } }
     fun suggest(at: Place, cause: Cause) { viewModelScope.launch { book.suggest(at, cause) } }
+    /** A few questions of one kind, straight away. */
+    fun practise(skill: String, lang: Lang, onNone: () -> Unit, onRun: (String) -> Unit) { viewModelScope.launch { store.drill(listOf(skill), lang, KIND)?.let(onRun) ?: onNone() } }
     fun report(id: String) { viewModelScope.launch { reviews.report(id); mutableReported.update { it + id } } }
     /** Questions of this run once more, without a clock. */
     fun again(wrongOnly: Boolean, lang: Lang, onRun: (String) -> Unit) { viewModelScope.launch {
         val r = mutableResult.value ?: return@launch; val refs = if (wrongOnly) r.missed else r.questions.filter { it.question != null }.map { it.ref }; val t = r.pack.title
         if (refs.isNotEmpty()) onRun(store.again(r.pack.id, if (r.loose) t else Both("Ulangan: ${t.id}", "Again: ${t.en}"), refs, lang))
     } }
+    private companion object { const val KIND = 10 }
 }
-/** No pack stands behind this run, so there is no page to start it from. */
-private val RunResult.loose get() = pack.id.startsWith(RunStore.AGAIN) || pack.id == RunStore.DRILLS
 
-/** @param onAgain opens the page of a pack. @param onRun opens a run that has just begun. @param onTrick opens the notes about a kind of question, with the answer that they are about */
+/** @param onSkill opens the page of one kind of question. @param onAgain opens the page of a pack. @param onRun opens a run that has just begun. @param onTrick opens the notes about a kind of question, with the answer that they are about */
 @Composable
-fun ResultScreen(onBack: () -> Unit, onAgain: (String) -> Unit, onRun: (String) -> Unit, onTrick: (skill: String, session: String, position: Int) -> Unit, model: ResultModel = hiltViewModel()) {
+fun ResultScreen(onBack: () -> Unit, onAgain: (String) -> Unit, onRun: (String) -> Unit, onTrick: (skill: String, session: String, position: Int) -> Unit, onSkill: (String) -> Unit, model: ResultModel = hiltViewModel()) {
     val result by model.result.collectAsStateWithLifecycle(); var open by rememberSaveable { mutableStateOf<Int?>(null) }; val r = result
     if (r == null) { ScreenFrame("", onBack) { CircularProgressIndicator(it.padding(32.dp)) }; return }
     CompositionLocalProvider(LocalFigures provides model.pictures, LocalBoards provides model.boards) {
         val at = open
         if (at != null && at in r.questions.indices) Review(r, at, model, onTrick, { open = it }) { open = null }
-        else Summary(r, model, onBack, { if (r.loose) model.again(false, r.lang, onRun) else onAgain(r.pack.id) }, { model.again(true, r.lang, onRun) }) { open = it }
+        else Summary(r, model, onBack, { if (r.loose) model.again(false, r.lang, onRun) else onAgain(r.pack.id) }, { model.again(true, r.lang, onRun) }, onSkill, onRun) { open = it }
     }
 }
 
 @Composable
-private fun Summary(r: RunResult, model: ResultModel, onBack: () -> Unit, onAgain: () -> Unit, onWrongAgain: () -> Unit, onOpen: (Int) -> Unit) = ScreenFrame(runName(r.pack.title.of(langOf()), r.run.runNo), onBack, bottom = {
+private fun Summary(r: RunResult, model: ResultModel, onBack: () -> Unit, onAgain: () -> Unit, onWrongAgain: () -> Unit, onSkill: (String) -> Unit, onRun: (String) -> Unit, onOpen: (Int) -> Unit) = ScreenFrame(runName(r.pack.title.of(langOf()), r.run.runNo), onBack, bottom = {
     RunButtons { SideButton(tr(UiR.string.result_again), Modifier.weight(1f), onClick = onAgain); MainButton(tr(UiR.string.close), Modifier.weight(1f), onClick = onBack) }
 }) { modifier ->
-    val format = remember { NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 } }; val lang = langOf(); val total = r.total; val before by model.before.collectAsStateWithLifecycle(); val tags by model.tags.collectAsStateWithLifecycle()
+    val format = remember { NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 } }; val lang = langOf(); val total = r.total; val before by model.before.collectAsStateWithLifecycle(); val tags by model.tags.collectAsStateWithLifecycle(); val insight by model.insight.collectAsStateWithLifecycle()
     CardList(modifier) {
         item(key = "total") {
             ResultCard {
@@ -165,10 +169,11 @@ private fun Summary(r: RunResult, model: ResultModel, onBack: () -> Unit, onAgai
                 if (r.remarked > 0) StatusLine(UiR.drawable.ic_edit, trCount(UiR.plurals.result_remarked, r.remarked), App.colors.accent)
             }
         }
-        if (r.missed.isNotEmpty()) item(key = "wrong") { WrongAgainCard(onWrongAgain) }
-        before?.let { b -> item(key = "before") { CompareCard(b.change, b.now, listOf(tr(UiR.string.run_name, r.pack.title.of(lang), b.number), dayText(b.at)).dotted()) } }
-        if (r.pack.sections.size > 1) item(key = "parts") { InfoCard { CardTitle(tr(R.string.result_parts)); r.pack.sections.forEachIndexed { i, s -> val score = r.score(i); Column { Words(s.title.of(lang), weight = FontWeight.Medium); if (score.all > 0) Counts(score); if (score.unscored > 0) Muted(tr(R.string.result_unscored, score.unscored)) } } } }
-        item(key = "time") { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { TimeCard(r.timed, onOpen) } }
+        insightCards(insight, r.timed, onOpen, onSkill, { skill, none -> model.practise(skill, r.lang, none, onRun) }) {
+            if (r.missed.isNotEmpty()) item(key = "wrong") { WrongAgainCard(onWrongAgain) }
+            before?.let { b -> item(key = "before") { CompareCard(b.change, b.now, listOf(tr(UiR.string.run_name, r.pack.title.of(lang), b.number), dayText(b.at)).dotted()) } }
+            if (r.pack.sections.size > 1) item(key = "parts") { InfoCard { CardTitle(tr(R.string.result_parts)); r.pack.sections.forEachIndexed { i, s -> val score = r.score(i); Column { Words(s.title.of(lang), weight = FontWeight.Medium); if (score.all > 0) Counts(score); if (score.unscored > 0) Muted(tr(R.string.result_unscored, score.unscored)) } } } }
+        }
         if (tags.isNotEmpty()) item(key = "mistakes") { MistakesCard(tags.values.flatten()) }
         if (r.away.isNotEmpty()) item(key = "away") { AwayCard(r.away.map { it.position + 1 to it.ms }) }
         item(key = "prepare") { remember(r, lang) { r.questions.mapNotNull { q -> q.question?.askWhy(q.answer, lang) } }.let { LocalModelHelp.current?.Prepare(it) } }

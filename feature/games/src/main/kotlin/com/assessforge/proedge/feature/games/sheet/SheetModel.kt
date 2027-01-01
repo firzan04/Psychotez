@@ -90,6 +90,6 @@ class SheetResultModel @Inject constructor(saved: SavedStateHandle, private val 
     /** @property before finished sheets of the same form, length and time, the newest first */
     data class Shown(val now: SheetResult, val before: List<SheetResult>)
     private val mutableResult = MutableStateFlow<Shown?>(null); val result = mutableResult.asStateFlow()
-    init { viewModelScope.launch { mutableResult.value = withContext(Dispatchers.Default) { store.soloResult(runId)?.let { now -> Shown(SheetResult(now), store.soloBefore(now).map(::SheetResult)) } } } }
+    init { viewModelScope.launch { mutableResult.value = withContext(Dispatchers.Default) { store.soloResult(runId)?.let { now -> Shown(SheetResult(now), store.soloBefore(now, 11).map(::SheetResult)) } } } }
     fun note(text: String) { viewModelScope.launch { store.saveNote(runId, text) } }
 }

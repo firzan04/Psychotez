@@ -27,7 +27,7 @@ class BackupFormatTest {
 
     @Test fun theList() {
         val m = Manifest(Manifest.FORMAT, "1.0.0", 7, "2027-01-01T12:00:00Z", Manifest.Includes(personality = true), mapOf("attempt" to Manifest.Part(2, "ab"))); assertEquals(m, Manifest.read(m.write())); assertNull(Manifest.read("{")); assertNull(Manifest.read("[]"))
-        assertEquals("assessforge-2027-01-04-0930.zip", backupName(LocalDateTime.of(2027, 1, 4, 9, 30, 59)))
+        assertEquals("psychotez-2027-01-04-0930.zip", backupName(LocalDateTime.of(2027, 1, 4, 9, 30, 59)))
     }
     @Test fun everyRowComesAfterTheOneItBelongsTo() {
         val order = BACKUP_TABLES.map { it.name }; assertEquals(order, order.distinct())

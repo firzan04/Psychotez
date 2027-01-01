@@ -32,8 +32,12 @@ internal object ImporterModule {
 
     @Provides
     @Singleton
-    fun runner(@ApplicationContext context: Context, database: ContentDatabase, folders: ImportFolders, catalogue: Catalogue, review: ReviewStore): ImportRunner = ImportRunner(
-        database, folders, catalogue, ContentJson.decodeFromString(CorrectionPack.serializer(), context.text("corrections.json")), ::writeWebp, openOcr = { TesseractOcr.open(context) }, decided = { review.applyDecisions() },
+    fun otherLanguage(database: ContentDatabase, folders: ImportFolders) = OtherLanguage(database, folders.texts)
+
+    @Provides
+    @Singleton
+    fun runner(@ApplicationContext context: Context, database: ContentDatabase, folders: ImportFolders, catalogue: Catalogue, review: ReviewStore, other: OtherLanguage): ImportRunner = ImportRunner(
+        database, folders, catalogue, ContentJson.decodeFromString(CorrectionPack.serializer(), context.text("corrections.json")), ::writeWebp, openOcr = { TesseractOcr.open(context) }, decided = { review.applyDecisions() }, translate = { other.apply(it) },
     )
 
     @Provides
@@ -42,7 +46,7 @@ internal object ImporterModule {
 
     @Provides
     @Singleton
-    fun questionFiles(database: ContentDatabase, catalogue: Catalogue, folders: ImportFolders, packs: ProgressDao, review: ReviewStore) = QuestionFiles(database, catalogue, folders, packs, decided = { review.applyDecisions() })
+    fun questionFiles(database: ContentDatabase, catalogue: Catalogue, folders: ImportFolders, packs: ProgressDao, review: ReviewStore, other: OtherLanguage) = QuestionFiles(database, catalogue, folders, packs, decided = { review.applyDecisions() }, translate = { other.apply(it) })
 
     @Provides
     @Singleton

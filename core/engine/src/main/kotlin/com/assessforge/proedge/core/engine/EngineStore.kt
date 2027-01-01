@@ -26,6 +26,7 @@ import id.psychotez.progress.*
 import id.psychotez.review.Minutes
 import id.psychotez.review.Span
 import id.psychotez.review.Speed
+import id.psychotez.review.Timed
 import id.psychotez.review.Trends
 import id.psychotez.review.WeekCount
 import id.psychotez.review.WeekShare
@@ -85,7 +86,9 @@ data class HistoryLine(val id: String, val kind: HistoryKind, val at: Long, val 
 /** One question of a sitting. @property right null when it did not count. @property position its place in the saved session. @property there the question can still be shown */
 class PastAnswer(val ref: QuestionRef, val answer: Given?, val right: Boolean?, val millis: Long, val position: Int, val target: Int?, val timedOut: Boolean, val there: Boolean)
 /** @property screen one of [EngineStore.DAILY], [EngineStore.CHECK] and [EngineStore.FREE], or null when nothing is left of it. @property remarked answers whose key was corrected later */
-class Sitting(val screen: String?, val at: Long, val answers: List<PastAnswer>, val remarked: Int)
+class Sitting(val screen: String?, val at: Long, val answers: List<PastAnswer>, val remarked: Int) {
+    val timed: List<Timed> by lazy { answers.mapIndexed { i, a -> Timed(i, a.right, a.answer == null, a.millis, a.target, a.ref.skill) } }
+}
 
 /** What the page of trends draws. @property checks the results that count, oldest first. @property due reviews that wait today. @property best the field in which practice brings most for the chosen position */
 class TrendData(val day: LocalDate, val minutes: List<Minutes>, val checks: List<CheckRow>, val learned: List<WeekCount>, val success: List<WeekShare>, val speed: List<Speed>, val due: Int, val best: AbilityDomain?)
@@ -446,6 +449,11 @@ class EngineStore(
         }
         Sitting(session?.screen, session?.startedAtWall ?: 0, answers, progress.events(id).filter { it.name == RunStore.REMARKED }.distinctBy { it.position }.size)
     }
+
+    /** All questions of today's plan, whenever they were answered, each with the sitting that holds it. */
+    suspend fun plannedToday(): List<Pair<String, Sitting>> = history(use { coach.day(clock.wall()) }).filter { it.kind == HistoryKind.DAILY && it.questions > 0 }.sortedBy { it.at }.map { it.id to sitting(it.id) }
+    /** Right answers in one minute of a speed drill, the oldest first. */
+    suspend fun drills(skill: String, most: Int = 12): List<Pair<Long, Double>> = dao.drills(skill, most).filter { it.activeMillis > 0 }.map { it.at to it.right * 60_000.0 / it.activeMillis }.reversed()
 
     // ---------- looking back ----------
     private var learned: Pair<String, List<WeekCount>>? = null

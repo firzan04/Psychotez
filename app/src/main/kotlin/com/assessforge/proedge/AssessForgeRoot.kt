@@ -173,7 +173,7 @@ object Routes {
     fun pack(id: String, slot: String? = null, skill: String? = null) = "pack/${Uri.encode(id)}" + query("slot" to slot, "skill" to skill)
     fun check(domain: AbilityDomain?, placement: Boolean, slot: String? = null, check: String? = null) = "check" + query("domain" to domain?.name, "placement" to "$placement", "slot" to slot, "check" to check)
     fun checked(id: String) = "checked/$id"
-    fun sitting(id: String, at: Int? = null) = "sitting/$id" + query("at" to at?.toString())
+    fun sitting(id: String, at: Int? = null, bank: String? = null, section: String? = null) = "sitting/$id" + query("at" to at?.toString(), "bank" to bank, "section" to section)
     const val TRENDS = "trends"; const val MISTAKES = "mistakes"
     fun skill(id: String, session: String? = null, at: Int? = null) = "skill/${Uri.encode(id)}" + query("session" to session, "at" to at?.toString())
     fun history(day: LocalDate?) = "history" + query("day" to day?.toString())
@@ -288,6 +288,8 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
             override fun openCheck(checkId: String) = nav.navigate(Routes.check(null, false, check = checkId))
             override fun pack(packId: String, slot: String?) = nav.navigate(Routes.pack(packId, slot))
             override fun run(runner: Runner, runId: String) = nav.navigate(Routes.run(runner, runId))
+            override fun sitting(id: String, at: Int) = nav.navigate(Routes.sitting(id, at))
+            override fun skill(id: String) = nav.navigate(Routes.skill(id))
             override fun library() = nav.navigate(Routes.LIBRARY)
         }
     }
@@ -300,6 +302,7 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
             override fun skills(domain: AbilityDomain?) = nav.navigate(Routes.skills(domain))
             override fun history(day: LocalDate?) = nav.navigate(Routes.history(day))
             override fun sitting(id: String, at: Int?) = nav.navigate(Routes.sitting(id, at))
+            override fun practiseAgain(bank: String, section: String?) = nav.navigate(Routes.practise(bank, section)) { popUpTo(SITTING) { inclusive = true } }
             override fun result(runner: Runner, runId: String) = nav.navigate(Routes.result(runner, runId))
             override fun run(runner: Runner, runId: String) = nav.navigate(Routes.run(runner, runId))
             override fun daily() = nav.navigate(Routes.DAILY) { launchSingleTop = true }
@@ -385,7 +388,7 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
         composable(Routes.RESULTS) { ResultsScreen(results, language, snackbar) }
         composable("skills?domain={domain}", listOf(maybe("domain"))) { SkillsScreen(results) }
         composable("history?day={day}", listOf(maybe("day"))) { HistoryScreen(results) }
-        composable("sitting/{sitting}?at={at}", listOf(text("sitting"), maybe("at"))) { SittingScreen(results) }
+        composable(SITTING, listOf(text("sitting"), maybe("at"), maybe("bank"), maybe("section"))) { SittingScreen(results) }
         composable(Routes.TRENDS) { TrendsScreen(results) }
         composable(Routes.MISTAKES) { MistakesScreen(results) }
         composable("skill/{skill}?session={session}&at={at}", listOf(text("skill"), maybe("session"), maybe("at"))) { SkillScreen(results) }
@@ -432,7 +435,7 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
         composable("question/{id}", listOf(text("id"))) { QuestionScreen(back) }
         composable("review/{group}", listOf(text("group"))) { ReviewScreen(back) }
         composable("page/{sha}/{page}", listOf(text("sha"), navArgument("page") { type = NavType.IntType })) { BookPageScreen(back) }
-        composable("practise/{bank}?section={section}", listOf(text("bank"), maybe("section"))) { SectionPracticeScreen(back) }
+        composable("practise/{bank}?section={section}", listOf(text("bank"), maybe("section"))) { SectionPracticeScreen(back, { sitting, bank, section -> nav.navigate(Routes.sitting(sitting, bank = bank, section = section)) { popUpTo("practise/{bank}?section={section}") { inclusive = true } } }) }
         composable(Routes.PACKS) { PackListScreen(practice, language, snackbar) }
         composable(PACK, listOf(text("pack"), maybe("slot"), maybe("skill"))) { PackBriefScreen(practice) }
         composable("edit/{pack}", listOf(text("pack"))) { PackEditorScreen(back, toPack) }
@@ -442,7 +445,7 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
             when (runner) { Runner.QUESTIONS -> RunScreen(back, done); Runner.TAP_GRID -> TapGridScreen(back, done); Runner.NUMBER_SHEET -> NumberSheetScreen(back, done); Runner.ETRAY -> EtrayScreen(back, done); Runner.GAMES -> GamesScreen(back, done) }
         }
         composable("result/{runner}/{run}", listOf(text("runner"), text("run"))) { entry ->
-            when (Runner.valueOf(checkNotNull(entry.arguments?.getString("runner")))) { Runner.QUESTIONS -> ResultScreen(back, toPack, { nav.navigate(Routes.run(Runner.QUESTIONS, it)) { popUpTo("result/{runner}/{run}") { inclusive = true } } }, results::skill); Runner.TAP_GRID -> TapGridResultScreen(back, toPack); Runner.NUMBER_SHEET -> NumberSheetResultScreen(back, toPack); Runner.ETRAY -> EtrayResultScreen(back, toPack); Runner.GAMES -> GamesResultScreen(back, toPack) }
+            when (Runner.valueOf(checkNotNull(entry.arguments?.getString("runner")))) { Runner.QUESTIONS -> ResultScreen(back, toPack, { nav.navigate(Routes.run(Runner.QUESTIONS, it)) { popUpTo("result/{runner}/{run}") { inclusive = true } } }, results::skill, { results.skill(it) }); Runner.TAP_GRID -> TapGridResultScreen(back, toPack); Runner.NUMBER_SHEET -> NumberSheetResultScreen(back, toPack); Runner.ETRAY -> EtrayResultScreen(back, toPack); Runner.GAMES -> GamesResultScreen(back, toPack) }
         }
         composable(Routes.FORMS) { FormsListScreen(back, { id, kept -> nav.navigate(Routes.form(id, kept)) }, { nav.navigate(Routes.cv()) }) }
         composable("form/{form}?kept={kept}", listOf(text("form"), navArgument("kept") { type = NavType.BoolType; defaultValue = false })) { FormScreen(back, { nav.navigate(Routes.cv(it)) }) }
@@ -451,6 +454,7 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
 }
 
 private const val FADE_MS = 200
+private const val SITTING = "sitting/{sitting}?at={at}&bank={bank}&section={section}"
 private const val PACK = "pack/{pack}?slot={slot}&skill={skill}"; private const val CHECK = "check?domain={domain}&placement={placement}&slot={slot}&check={check}"; private const val SKILLS = "skills-custom"; private const val ANSWER = "answer/{instrument}"
 
 private fun speak(lang: Lang) = AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(if (lang == Lang.ID) "id" else "en"))

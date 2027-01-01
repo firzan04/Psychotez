@@ -53,7 +53,7 @@ class MediaFiles @Inject constructor(@param:ApplicationContext private val conte
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name + if (video) ".mp4" else ".wav")
             put(MediaStore.MediaColumns.MIME_TYPE, if (video) "video/mp4" else "audio/x-wav")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, (if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_MUSIC) + "/AssessForge")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, (if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_MUSIC) + "/Psychotez")
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val place = if (video) MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) else MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)

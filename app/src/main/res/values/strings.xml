@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">AssessForge Pro Edge</string>
+    <string name="app_name" translatable="false">Psychotez</string>
     <string name="switch_language">Switch to Indonesian</string>
     <string name="pack_ready_snackbar">All done! Pack %1$s is checked and ready.</string>
     <string name="home_intro">Practise for psychometric tests with your own books. Everything stays on this phone.</string>

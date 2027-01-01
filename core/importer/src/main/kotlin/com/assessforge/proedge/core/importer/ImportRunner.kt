@@ -52,6 +52,7 @@ class ImportFolders(root: File) {
     val sources = root.resolve("sources")
     val pictures = root.resolve("pictures")
     val corrections = root.resolve("corrections")
+    val texts = root.resolve("texts")
     fun source(sha256: String) = sources.resolve("$sha256.pdf")
     internal fun marker(sha256: String) = sources.resolve("$sha256.page")
 }
@@ -66,6 +67,8 @@ class ImportRunner(
     private val openOcr: () -> PageOcr,
     /** What the user decided about these questions before is done again. */
     private val decided: suspend () -> Unit = {},
+    /** Gives the questions of a bank their second language. */
+    private val translate: suspend (String) -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val dao = db.imports()
@@ -170,7 +173,7 @@ class ImportRunner(
         saving()
         for (page in pdf.failed) saver.pageFailed(page)
         saver.finish()
-        decided()
+        decided(); translate(questions.bankId)
         dao.setReport(job.id, saver.counts.copy(pagesFailed = pdf.failed.size).toJson())
         dao.closeJob(job.id, JobState.DONE, null, now())
         dao.dropOtherJobs(job.sourceSha256, job.id)

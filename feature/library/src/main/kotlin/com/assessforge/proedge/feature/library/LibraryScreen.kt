@@ -273,6 +273,7 @@ private fun NoticeCard(notice: LibraryNotice, onTests: () -> Unit, onClose: () -
             LibraryNotice.Kind.QUESTIONS_DAMAGED -> tr(R.string.notice_questions_damaged)
             LibraryNotice.Kind.QUESTIONS_NEWER -> tr(R.string.notice_questions_newer)
             LibraryNotice.Kind.FILES_ADDED -> trCount(R.plurals.notice_files, notice.number.toInt())
+            LibraryNotice.Kind.TEXTS_ADDED -> trCount(R.plurals.notice_texts, notice.number.toInt()); LibraryNotice.Kind.TEXTS_DAMAGED -> tr(R.string.notice_texts_damaged)
             LibraryNotice.Kind.BACKUP -> tr(R.string.notice_backup)
             LibraryNotice.Kind.SHEET_REFUSED -> when (notice.details.firstOrNull()) {
                 "NO_HEADERS" -> tr(R.string.sheet_headers); "TOO_MANY_ROWS" -> tr(R.string.sheet_rows); "TOO_LARGE", "TOO_MANY_SHEETS" -> tr(R.string.sheet_large); else -> tr(R.string.notice_not_known)
@@ -288,7 +289,7 @@ private fun NoticeCard(notice: LibraryNotice, onTests: () -> Unit, onClose: () -
     }
 }
 
-private val GOOD = setOf(LibraryNotice.Kind.CORRECTIONS_ADDED, LibraryNotice.Kind.SHEET_ADDED, LibraryNotice.Kind.QUESTIONS_ADDED, LibraryNotice.Kind.FILES_ADDED)
+private val GOOD = setOf(LibraryNotice.Kind.CORRECTIONS_ADDED, LibraryNotice.Kind.SHEET_ADDED, LibraryNotice.Kind.QUESTIONS_ADDED, LibraryNotice.Kind.FILES_ADDED, LibraryNotice.Kind.TEXTS_ADDED)
 private const val PROBLEMS = 12
 
 private fun sheetProblem(kind: String) = when (kind) {

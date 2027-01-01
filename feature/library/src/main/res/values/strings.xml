@@ -52,7 +52,7 @@
     <string name="fail_hang">Some pages did not open in time. Try again when the phone is less busy.</string>
     <string name="fail_gone">The app’s copy of this file is gone. Add the file again.</string>
     <string name="fail_unexpected">Something went wrong in the app (%1$s). Finished parts are kept.</string>
-    <string name="notice_not_known">The app cannot use this file. It takes PDF, Excel, question files, correction packs, and a ZIP with several of them.</string>
+    <string name="notice_not_known">The app cannot use this file. It takes PDF, Excel, question files, correction packs, translations, and a ZIP with several of them.</string>
     <string name="notice_no_space">Not enough storage. Free %1$s first.</string>
     <string name="notice_unreadable">This file cannot be read. Try to save it on the phone first.</string>
     <string name="notice_corrections_damaged">This correction pack is damaged.</string>
@@ -230,5 +230,11 @@
         <item quantity="other">%1$d files were taken out of it. Books are read one after another, also while the app is closed.</item>
     </plurals>
     <string name="notice_backup">This is a backup file. Open Settings, then Backup file, to bring it back.</string>
+    <plurals name="notice_texts">
+        <item quantity="one">%1$d question can be read in both languages now. Books that are still being read get theirs as soon as they are in.</item>
+        <item quantity="other">%1$d questions can be read in both languages now. Books that are still being read get theirs as soon as they are in.</item>
+    </plurals>
+    <string name="notice_texts_damaged">This file with translations is damaged, or it was made for a newer version of the app.</string>
+    <string name="bank_languages">In both languages: %1$d of %2$d. The others stay in the language of the file, most of them because they test that language.</string>
     <string name="notice_open_tests">Open the tests</string>
 </resources>

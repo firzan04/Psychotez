@@ -1,5 +1,6 @@
 package com.assessforge.proedge
 
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -146,7 +147,7 @@ class LargeAssistantTest {
         tapButton("Lainnya"); tap("Pilih model"); picture("hub"); waitFor("Model di HP"); picture("phone"); waitFor("Biaya bulan ini"); picture("costs"); tapButton("Ubah"); picture("key"); waitFor("Claude Haiku 5.5"); picture("key-models")
     }
     @Test fun anExplanation() = walk.through {
-        models.says(Models.claude(Models.explained("Kenaikannya dibagi dengan jumlah di bulan Maret, jadi 15%.", listOf("690 - 600 = 90", "90 / 600 = 15%"), rule = "Kenaikan selalu dibagi dengan nilai awal.", wrong = "Itu bukan hasil dari pembagiannya.", drill = "Latihan persen dengan angka kecil dulu."))); tapButton("Lainnya"); tap("Buka perpustakaan"); tap("soal siap"); tap("Latihan bagian ini"); var tries = 0; while (true) { waitFor("Soal "); answerSomething("Cek"); tapButton("Cek"); waitFor("Lanjut"); if (sees("Jelaskan") || ++tries > 2) break; tapButton("Lanjut") }
+        models.says(Models.claude(Models.explained("Kenaikannya dibagi dengan jumlah di bulan Maret, jadi 15%.", listOf("690 - 600 = 90", "90 / 600 = 15%"), rule = "Kenaikan selalu dibagi dengan nilai awal.", wrong = "Itu bukan hasil dari pembagiannya.", drill = "Latihan persen dengan angka kecil dulu."))); tapButton("Lainnya"); tap("Buka perpustakaan"); tap("soal siap"); tap("Latihan bagian ini"); var tries = 0; while (true) { waitFor("Soal "); answerSomething("Cek"); tapButton("Cek"); waitFor(hasText("Lanjut") or hasText("Lihat hasilnya")); waitFor(hasText("Belum tepat") or hasText("Benar")); if (sees("Belum tepat") || ++tries > 2) break; tapButton("Lanjut") }
         tap("Jelaskan"); waitFor("Claude Opus 5.6"); picture("explain"); waitFor("Kenapa"); picture("explain-2")
     }
 }

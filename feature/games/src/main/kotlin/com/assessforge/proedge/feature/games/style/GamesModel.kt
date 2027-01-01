@@ -66,6 +66,8 @@ class GamesResult(val run: SoloResult) { val games: List<Triple<StyleGame, GameR
 @HiltViewModel
 class GamesResultModel @Inject constructor(saved: SavedStateHandle, private val store: RunStore) : ViewModel() {
     private val runId: String = checkNotNull(saved["run"]); private val mutableResult = MutableStateFlow<GamesResult?>(null); val result = mutableResult.asStateFlow()
-    init { viewModelScope.launch { mutableResult.value = withContext(Dispatchers.Default) { store.soloResult(runId)?.let(::GamesResult) } } }
+    /** This run and finished ones of the same games before it, the oldest first. */
+    private val mutableRuns = MutableStateFlow<List<GamesResult>>(emptyList()); val runs = mutableRuns.asStateFlow()
+    init { viewModelScope.launch(Dispatchers.Default) { val r = store.soloResult(runId)?.let(::GamesResult) ?: return@launch; mutableResult.value = r; mutableRuns.value = store.soloBefore(r.run, 11).map(::GamesResult).reversed() + r } }
     fun note(text: String) { viewModelScope.launch { store.saveNote(runId, text) } }
 }

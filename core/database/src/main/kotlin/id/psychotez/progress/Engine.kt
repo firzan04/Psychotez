@@ -84,6 +84,7 @@ data class SnapshotRow(val dayKey: String, val streak: Int, val freezeHalves: In
 data class ExamPartRow(val planId: String, val position: Int, val packId: String, val packJson: String?, val minutes: Int)
 
 /** Answers in practice on one day. */
+data class DrillCount(val at: Long, @ColumnInfo(name = "good") val right: Int, val activeMillis: Long)
 data class DayShare(val dayKey: String, val good: Int, val n: Int)
 data class RatingPoint(val dayKey: String, val rating: Double)
 data class PredictionRow(val predictedP: Double, val correct: Boolean)
@@ -103,6 +104,8 @@ interface EngineDao {
     @Query("SELECT skillId, COUNT(*) AS n FROM attempt WHERE class = 'SCORED' AND correct = 1 AND targetSeconds > 0 AND activeMillis > :factor * targetSeconds * 1000 AND skillId IS NOT NULL AND dayKey >= :from GROUP BY skillId") suspend fun slowSince(from: String, factor: Double): List<SlowSkill>
     /** The share of right answers by day, without Checks, repeats and answers that were only guesses. */
     @Query("SELECT dayKey, COALESCE(SUM(correct), 0) AS good, COUNT(correct) AS n FROM attempt WHERE dayKey >= :from AND class = 'SCORED' AND kind IN ('PRACTICE', 'STRETCH', 'REVIEW') GROUP BY dayKey ORDER BY dayKey") suspend fun shares(from: String): List<DayShare>
+    /** The newest speed drills of one kind. */
+    @Query("SELECT answeredAt AS at, COALESCE(drillRight, 0) AS good, activeMillis FROM attempt WHERE skillId = :skillId AND drillRight IS NOT NULL ORDER BY seq DESC LIMIT :most") suspend fun drills(skillId: String, most: Int): List<DrillCount>
     /** The rating of a skill before the first answer of each day. */
     @Query("SELECT dayKey, ratingBefore AS rating FROM attempt a WHERE skillId = :skillId AND ratingBefore IS NOT NULL AND seq = (SELECT MIN(seq) FROM attempt b WHERE b.skillId = a.skillId AND b.dayKey = a.dayKey AND b.ratingBefore IS NOT NULL) ORDER BY seq") suspend fun ratings(skillId: String): List<RatingPoint>
     /** Wrong although the engine was nearly sure that it would be right. */

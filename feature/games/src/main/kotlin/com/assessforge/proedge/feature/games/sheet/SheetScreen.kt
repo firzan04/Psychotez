@@ -66,9 +66,13 @@ import com.assessforge.proedge.ui.ResultCard
 import com.assessforge.proedge.ui.RunBar
 import com.assessforge.proedge.ui.RunButtons
 import com.assessforge.proedge.ui.RunFacts
+import com.assessforge.proedge.ui.RunValue
+import com.assessforge.proedge.ui.RunsCard
 import com.assessforge.proedge.ui.SaveRun
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
+import com.assessforge.proedge.ui.Tip
+import com.assessforge.proedge.ui.TipsCard
 import com.assessforge.proedge.ui.Upright
 import com.assessforge.proedge.ui.WhileAway
 import com.assessforge.proedge.ui.Words
@@ -79,10 +83,13 @@ import com.assessforge.proedge.ui.R as UiR
 import id.psychotez.progress.EndState
 import id.psychotez.sheet.DigitStream
 import id.psychotez.sheet.SheetForm
+import id.psychotez.sheet.SheetScore
 import id.psychotez.sheet.SheetState
-import java.text.DateFormat
+import id.psychotez.sheet.SheetTip
+import id.psychotez.sheet.Sum
+import id.psychotez.sheet.sheetTips
+import id.psychotez.sheet.wrongByCarry
 import java.text.NumberFormat
-import java.util.Date
 import kotlinx.coroutines.delay
 
 /** A column of digits. Two neighbours are added, and only the last digit of the sum is typed. */
@@ -131,15 +138,27 @@ fun NumberSheetResultScreen(onBack: () -> Unit, onAgain: (String) -> Unit, model
         val one = remember { NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 } }; val two = remember { NumberFormat.getNumberInstance().apply { maximumFractionDigits = 2 } }; val percent = remember { NumberFormat.getPercentInstance().apply { maximumFractionDigits = 1 } }; val s = r.now.score; val few = s.perInterval.size < 2
         CardList(modifier) {
             item(key = "chart") { InfoCard { CardTitle(tr(R.string.sheet_chart)); RunFacts(r.now.run.session.endState == EndState.INTERRUPTED, r.now.run.session.timeFactor); if (s.perInterval.isEmpty()) Words(tr(R.string.sheet_none)) else { IntervalChart(s.perInterval, s.speed, s.endurance); Muted(tr(R.string.sheet_chart_text)) } } }
+            item(key = "tips") { TipsCard(sheetTips(s, r.now.sums).map { tip -> sheetTip(tip, s, r.now.sums, one, percent) }.ifEmpty { if (s.perInterval.isEmpty()) emptyList() else listOf(Tip(UiR.drawable.ic_tick, true, tr(R.string.tip_sheet_good), tr(R.string.tip_sheet_good_do))) }) }
             item(key = "numbers") { ResultCard {
                 Fact(tr(R.string.sheet_speed), if (s.perInterval.isEmpty()) "–" else one.format(s.speed), tr(R.string.sheet_speed_text)); Fact(tr(R.string.sheet_accuracy), s.accuracy?.let(percent::format) ?: "–", tr(R.string.sheet_accuracy_text, r.now.right, r.now.sums.size))
                 Fact(tr(R.string.sheet_steadiness), if (few) "–" else two.format(s.steadiness), tr(R.string.sheet_steadiness_text)); Fact(tr(R.string.sheet_endurance), if (few) "–" else (if (s.endurance > 0) "+" else "") + one.format(s.endurance + 0.0), tr(R.string.sheet_endurance_text)); Fact(tr(R.string.sheet_corrected), "${s.corrected}"); Muted(tr(R.string.sheet_formulas))
             } }
-            if (r.before.isNotEmpty()) item(key = "before") { InfoCard { CardTitle(tr(R.string.sheet_before)); Muted(tr(R.string.sheet_before_text)); for (b in r.before) Fact(DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(b.run.run.startedAt)), tr(R.string.sheet_before_line, one.format(b.score.speed), b.score.accuracy?.let(percent::format) ?: "–")) } }
+            if (s.perInterval.isNotEmpty()) item(key = "before") { RunsCard((r.before.reversed() + r.now).map { b -> RunValue(b.run.run.startedAt, b.score.speed, tr(R.string.sheet_before_line, one.format(b.score.speed), b.score.accuracy?.let(percent::format) ?: "–").toString()) }, tr(R.string.sheet_before_name), tr(R.string.sheet_before_text), tr(R.string.sheet_before)) }
             item(key = "away") { AwayCard(r.now.run.away.map { null to it.second }) }; item(key = "note") { NoteCard(r.now.run.run.note.orEmpty(), model::note) }
             item(key = "files") { SaveRun(r.now.run.run.runId) }
         }
     }
+}
+
+@Composable
+private fun sheetTip(tip: SheetTip, s: SheetScore, sums: List<Sum>, one: NumberFormat, percent: NumberFormat): Tip = when (tip) {
+    SheetTip.CARRY -> {
+        val (over, under) = wrongByCarry(sums); fun share(x: Pair<Int, Int>) = percent.format(if (x.second == 0) 0.0 else x.first.toDouble() / x.second)
+        Tip(UiR.drawable.ic_target, false, tr(R.string.tip_carry, share(over), share(under)), tr(R.string.tip_carry_do))
+    }
+    SheetTip.WRONG -> Tip(UiR.drawable.ic_warning, false, tr(R.string.tip_wrong_sums, sums.count { !it.right }, sums.size), tr(R.string.tip_wrong_sums_do))
+    SheetTip.SLOWER -> Tip(UiR.drawable.ic_down, false, tr(R.string.tip_sheet_slower, one.format(-s.endurance)), tr(R.string.tip_sheet_slower_do))
+    SheetTip.UNEVEN -> Tip(UiR.drawable.ic_clock, false, tr(R.string.tip_uneven, s.perInterval.min(), s.perInterval.max()), tr(R.string.tip_uneven_do))
 }
 
 /** One point for each interval, joined by a line, and the straight trend line dashed behind it. */

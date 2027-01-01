@@ -1,6 +1,7 @@
 package com.assessforge.proedge.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -40,7 +44,6 @@ import id.psychotez.review.Pace
 import id.psychotez.review.Share
 import id.psychotez.review.Tag
 import id.psychotez.review.Timed
-import java.text.NumberFormat
 import kotlin.math.abs
 
 // What every result says about itself: compared with the last time, where the time went, and what went wrong.
@@ -62,17 +65,26 @@ fun CompareCard(change: Change, now: Share, before: CharSequence) = InfoCard {
     change.seconds?.let { s -> Muted(if (s == 0) tr(R.string.compare_time_same) else trCount(if (s < 0) R.plurals.compare_faster else R.plurals.compare_slower, abs(s))) }
 }
 
-/** Where the time went. @param onOpen opens one question of [timed] */
+private val Timed.outcome get() = if (empty) Outcome.EMPTY else when (right) { true -> Outcome.RIGHT; false -> Outcome.WRONG; null -> Outcome.NONE }
+/** Where the time went, question by question. @param onOpen opens one question of [timed] */
 @Composable
 fun TimeCard(timed: List<Timed>, onOpen: (Int) -> Unit) {
-    val known = timed.filter { it.ratio != null }; if (known.isEmpty()) return
-    val format = remember { NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 } }; val sinks = known.filter { it.sink }
-    @Composable fun line(t: Timed) = tr(R.string.time_one, t.at + 1, clockText(t.millis / 1000), clockText(t.target!!.toLong()))
-    val bars = known.map { t -> ChartBar(minOf(t.ratio!!, HIGHEST), if (t.at == 0 || (t.at + 1) % 5 == 0) "${t.at + 1}" else null, line(t), "${t.at + 1}".takeIf { t.sink }, t.sink) }
-    val table = ChartTable(listOf(tr(R.string.time_question), tr(R.string.time_used), tr(R.string.time_target)), known.map { t -> listOf("${t.at + 1}", clockText(t.millis / 1000), clockText(t.target!!.toLong())) })
-    ChartCard(tr(R.string.time_title), if (sinks.isEmpty()) tr(R.string.time_spoken_none) else trCount(R.plurals.time_spoken, sinks.size), table, tr(R.string.time_text)) { ColumnChart(bars, limit = 1.0 to tr(R.string.time_limit).toString(), axis = { "${format.format(it)}×" }) }
-    InfoCard {
-        if (sinks.isNotEmpty()) { StatusLine(R.drawable.ic_clock, tr(R.string.time_sinks), App.colors.warn); Numbers(sinks.map { it.at }, onOpen) }
+    if (timed.none { it.millis > 0 }) return
+    val known = timed.filter { it.ratio != null }; val sinks = known.filter { it.sink }; val words = mapOf(Outcome.RIGHT to tr(R.string.answer_right), Outcome.WRONG to tr(R.string.answer_wrong), Outcome.EMPTY to tr(R.string.time_legend_open))
+    @Composable fun line(t: Timed) = listOfNotNull(t.target?.let { tr(R.string.time_one, t.at + 1, clockText(t.millis / 1000), clockText(it.toLong())) } ?: tr(R.string.time_one_plain, t.at + 1, clockText(t.millis / 1000)), words[t.outcome]).dotted()
+    val bars = timed.map { t -> TimeBar(t.at + 1, t.millis / 1000.0, t.target?.takeIf { it > 0 }, t.outcome, line(t)) }; val cut = remember(bars) { val top = timeTop(bars); bars.any { it.seconds > top * 1.001 } }
+    val marked = timed.any { it.outcome != Outcome.NONE }; val seen = timed.filter { it.millis > 0 }; val average = clockText(seen.sumOf { it.millis } / 1000 / seen.size)
+    val table = ChartTable(listOfNotNull(tr(R.string.time_question), tr(R.string.time_used), tr(R.string.time_target).takeIf { known.isNotEmpty() }, tr(R.string.time_result).takeIf { marked }), timed.map { t -> listOfNotNull("${t.at + 1}", clockText(t.millis / 1000), (t.target?.let { clockText(it.toLong()) } ?: "–").takeIf { known.isNotEmpty() }, (words[t.outcome] ?: "–").takeIf { marked }) })
+    var picked by rememberSaveable(timed.size) { mutableStateOf((sinks.maxByOrNull { it.ratio!! } ?: seen.maxBy { it.millis }).let(timed::indexOf)) }
+    ChartCard(tr(R.string.time_title), if (sinks.isEmpty()) tr(R.string.time_spoken_none) else trCount(R.plurals.time_spoken, sinks.size), table, tr(if (known.isEmpty()) R.string.time_text_plain else R.string.time_text), above = {
+        Words(if (known.size < timed.size) tr(R.string.time_average_plain, average) else tr(R.string.time_average, average, clockText(known.map { it.target!! }.average().toLong())), weight = FontWeight.SemiBold)
+    }, below = {
+        bars.getOrNull(picked)?.let { b -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Words(b.spoken, Modifier.weight(1f)); OpenNumber(picked, tr(R.string.open_short)) { onOpen(picked) } } }
+    }) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { TimeChart(bars, picked) { picked = it }; TimeLegend(bars); if (cut) Muted(tr(R.string.time_cut)) }
+    }
+    if (known.any { it.pace != null }) InfoCard {
+        CardTitle(tr(R.string.pace_title))
         var open by rememberSaveable { mutableStateOf<Pace?>(null) }; val cells = known.groupBy { it.pace }
         for ((first, second) in listOf(Pace.SECURE to Pace.SLOW, Pace.HASTY to Pace.NOT_YET)) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (p in listOf(first, second)) PaceCell(p, cells[p].orEmpty().size, p == open, Modifier.weight(1f).fillMaxHeight()) { open = p.takeIf { it != open } }
@@ -80,7 +92,16 @@ fun TimeCard(timed: List<Timed>, onOpen: (Int) -> Unit) {
         open?.let { p -> Words(tr(p.label), weight = FontWeight.SemiBold); Muted(tr(p.about)); Numbers(cells[p].orEmpty().map { it.at }, onOpen) }
     }
 }
-private const val HIGHEST = 4.0
+/** Only what the picture really shows. */
+@Composable
+private fun TimeLegend(bars: List<TimeBar>) = FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val c = App.colors
+    @Composable fun part(word: Int, draw: DrawScope.() -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Canvas(Modifier.size(12.dp), draw); Muted(tr(word)) }
+    part(R.string.time_legend_used) { drawRoundRect(c.accent, cornerRadius = CornerRadius(3.dp.toPx())) }
+    if (bars.any { it.long }) part(R.string.time_legend_long) { drawRoundRect(c.warn, cornerRadius = CornerRadius(3.dp.toPx())) }
+    if (bars.any { it.target != null }) part(R.string.time_legend_target) { drawLine(c.ink, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 2.dp.toPx()) }
+    for ((o, word) in listOf(Outcome.RIGHT to R.string.answer_right, Outcome.WRONG to R.string.answer_wrong, Outcome.EMPTY to R.string.time_legend_open)) if (bars.any { it.outcome == o }) part(word) { sign(o, center, 4.5.dp.toPx(), c) }
+}
 private val Pace.label: Int get() = when (this) { Pace.SECURE -> R.string.pace_secure; Pace.SLOW -> R.string.pace_slow; Pace.HASTY -> R.string.pace_hasty; Pace.NOT_YET -> R.string.pace_not_yet }
 private val Pace.about: Int get() = when (this) { Pace.SECURE -> R.string.pace_secure_text; Pace.SLOW -> R.string.pace_slow_text; Pace.HASTY -> R.string.pace_hasty_text; Pace.NOT_YET -> R.string.pace_not_yet_text }
 
@@ -93,11 +114,14 @@ private fun PaceCell(p: Pace, n: Int, open: Boolean, modifier: Modifier, onTap: 
     Words(tr(p.label), style = MaterialTheme.typography.bodyMedium)
 } }
 
-/** The numbers of questions. A tap opens one. */
+/** The numbers of questions. A tap opens one. @param most how many stand there at once */
 @Composable
-private fun Numbers(at: List<Int>, onOpen: (Int) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    for (i in at) { val name = tr(R.string.time_open, i + 1).toString(); SideButton("${i + 1}", Modifier.semantics { contentDescription = name }) { onOpen(i) } }
+internal fun Numbers(at: List<Int>, onOpen: (Int) -> Unit, most: Int = Int.MAX_VALUE) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+    for (i in at.take(most)) OpenNumber(i, "${i + 1}") { onOpen(i) }
+    if (at.size > most) Muted(trCount(R.plurals.insight_more, at.size - most))
 }
+@Composable
+private fun OpenNumber(i: Int, text: CharSequence, onOpen: () -> Unit) { val name = tr(R.string.time_open, i + 1).toString(); SideButton(text, Modifier.semantics { contentDescription = name }, onClick = onOpen) }
 
 /** What went wrong in one result, the most frequent first. */
 @Composable

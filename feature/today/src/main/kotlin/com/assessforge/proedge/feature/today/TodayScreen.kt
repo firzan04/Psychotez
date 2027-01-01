@@ -103,6 +103,10 @@ interface TodayNavigation {
     fun openCheck(checkId: String)
     fun pack(packId: String, slot: String?)
     fun run(runner: Runner, runId: String)
+    /** One question of a sitting that is over. */
+    fun sitting(id: String, at: Int)
+    /** The page of one kind of question. */
+    fun skill(id: String)
     fun library()
 }
 

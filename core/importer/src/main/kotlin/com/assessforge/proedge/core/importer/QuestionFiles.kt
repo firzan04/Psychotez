@@ -33,6 +33,8 @@ class QuestionFiles(
     private val packs: ProgressDao,
     /** What the user decided about these questions before is done again. */
     private val decided: suspend () -> Unit = {},
+    /** Gives the questions of a bank their second language. */
+    private val translate: suspend (String) -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val dao = db.imports()
@@ -53,7 +55,7 @@ class QuestionFiles(
                 saver.open()
                 for (section in file.drafts { hash, size -> keep(hash, picture)?.let { CutPicture(hash, size.w, size.h, it.name, it.length().toInt()) } }) saver.save(section)
                 dao.retireOthers(file.bankId, sha, now())
-                saver.finish(); decided()
+                saver.finish(); decided(); translate(file.bankId)
                 dao.setReport(jobId, saver.counts.toJson())
             } finally {
                 dao.closeJob(jobId, JobState.DONE, null, now())

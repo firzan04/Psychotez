@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import id.psychotez.access.Access
 
-/** The ten colours of the app. Every pair of text and ground has a contrast of at least 6.2:1, every border 3.4:1. */
+/** The ten colours of the app: a strong blue on white, and a light tint of it in the dark. Every pair of text and ground has a contrast of at least 6.2:1, every border 3.4:1. Green and red also differ in lightness, for eyes that mix them up. */
 @Immutable
 data class AppColors(
     val background: Color, val surface: Color, val outline: Color,
@@ -41,12 +41,12 @@ data class AppColors(
 ) {
     companion object {
         val Light = AppColors(
-            background = Color(0xFFF6F7F9), surface = Color(0xFFFFFFFF), outline = Color(0xFF7B8594), ink = Color(0xFF14181F), inkSoft = Color(0xFF4A5361),
-            accent = Color(0xFF0B5CAD), onAccent = Color(0xFFFFFFFF), good = Color(0xFF1B6E43), bad = Color(0xFFB3261E), warn = Color(0xFF8A5200), dark = false,
+            background = Color(0xFFF7F8FD), surface = Color(0xFFFFFFFF), outline = Color(0xFF767D95), ink = Color(0xFF0B0E1F), inkSoft = Color(0xFF454B61),
+            accent = Color(0xFF0014DC), onAccent = Color(0xFFFFFFFF), good = Color(0xFF006849), bad = Color(0xFFB3141E), warn = Color(0xFF835000), dark = false,
         )
         val Dark = AppColors(
-            background = Color(0xFF0E1116), surface = Color(0xFF1A1F27), outline = Color(0xFF76818F), ink = Color(0xFFEEF1F5), inkSoft = Color(0xFFB3BCC8),
-            accent = Color(0xFF8EC5FF), onAccent = Color(0xFF06223F), good = Color(0xFF6FD39B), bad = Color(0xFFFFB4AB), warn = Color(0xFFF2BE6B), dark = true,
+            background = Color(0xFF0A0D1C), surface = Color(0xFF171B31), outline = Color(0xFF777E9B), ink = Color(0xFFEEF0FA), inkSoft = Color(0xFFB6BCD4),
+            accent = Color(0xFFA9B4FF), onAccent = Color(0xFF00084D), good = Color(0xFF7BE8BE), bad = Color(0xFFFF8A80), warn = Color(0xFFF2BE6B), dark = true,
         )
         /** Black pixels of an AMOLED screen are off. */
         val Black = Dark.copy(background = Color.Black)

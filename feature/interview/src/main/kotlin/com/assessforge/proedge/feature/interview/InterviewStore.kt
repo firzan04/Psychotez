@@ -174,6 +174,8 @@ class InterviewStore @Inject constructor(
     suspend fun mark(takeId: String, mark: TimeMark) { dao.take(takeId).first()?.let { t -> dao.save(t.copy(eventsJson = InterviewJson.encodeToString(MARKS, (t.events + mark).sortedBy { it.start }))) } }
     suspend fun unmark(takeId: String, mark: TimeMark) { dao.take(takeId).first()?.let { t -> dao.save(t.copy(eventsJson = InterviewJson.encodeToString(MARKS, t.events - mark))) } }
     val ratings: (String) -> Flow<Map<Point, Int>> = { id -> dao.ratings(id).map { rows -> rows.find { it.source == RatingSource.SELF }?.let { InterviewJson.decodeFromString(POINTS, it.ratingsJson) }.orEmpty() } }
+    /** The user's own ratings of some answers, all together by point. */
+    suspend fun ownRatings(takes: List<String>): Map<Point, List<Int>> = dao.ratingsOf(takes).first().filter { it.source == RatingSource.SELF }.flatMap { InterviewJson.decodeFromString(POINTS, it.ratingsJson).entries }.groupBy({ it.key }, { it.value })
     suspend fun rate(takeId: String, points: Map<Point, Int>) = dao.save(InterviewRatingRow(takeId, RatingSource.SELF, null, InterviewJson.encodeToString(POINTS, points), "", now()))
 
     /** Writes a better sentence. When it was a clear swap of a word, the app does the same swap in later texts. @return the swap */

@@ -58,3 +58,36 @@ fun score(mails: List<Mail>, inbox: Inbox): InboxScore {
     val each = mails.map { it.score(inbox) }; val there = mails.filter { it.number in inbox.arrived }
     return InboxScore(each.sumOf { it.lanePoints }, each.sumOf { it.mostPoints + it.leastPoints }, orderQuality(there.map { it.key(inbox.arrived.getValue(it.number)) }, there.associate { "${it.number}" to inbox.answer(it.number) }), inbox.sent.size, mails.size)
 }
+
+/** What an inbox shows to work on, the most useful first. */
+enum class MailTip { UNSENT, TOO_LATE, TOO_EARLY, ORDER, BEST, WORST }
+/** Among the emails that were sent. @property later judged less urgent than they are. @property sooner judged more urgent than they are */
+data class MailCounts(val sent: Int, val later: Int, val sooner: Int, val best: Int, val worst: Int)
+fun counts(mails: List<Mail>, inbox: Inbox): MailCounts {
+    val sent = mails.filter { it.number in inbox.sent }; fun off(m: Mail) = (inbox.lanes[m.number] ?: m.lane).ordinal - m.lane.ordinal
+    return MailCounts(sent.size, sent.count { off(it) > 0 }, sent.count { off(it) < 0 }, sent.count { inbox.most[it.number] == it.best }, sent.count { inbox.least[it.number] == it.worst })
+}
+fun mailTips(mails: List<Mail>, inbox: Inbox): List<MailTip> = buildList {
+    val c = counts(mails, inbox); val s = score(mails, inbox)
+    if (s.sent < s.of) add(MailTip.UNSENT)
+    if (c.later >= 2 && c.later >= c.sooner) add(MailTip.TOO_LATE) else if (c.sooner >= 2) add(MailTip.TOO_EARLY)
+    if ((s.order ?: 1.0) < 0.75) add(MailTip.ORDER)
+    if (c.sent >= 3 && c.best < 0.7 * c.sent) add(MailTip.BEST)
+    if (c.sent >= 3 && c.worst < 0.7 * c.sent) add(MailTip.WORST)
+}.take(3)
+
+/** Something that happened in the exercise. [mail] is the number of an email, and it only counts where the name speaks of one. */
+data class MailEvent(val at: Long, val name: String, val mail: Int)
+/** How long each email stood open before it was sent, without pauses. An email that was sent can stay open to show what was best, and that time is not counted. */
+fun openTimes(events: List<MailEvent>): Map<Int, Long> {
+    val all = HashMap<Int, Long>(); var open: Int? = null; var since = 0L; val sent = HashSet<Int>()
+    fun stop(at: Long) { open?.let { if (it !in sent) all[it] = (all[it] ?: 0) + at - since }; since = at }
+    for (e in events) when (e.name) {
+        "mail_opened" -> { stop(e.at); open = e.mail }
+        "mail_sent" -> { stop(e.at); sent += e.mail }
+        "mail_closed" -> { stop(e.at); open = null }
+        "session_paused", "time_up" -> stop(e.at)
+        "session_resumed" -> since = e.at
+    }
+    return all
+}

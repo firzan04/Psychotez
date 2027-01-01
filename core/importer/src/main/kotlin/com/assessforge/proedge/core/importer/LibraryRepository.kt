@@ -18,6 +18,7 @@ import id.psychotez.content.db.settlePairs
 import id.psychotez.content.imports.Books
 import id.psychotez.content.imports.QuestionFile
 import id.psychotez.content.imports.QuestionFileRefused
+import id.psychotez.content.imports.TextPack
 import id.psychotez.content.model.ContentJson
 import id.psychotez.content.model.CorrectionPack
 import id.psychotez.content.model.JobState
@@ -46,7 +47,7 @@ import kotlinx.coroutines.withContext
 
 /** Something the user should read once, about a file that left no trace in the database. */
 data class LibraryNotice(val id: Long, val file: String, val kind: Kind, val number: Long = 0, val details: List<String> = emptyList(), val tests: Int = 0) {
-    enum class Kind { NOT_KNOWN, NO_SPACE, UNREADABLE, CORRECTIONS_ADDED, CORRECTIONS_DAMAGED, SHEET_ADDED, SHEET_REFUSED, QUESTIONS_ADDED, QUESTIONS_DAMAGED, QUESTIONS_NEWER, FILES_ADDED, BACKUP }
+    enum class Kind { NOT_KNOWN, NO_SPACE, UNREADABLE, CORRECTIONS_ADDED, CORRECTIONS_DAMAGED, SHEET_ADDED, SHEET_REFUSED, QUESTIONS_ADDED, QUESTIONS_DAMAGED, QUESTIONS_NEWER, FILES_ADDED, TEXTS_ADDED, TEXTS_DAMAGED, BACKUP }
 }
 
 /** Takes files from the user, queues their imports and removes them again. */
@@ -57,6 +58,7 @@ class LibraryRepository @Inject constructor(
     private val folders: ImportFolders,
     private val sheets: SheetImporter,
     private val questions: QuestionFiles,
+    private val other: OtherLanguage,
 ) {
     private val dao = db.imports()
     private val began = System.currentTimeMillis()
@@ -151,7 +153,7 @@ class LibraryRepository @Inject constructor(
     private suspend fun takeOne(file: File, sha256: String, name: String, picture: (String) -> InputStream?) = when (kindOf(file)) {
         FileKind.PDF -> takePdf(file, sha256, name)
         FileKind.ZIP -> takeSheet(file, sha256, name)
-        else -> file.readText().let { text -> if (QuestionFile.isKind(text)) takeQuestions(text, name, picture) else takeCorrections(text, name) }
+        else -> file.readText().let { text -> if (QuestionFile.isKind(text)) takeQuestions(text, name, picture) else if (TextPack.isKind(text)) takeTexts(text, name) else takeCorrections(text, name) }
     }
 
     /** Several files in one. Corrections and ready-made questions come first, so that the books are read with them. */
@@ -181,6 +183,9 @@ class LibraryRepository @Inject constructor(
         Log.w(TAG, "question file refused: ${refused.why}")
         tell(name, if (refused.newer) LibraryNotice.Kind.QUESTIONS_NEWER else LibraryNotice.Kind.QUESTIONS_DAMAGED)
     }
+
+    /** The same questions in the other language. Books that are read later get theirs then. */
+    private suspend fun takeTexts(text: String, name: String) { val both = other.add(text); tell(name, if (both == null) LibraryNotice.Kind.TEXTS_DAMAGED else LibraryNotice.Kind.TEXTS_ADDED, both?.toLong() ?: 0) }
 
     /** A new file and the removal of unused ones must not overlap. */
     private val files = Mutex()

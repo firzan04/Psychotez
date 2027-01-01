@@ -8,16 +8,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -34,13 +38,19 @@ import com.assessforge.proedge.ui.LeaveDialog
 import com.assessforge.proedge.ui.MainButton
 import com.assessforge.proedge.ui.Muted
 import com.assessforge.proedge.ui.NoteCard
+import com.assessforge.proedge.ui.Outcome
 import com.assessforge.proedge.ui.RunBar
 import com.assessforge.proedge.ui.RunButtons
 import com.assessforge.proedge.ui.RunFacts
+import com.assessforge.proedge.ui.RunValue
+import com.assessforge.proedge.ui.RunsLine
 import com.assessforge.proedge.ui.SaveRun
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
+import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.SwitchRow
+import com.assessforge.proedge.ui.TimeBar
+import com.assessforge.proedge.ui.TimeChart
 import com.assessforge.proedge.ui.Upright
 import com.assessforge.proedge.ui.WarningLine
 import com.assessforge.proedge.ui.WhileAway
@@ -48,7 +58,12 @@ import com.assessforge.proedge.ui.Words
 import com.assessforge.proedge.ui.tr
 import com.assessforge.proedge.ui.R as UiR
 import id.psychotez.games.GameRecord
+import id.psychotez.games.GameTip
+import id.psychotez.games.Measure
 import id.psychotez.games.StyleGame
+import id.psychotez.games.gameTip
+import id.psychotez.games.measure
+import id.psychotez.games.reactions
 import id.psychotez.progress.EndState
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -97,7 +112,7 @@ internal fun Play(game: StyleGame, seed: Long, slow: Boolean, onDone: (GameRecor
 
 /** What the user did in one game, in numbers that have a name. Never a grade, and never what an employer would like. */
 @Composable
-internal fun GameCard(game: StyleGame, r: GameRecord, slow: Boolean) = InfoCard {
+internal fun GameCard(game: StyleGame, r: GameRecord, slow: Boolean, runs: List<Pair<Long, Measure>> = emptyList()) = InfoCard {
     val one = remember { NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 } }; val whole = remember { NumberFormat.getPercentInstance() }
     fun num(d: Double?) = d?.let(one::format) ?: "–"
     fun part(d: Double?) = d?.let(whole::format) ?: "–"
@@ -122,15 +137,35 @@ internal fun GameCard(game: StyleGame, r: GameRecord, slow: Boolean) = InfoCard 
         is GameRecord.DialGame -> { Fact(tr(R.string.game_f_hits), tr(R.string.game_f_of, r.hits, r.rounds.size)); Fact(tr(R.string.game_f_off), r.offMs?.let { tr(if (it >= 0) R.string.game_f_late_by else R.string.game_f_early_by, kotlin.math.abs(it).roundToInt()) } ?: "–"); Muted(tr(R.string.game_f_about)) }
     }
     if (!game.hasRight) Muted(tr(R.string.game_f_no_right))
+    gameTip(r)?.let { t -> HorizontalDivider(color = App.colors.outline.copy(alpha = 0.4f)); StatusLine(if (t == GameTip.STEADY) UiR.drawable.ic_tick else UiR.drawable.ic_target, tr(t.fact), if (t == GameTip.STEADY) App.colors.good else App.colors.accent); Words(tr(t.advice)) }
+    Reactions(r)
+    if (runs.size >= 2) RunsLine(runs.map { (at, m) -> RunValue(at, if (m.share) m.value * 100 else m.value, if (m.share) whole.format(m.value) else one.format(m.value)) }, tr(if (r is GameRecord.Digits) R.string.game_f_longest else R.string.game_runs), if (runs.last().second.share) 100.0 else null, if (runs.last().second.share) { x -> whole.format(x / 100) } else null)
+}
+
+/** How fast and how right each round was, so that a stretch of hurry or tiredness can be seen. */
+@Composable
+private fun Reactions(r: GameRecord) {
+    val all = r.reactions; if (all.size < 10) return; val right = tr(UiR.string.answer_right); val wrong = tr(UiR.string.answer_wrong); val rounds = all.map { tr(R.string.game_about_ms, it.ms.toInt()) }
+    val bars = all.mapIndexed { i, x -> TimeBar(i + 1, x.ms.toDouble(), null, if (x.right) Outcome.RIGHT else Outcome.WRONG, tr(R.string.game_round_one, i + 1, if (x.ms > 0) rounds[i] else "–", if (x.right) right else wrong)) }
+    var picked by rememberSaveable { mutableIntStateOf(all.indices.maxBy { all[it].ms }) }; val spoken = tr(R.string.game_rounds_spoken, all.size, all.count { !it.right }).toString()
+    Words(tr(R.string.game_rounds), weight = FontWeight.SemiBold); Muted(tr(R.string.game_rounds_text)); Box(Modifier.clearAndSetSemantics { contentDescription = spoken }) { TimeChart(bars, picked, millis = true) { picked = it } }; bars.getOrNull(picked)?.let { Words(it.spoken) }
+}
+private val GameTip.fact: Int get() = when (this) {
+    GameTip.HOLD_BACK -> R.string.tip_hold_back; GameTip.LOOK_FIRST -> R.string.tip_look_first; GameTip.NEW_RULE -> R.string.tip_new_rule; GameTip.WATCH_RULE -> R.string.tip_watch_rule; GameTip.PLAN -> R.string.tip_plan; GameTip.GROUP_DIGITS -> R.string.tip_group_digits
+    GameTip.PRESS_SOONER -> R.string.tip_press_sooner; GameTip.PRESS_LATER -> R.string.tip_press_later; GameTip.COMPARE -> R.string.tip_compare; GameTip.STEADY -> R.string.tip_steady
+}
+private val GameTip.advice: Int get() = when (this) {
+    GameTip.HOLD_BACK -> R.string.tip_hold_back_do; GameTip.LOOK_FIRST -> R.string.tip_look_first_do; GameTip.NEW_RULE -> R.string.tip_new_rule_do; GameTip.WATCH_RULE -> R.string.tip_watch_rule_do; GameTip.PLAN -> R.string.tip_plan_do; GameTip.GROUP_DIGITS -> R.string.tip_group_digits_do
+    GameTip.PRESS_SOONER -> R.string.tip_press_sooner_do; GameTip.PRESS_LATER -> R.string.tip_press_later_do; GameTip.COMPARE -> R.string.tip_compare_do; GameTip.STEADY -> R.string.tip_steady_do
 }
 
 @Composable
 fun GamesResultScreen(onBack: () -> Unit, onAgain: (String) -> Unit, model: GamesResultModel = hiltViewModel()) {
-    val result by model.result.collectAsStateWithLifecycle(); val r = result; if (r == null) { ScreenFrame("", onBack) { CircularProgressIndicator(it.padding(32.dp)) }; return }
+    val result by model.result.collectAsStateWithLifecycle(); val runs by model.runs.collectAsStateWithLifecycle(); val r = result; if (r == null) { ScreenFrame("", onBack) { CircularProgressIndicator(it.padding(32.dp)) }; return }
     ScreenFrame(r.run.pack.title.of(r.run.lang), onBack, bottom = { RunButtons { SideButton(tr(UiR.string.result_again), Modifier.weight(1f)) { onAgain(r.run.pack.id) }; MainButton(tr(UiR.string.close), Modifier.weight(1f), onClick = onBack) } }) { modifier ->
         CardList(modifier) {
             item(key = "top") { InfoCard { CardTitle(tr(R.string.game_result)); RunFacts(r.run.session.endState == EndState.INTERRUPTED, 1.0); Words(tr(R.string.game_result_text)) } }
-            for ((game, record, slow) in r.games) item(key = game.id) { GameCard(game, record, slow) }
+            for ((game, record, slow) in r.games) item(key = game.id) { GameCard(game, record, slow, runs.mapNotNull { x -> x.games.find { it.first == game && it.third == slow }?.second?.measure?.let { x.run.run.startedAt to it } }) }
             item(key = "away") { AwayCard(r.run.away.map { null to it.second }) }; item(key = "note") { NoteCard(r.run.run.note.orEmpty(), model::note) }
             item(key = "files") { SaveRun(r.run.run.runId) }
         }

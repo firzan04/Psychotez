@@ -247,7 +247,7 @@
     <string name="iv_example_5">Contoh dari kerja atau kuliahmu sendiri, dengan angka</string>
     <string name="iv_to_gallery">Simpan ke galeri</string>
     <string name="iv_to_music">Simpan ke folder musik</string>
-    <string name="iv_saved_to_gallery">Tersimpan di folder AssessForge</string>
+    <string name="iv_saved_to_gallery">Tersimpan di folder Psychotez</string>
     <string name="iv_not_saved">Gagal disimpan. Ruangnya masih cukup?</string>
     <string name="iv_delete_take">Hapus jawaban ini</string>
     <string name="iv_delete_take_ask">Hapus jawaban ini?</string>
@@ -393,4 +393,19 @@
     <plurals name="iv_intro_free">
         <item quantity="other">%1$d pertanyaan. Mulai tiap rekaman kapan pun kamu siap. Satu jawaban paling lama %2$s.</item>
     </plurals>
+    <string name="iv_work_none">Nilai sendiri jawabanmu biar kelihatan apa yang perlu dilatih: buka salah satu di bawah, tonton, lalu pilih 1 sampai 5 untuk tiap poin.</string>
+    <string name="iv_work_low">Nilai terendah darimu sendiri: %1$s, %2$s dari 5</string>
+    <string name="iv_work_do">Ulangi satu jawaban dan perhatikan poin ini saja.</string>
+    <string name="iv_work_good">Semua poin kamu beri 4 atau lebih. Berikutnya ambil pertanyaan yang belum pernah kamu latih.</string>
+    <string name="iv_lengths">Panjang jawabanmu</string>
+    <string name="iv_lengths_text">Garisnya itu waktu yang kamu punya. Nggak harus dipakai semua.</string>
+    <string name="iv_lengths_spoken">Batang untuk panjang dari %1$d jawaban.</string>
+    <string name="iv_length_one">Pertanyaan %1$d: %2$s dari %3$s</string>
+    <string name="iv_length_open">Pertanyaan %1$d: %2$s</string>
+    <string name="iv_limit">Waktu yang ada</string>
+    <string name="iv_together">Wawancara demi wawancara</string>
+    <string name="iv_together_first">Setelah wawancara berikutnya, di sini kelihatan perubahan jeda, kata pengisi, dan tempomu.</string>
+    <string name="iv_together_pauses">Jeda per menit</string>
+    <string name="iv_together_fillers">Kata pengisi per menit</string>
+    <string name="iv_together_pace">Kata per menit</string>
 </resources>

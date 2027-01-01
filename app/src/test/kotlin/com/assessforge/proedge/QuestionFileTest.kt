@@ -115,6 +115,23 @@ class QuestionFileTest {
         waitFor(hasContentDescription("Flag this question"), 6_000); waitFor("Which shape fits?"); picture("run")
     }
 
+    /** The pack of translations comes first in a ZIP, so that the questions behind it are read with it. A later pack changes them again. */
+    @Test fun aPackOfTextsBringsTheOtherLanguage() = walk.through {
+        fun texts(north: String) = """{"v":1,"kind":"texts","id":{"How many ships in the north?":"$north","Pier":"Dermaga","Ships":"Kapal","North":"Utara","South":"Selatan","Because of T1.":"Karena T1.","Choose one answer.":"Pilih satu jawaban."},"only":{"fs-harbour:T1":{"one T1":"satu","two T1":"dua","three T1":"tiga"}}}""".toByteArray()
+        val told = add(zip("two.zip", "$painted.png" to picture, "b.json" to json(file(four)), "a.json" to texts("Ada berapa kapal di utara?")))
+        assertEquals(setOf(LibraryNotice.Kind.TEXTS_ADDED, LibraryNotice.Kind.QUESTIONS_ADDED, LibraryNotice.Kind.FILES_ADDED), told.map { it.kind }.toSet())
+        fun stem(id: String, lang: Lang) = runBlocking { parts.questions().load("fs-harbour:$id", lang)!! }
+        val now = stem("T1", Lang.ID); assertEquals(Lang.ID, now.lang); assertEquals(listOf(text("Ada berapa kapal di utara?")), now.body.stem); assertEquals(listOf(text("satu")), (now.body.response as Response.Choice).options[0].blocks)
+        assertEquals(listOf("Dermaga", "Kapal"), (now.shared.single() as Block.Table).header); assertEquals(listOf(text("Karena T1.")), now.explanation); assertEquals(AnswerKey.Choice(listOf("B")), now.key)
+        assertEquals(listOf(text("How many ships in the north?")), stem("T1", Lang.EN).body.stem)
+        assertEquals("nobody has translated this one", Lang.EN, stem("T2", Lang.ID).lang); assertEquals("Pilih satu jawaban.", stem("S1", Lang.ID).task)
+        fun twice(bank: String) = runBlocking { parts.content().library().languages(bank).first().twice }
+        val number = add(File(app.activity.cacheDir, "c.json").apply { writeBytes(texts("Berapa kapal di utara?")) }).single().number
+        assertEquals(1, twice("fs-harbour")); assertEquals("questions of the app itself are in both languages too", 1L + twice("demo"), number.toLong())
+        assertEquals(listOf(text("Berapa kapal di utara?")), stem("T1", Lang.ID).body.stem)
+        assertEquals(LibraryNotice.Kind.TEXTS_DAMAGED, add(File(app.activity.cacheDir, "d.json").apply { writeText("""{"v":7,"kind":"texts","id":{"a":"b"}}""") }).single().kind)
+    }
+
     /** Books wait in a queue of their own. A question file that is being saved at that moment is not one of them. */
     @Test fun theQueueOfBooksLeavesAQuestionFileAlone() = runBlocking {
         val dao = parts.content().imports(); suspend fun job(sha: String, path: String?, state: JobState, at: Long) = dao.begin(SourceFileEntity(sha, sha, 1, 0, null, path, Rights.OWN_WORK, at), ImportJobEntity(0, sha, "", 0, state, null, at, null))

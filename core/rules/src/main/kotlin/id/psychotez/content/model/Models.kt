@@ -37,7 +37,10 @@ val ContentJson = Json {
 
 @Serializable data class Option(val id: String, val blocks: List<Block>)
 @Serializable enum class FieldKind { INTEGER, DECIMAL, WORDS, CHOICE }
-@Serializable data class Field(val id: String, val label: String, val kind: FieldKind, val choices: List<String> = emptyList())
+/** @property choices what is saved and compared with the key. [shown]: the same in the language of the reader, when that is another one */
+@Serializable data class Field(val id: String, val label: String, val kind: FieldKind, val choices: List<String> = emptyList(), val shown: List<String> = emptyList()) {
+    fun shownAs(choice: String): String = choices.indexOf(choice).let { shown.getOrNull(it) } ?: choice
+}
 @Serializable data class Label(val id: String, val text: String)
 
 @Serializable sealed interface Response {

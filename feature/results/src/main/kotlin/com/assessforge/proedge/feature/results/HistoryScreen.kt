@@ -42,6 +42,7 @@ import com.assessforge.proedge.core.engine.PastAnswer
 import com.assessforge.proedge.core.engine.Sitting
 import com.assessforge.proedge.core.importer.ContentPictures
 import com.assessforge.proedge.core.session.MistakeBook
+import com.assessforge.proedge.core.session.PastWork
 import com.assessforge.proedge.core.session.Place
 import com.assessforge.proedge.core.session.RunStore
 import com.assessforge.proedge.core.session.SessionClock
@@ -61,11 +62,11 @@ import com.assessforge.proedge.ui.RunButtons
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.StatusLine
-import com.assessforge.proedge.ui.TimeCard
 import com.assessforge.proedge.ui.Words
 import com.assessforge.proedge.ui.WrongAgainCard
 import com.assessforge.proedge.ui.clockText
 import com.assessforge.proedge.ui.dotted
+import com.assessforge.proedge.ui.insightCards
 import com.assessforge.proedge.ui.label
 import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.question.BoardView
@@ -86,10 +87,11 @@ import id.psychotez.pack.Both
 import id.psychotez.pack.Question
 import id.psychotez.pack.QuestionRef
 import id.psychotez.pack.Runner
+import id.psychotez.review.Basis
+import id.psychotez.review.Insight
 import id.psychotez.review.Mistake
 import id.psychotez.review.Span
 import id.psychotez.review.Tag
-import id.psychotez.review.Timed
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.math.max
@@ -147,35 +149,42 @@ fun HistoryScreen(go: ResultsNavigation, model: HistoryModel = hiltViewModel()) 
 }
 
 @HiltViewModel
-class SittingModel @Inject constructor(private val saved: SavedStateHandle, private val engine: EngineStore, private val runs: RunStore, private val book: MistakeBook, private val reviews: ReviewStore, val pictures: ContentPictures, views: Set<@JvmSuppressWildcards BoardView>) : ViewModel() {
+class SittingModel @Inject constructor(private val saved: SavedStateHandle, private val engine: EngineStore, private val runs: RunStore, private val past: PastWork, private val book: MistakeBook, private val reviews: ReviewStore, val pictures: ContentPictures, views: Set<@JvmSuppressWildcards BoardView>) : ViewModel() {
     val boards: Map<String, BoardView> = views.associateBy { it.kind }; private val id: String = checkNotNull(saved["sitting"])
     /** The place of the question that somebody came for. */
     val first: Int? = saved.get<String>("at")?.toIntOrNull()
+    /** Where the questions came from, when the practice has only just ended. It can then begin once more. */
+    val source: Pair<String, String?>? = saved.get<String>("bank")?.let { it to saved.get<String>("section") }
+    private val mutableInsight = MutableStateFlow<Insight?>(null); val insight: StateFlow<Insight?> = mutableInsight.asStateFlow()
     private val mutableSitting = MutableStateFlow<Sitting?>(null); val sitting: StateFlow<Sitting?> = mutableSitting.asStateFlow()
     private val mutableReported = MutableStateFlow(emptySet<String>()); val reported: StateFlow<Set<String>> = mutableReported.asStateFlow()
     val tags: StateFlow<Map<Place, List<Tag>>> = book.tags(listOf(id)).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
     data class Open(val at: Int, val question: Question?)
     val open = MutableStateFlow<Open?>(null)
-    init { viewModelScope.launch { val s = engine.sitting(id); mutableSitting.value = s; book.look(s.at) } }
+    init { viewModelScope.launch { val s = engine.sitting(id); mutableSitting.value = s; mutableInsight.value = past.of(s.timed, s.basis, s.at); book.look(s.at) } }
     fun show(at: Int, lang: Lang) { viewModelScope.launch { open.value = mutableSitting.value?.answers?.getOrNull(at)?.let { Open(at, engine.question(it.ref, lang)) } } }
     fun place(a: PastAnswer) = Place(id, a.position)
     fun tap(at: Place, code: Mistake) { viewModelScope.launch { book.tap(at, code) } }
     fun suggest(at: Place, cause: Cause) { viewModelScope.launch { book.suggest(at, cause) } }
+    /** A few questions of one kind, straight away. */
+    fun practise(skill: String, lang: Lang, onNone: () -> Unit, onRun: (String) -> Unit) { viewModelScope.launch { runs.drill(listOf(skill), lang, KIND)?.let(onRun) ?: onNone() } }
     fun report(item: String) { viewModelScope.launch { reviews.report(item); mutableReported.update { it + item } } }
     fun again(title: Both, lang: Lang, onRun: (String) -> Unit) { viewModelScope.launch { mutableSitting.value?.wrong?.takeIf { it.isNotEmpty() }?.let { onRun(runs.again(id, title, it, lang)) } } }
+    private companion object { const val KIND = 10 }
 }
 private val Sitting.wrong get() = answers.filter { it.right == false && it.there }.map { it.ref }
+private val Sitting.basis get() = when (screen) { EngineStore.CHECK -> Basis.MEASURED; EngineStore.DAILY -> Basis.PLANNED; else -> Basis.FIXED }
 private val AGAIN = Both("Ulangan dari latihan", "Again: from your practice")
 
 /** The questions of one sitting with the answers that were given. */
 @Composable
 fun SittingScreen(go: ResultsNavigation, model: SittingModel = hiltViewModel()) {
-    val loaded by model.sitting.collectAsStateWithLifecycle(); val open by model.open.collectAsStateWithLifecycle(); val tags by model.tags.collectAsStateWithLifecycle(); val reported by model.reported.collectAsStateWithLifecycle()
+    val loaded by model.sitting.collectAsStateWithLifecycle(); val open by model.open.collectAsStateWithLifecycle(); val tags by model.tags.collectAsStateWithLifecycle(); val reported by model.reported.collectAsStateWithLifecycle(); val insight by model.insight.collectAsStateWithLifecycle()
     var at by rememberSaveable { mutableIntStateOf(-1) }; var came by rememberSaveable { mutableStateOf(false) }; val lang = langOf()
     LaunchedEffect(at, lang, loaded) { if (at >= 0) model.show(at, lang) else model.open.value = null }
     LaunchedEffect(loaded) { val s = loaded; if (s != null && !came) { came = true; model.first?.let { f -> at = s.answers.indexOfFirst { it.position == f } } } }
     val size = loaded?.answers?.size ?: 0; val one = model.first != null; val close = { if (one) go.back() else at = -1 } // whoever came for one question goes back to where they were
-    ScreenFrame(if (at >= 0) "${at + 1}/$size" else tr(R.string.sitting_title), { if (at >= 0) close() else go.back() }, bottom = { if (at >= 0 && !one) RunButtons { SideButton(tr(UiR.string.back), Modifier.weight(1f)) { at-- }; MainButton(tr(UiR.string.answer_next), Modifier.weight(1f)) { at = if (at < size - 1) at + 1 else -1 } } }) { modifier ->
+    ScreenFrame(if (at >= 0) "${at + 1}/$size" else tr(R.string.sitting_title), { if (at >= 0) close() else go.back() }, bottom = { if (at >= 0 && !one) RunButtons { SideButton(tr(UiR.string.back), Modifier.weight(1f)) { at-- }; MainButton(tr(UiR.string.answer_next), Modifier.weight(1f)) { at = if (at < size - 1) at + 1 else -1 } } else if (at < 0) model.source?.let { (bank, section) -> RunButtons { SideButton(tr(UiR.string.result_again), Modifier.weight(1f)) { go.practiseAgain(bank, section) }; MainButton(tr(UiR.string.close), Modifier.weight(1f), onClick = go::back) } } }) { modifier ->
         val s = loaded ?: return@ScreenFrame Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }; val all = s.answers; if (one && !came) return@ScreenFrame
         if (at >= 0) {
             androidx.activity.compose.BackHandler(onBack = close); NoScreenshots(true); val o = open?.takeIf { it.at == at }
@@ -195,8 +204,9 @@ fun SittingScreen(go: ResultsNavigation, model: SittingModel = hiltViewModel()) 
                 if (s.at > 0) Muted(dayAndTime(s.at)); Words(tr(R.string.sitting_counts, all.count { it.right == true }, all.count { it.right == false }, all.count { it.right == null }), weight = FontWeight.SemiBold)
                 if (s.remarked > 0) StatusLine(UiR.drawable.ic_edit, trCount(UiR.plurals.result_remarked, s.remarked), App.colors.accent)
             } }
-            if (s.wrong.isNotEmpty()) item(key = "wrong") { WrongAgainCard { model.again(AGAIN, lang) { go.run(Runner.QUESTIONS, it) } } }
-            item(key = "time") { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { TimeCard(all.mapIndexed { i, a -> Timed(i, a.right, a.answer == null, a.millis, a.target) }) { at = it } } }
+            insightCards(insight, s.timed, { at = it }, { go.skill(it) }, { skill, none -> model.practise(skill, lang, none) { go.run(Runner.QUESTIONS, it) } }) {
+                if (s.wrong.isNotEmpty()) item(key = "wrong") { WrongAgainCard { model.again(AGAIN, lang) { go.run(Runner.QUESTIONS, it) } } }
+            }
             if (tags.isNotEmpty()) item(key = "mistakes") { MistakesCard(tags.values.flatten()) }
             for (i in all.indices) item(key = i) { val a = all[i]; InfoCard(onClick = { at = i }) { Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 val (icon, word, color) = when (a.right) { true -> Triple(UiR.drawable.ic_tick, UiR.string.answer_right, App.colors.good); false -> Triple(UiR.drawable.ic_close, UiR.string.answer_wrong, App.colors.bad); null -> Triple(UiR.drawable.ic_dash, R.string.sitting_void, App.colors.inkSoft) }

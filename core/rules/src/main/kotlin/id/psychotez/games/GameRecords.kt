@@ -61,3 +61,38 @@ sealed interface GameRecord {
     @Serializable data class DialRound(val turn: Dial.Turn, val at: Double) { val off get() = Dial.off(turn, at); val hit get() = Dial.hit(turn, at) }
     @Serializable @SerialName("dial") data class DialGame(val rounds: List<DialRound>) : GameRecord { val hits get() = rounds.count { it.hit }; /** Milliseconds. Above 0 is late. */ val offMs get() = rounds.map { it.off * 1000 / it.turn.speed }.averageOrNull() }
 }
+
+/** One answer of a game that measures time. @property ms 0 when nothing was tapped, which can be right */
+data class Reaction(val ms: Long, val right: Boolean)
+/** The rounds of a game in which each answer has a time, or nothing. A tap on a stop sign is a wrong one. */
+val GameRecord.reactions: List<Reaction> get() = when (this) {
+    is GameRecord.Stop -> rounds.map { Reaction(it.ms ?: 0, it.sign.go == (it.ms != null)) }
+    is GameRecord.ArrowGame -> rounds.map { Reaction(it.ms, it.right) }
+    is GameRecord.TicketGame -> rounds.map { Reaction(it.ms, it.right) }
+    else -> emptyList()
+}
+
+/** The one number of a game that can grow with practice. Null where nothing is better or worse. @property share it is a share of 1, otherwise a count */
+data class Measure(val value: Double, val share: Boolean)
+val GameRecord.measure: Measure? get() {
+    fun share(right: Int, all: Int) = if (all == 0) null else Measure(right.toDouble() / all, true)
+    return when (this) {
+        is GameRecord.Digits -> Measure(longest.toDouble(), false)
+        is GameRecord.Stop -> share(rounds.count { it.sign.go == (it.ms != null) }, rounds.size); is GameRecord.ArrowGame -> share(right, rounds.size)
+        is GameRecord.LengthGame -> share(right, trials.size); is GameRecord.TowerGame -> share(shortest, rounds.size); is GameRecord.TicketGame -> share(right, rounds.size); is GameRecord.DialGame -> share(hits, rounds.size)
+        else -> null
+    }
+}
+
+/** What one game shows to work on. */
+enum class GameTip { HOLD_BACK, LOOK_FIRST, NEW_RULE, WATCH_RULE, PLAN, GROUP_DIGITS, PRESS_SOONER, PRESS_LATER, COMPARE, STEADY }
+fun gameTip(r: GameRecord): GameTip? = when (r) {
+    is GameRecord.Stop -> if (r.waits > 0 && r.wrongTaps * 5 > r.waits) GameTip.HOLD_BACK else if (r.missed * 10 > r.rounds.size) GameTip.LOOK_FIRST else GameTip.STEADY
+    is GameRecord.ArrowGame -> { val same = r.msSame; val new = r.msChanged; if (r.rounds.isEmpty()) null else if (r.right < 0.8 * r.rounds.size) GameTip.LOOK_FIRST else if (same != null && new != null && new - same > 150) GameTip.NEW_RULE else GameTip.STEADY }
+    is GameRecord.TicketGame -> if (r.rounds.isEmpty()) null else if ((r.untilFound ?: 0.0) > 2) GameTip.WATCH_RULE else if (r.right < 0.8 * r.rounds.size) GameTip.LOOK_FIRST else GameTip.STEADY
+    is GameRecord.TowerGame -> if (r.rounds.isEmpty()) null else if (r.shortest < r.rounds.size) GameTip.PLAN else GameTip.STEADY
+    is GameRecord.Digits -> GameTip.GROUP_DIGITS
+    is GameRecord.DialGame -> { val off = r.offMs; if (off == null) null else if (r.hits >= 0.8 * r.rounds.size) GameTip.STEADY else if (off > 30) GameTip.PRESS_SOONER else if (off < -30) GameTip.PRESS_LATER else GameTip.STEADY }
+    is GameRecord.LengthGame -> if (r.trials.isEmpty()) null else if (r.right < 0.8 * r.trials.size) GameTip.COMPARE else GameTip.STEADY
+    else -> null
+}

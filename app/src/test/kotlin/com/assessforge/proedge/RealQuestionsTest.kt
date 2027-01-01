@@ -32,6 +32,7 @@ import id.psychotez.content.db.QuestionStore
 import id.psychotez.content.db.StoredQuestion
 import id.psychotez.content.model.Answer
 import id.psychotez.content.model.Lang
+import id.psychotez.content.model.Response
 import id.psychotez.content.model.asAnswer
 import id.psychotez.content.model.emptyAnswer
 import id.psychotez.personality.Instrument
@@ -64,9 +65,9 @@ class RealQuestionsTest {
         assumeTrue("no real library here", folder != null && ids.isNotEmpty())
         val db = Room.databaseBuilder<ContentDatabase>(ApplicationProvider.getApplicationContext(), folder!!.resolve("content.db").path).setDriver(BundledSQLiteDriver()).build()
         val pictures = ContentPictures(db.library(), ImportFolders(folder))
-        var shown by mutableStateOf<StoredQuestion?>(null); var answer by mutableStateOf<Answer>(Answer.Choice()); var mode by mutableStateOf(RenderMode.ANSWER)
+        var shown by mutableStateOf<StoredQuestion?>(null); var answer by mutableStateOf<Answer>(Answer.Choice()); var mode by mutableStateOf(RenderMode.ANSWER); var dark by mutableStateOf(false)
         app.setContent {
-            AssessForgeTheme(dark = mode == RenderMode.REVIEW) {
+            AssessForgeTheme(dark = dark) {
                 CompositionLocalProvider(LocalFigures provides pictures) {
                     Surface(color = App.colors.background, contentColor = App.colors.ink) { Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { shown?.let { q -> QuestionPane(q.shared, q.body, q.item.type, answer, mode = mode, key = q.key.takeIf { mode == RenderMode.REVIEW }, task = q.task) } } }
                 }
@@ -74,13 +75,28 @@ class RealQuestionsTest {
         }
         for (id in ids) {
             val question = runBlocking { QuestionStore(db).load(id, Lang.ID) } ?: error("no question $id")
-            for (m in RenderMode.entries) {
-                mode = m; answer = question.key?.asAnswer().takeIf { m == RenderMode.REVIEW } ?: question.body.response.emptyAnswer(); shown = question
+            val right = question.key?.asAnswer()
+            for ((m, dim, given, name) in listOf(Look(RenderMode.ANSWER, false, null, "A"), Look(RenderMode.REVIEW, true, right, "R"), Look(RenderMode.REVIEW, false, right?.let { wrong(question.body.response, it) }, "W"), Look(RenderMode.REVIEW, true, right?.let { wrong(question.body.response, it) }, "WD"))) {
+                mode = m; dark = dim; answer = given ?: question.body.response.emptyAnswer(); shown = question
                 repeat(6) { app.waitForIdle(); Thread.sleep(60) }
-                Walker(app, "q-").picture(id.replace(':', '_') + "-" + m.name.take(1))
+                Walker(app, "q-").picture(id.replace(':', '_') + "-" + name)
             }
         }
         db.close()
+    }
+
+    private data class Look(val mode: RenderMode, val dark: Boolean, val answer: Answer?, val name: String)
+    /** The right answer with a mistake in it, partly right where that is possible. */
+    private fun wrong(asked: Response, right: Answer): Answer = when (right) {
+        is Answer.Choice -> Answer.Choice(right.ids.drop(1) + (asked as Response.Choice).options.map { it.id }.first { it !in right.ids })
+        is Answer.Cells -> (asked as Response.Cells).let { c -> Answer.Cells(right.ids.drop(1) + ((1..c.rows).flatMap { r -> (1..c.cols).map { "r${r}c$it" } } - right.ids.toSet()).first()) }
+        is Answer.Fields -> Answer.Fields(right.values.entries.withIndex().associate { (i, e) -> e.key to if (i == 0) "7" else e.value })
+        is Answer.Solutions -> Answer.Solutions(right.rows.withIndex().map { (i, r) -> if (i == 0) r.mapValues { "1" } else r })
+        is Answer.Order -> Answer.Order(right.ids.take(1) + right.ids.drop(1).reversed())
+        is Answer.Matrix -> right.columnByRow.values.toList().let { all -> Answer.Matrix(right.columnByRow.entries.withIndex().associate { (i, e) -> e.key to if (i == 0) all.firstOrNull { it != e.value } ?: e.value else e.value }) }
+        is Answer.Cloze -> Answer.Cloze(right.ids.mapValues { right.ids[(it.key + 1) % right.ids.size]!! })
+        is Answer.Pairs -> if (right.pairs.size < 2) right else Answer.Pairs(listOf(listOf(right.pairs[0][0], right.pairs[1][1]), listOf(right.pairs[1][0], right.pairs[0][1])) + right.pairs.drop(2))
+        else -> right
     }
 }
 

@@ -16,7 +16,9 @@ import id.psychotez.etray.Inbox
 import id.psychotez.etray.InboxScore
 import id.psychotez.etray.Lane
 import id.psychotez.etray.Mail
+import id.psychotez.etray.MailEvent
 import id.psychotez.etray.Scenario
+import id.psychotez.etray.openTimes
 import id.psychotez.etray.score
 import id.psychotez.pack.RunMode
 import id.psychotez.progress.EndState
@@ -110,11 +112,15 @@ class EtrayResult(val run: SoloResult) {
         Inbox(pick { it.arrivedMs }, emptySet(), pick { it.lane }, pick { it.most }, pick { it.least }, pick { it.sentMs })
     }
     val score: InboxScore = score(mails, inbox)
+    /** Milliseconds that each email stood open before it was sent. */
+    val times: Map<Int, Long> = openTimes(run.events.map { MailEvent(it.atMs, it.name, it.position) })
 }
 
 @HiltViewModel
 class EtrayResultModel @Inject constructor(saved: SavedStateHandle, private val store: RunStore) : ViewModel() {
     private val runId: String = checkNotNull(saved["run"]); private val mutableResult = MutableStateFlow<EtrayResult?>(null); val result = mutableResult.asStateFlow()
-    init { viewModelScope.launch { mutableResult.value = withContext(Dispatchers.Default) { store.soloResult(runId)?.let(::EtrayResult) } } }
+    /** This run and finished ones with the same time before it, the oldest first. */
+    private val mutableRuns = MutableStateFlow<List<EtrayResult>>(emptyList()); val runs = mutableRuns.asStateFlow()
+    init { viewModelScope.launch(Dispatchers.Default) { val r = store.soloResult(runId)?.let(::EtrayResult) ?: return@launch; mutableResult.value = r; mutableRuns.value = store.soloBefore(r.run, 11).map(::EtrayResult).reversed() + r } }
     fun note(text: String) { viewModelScope.launch { store.saveNote(runId, text) } }
 }

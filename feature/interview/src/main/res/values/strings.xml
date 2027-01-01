@@ -247,7 +247,7 @@
     <string name="iv_example_5">An example from your own work or studies, with numbers</string>
     <string name="iv_to_gallery">Save to the gallery</string>
     <string name="iv_to_music">Save to the music folder</string>
-    <string name="iv_saved_to_gallery">Saved in the folder AssessForge</string>
+    <string name="iv_saved_to_gallery">Saved in the folder Psychotez</string>
     <string name="iv_not_saved">It could not be saved. Is there enough space?</string>
     <string name="iv_delete_take">Delete this answer</string>
     <string name="iv_delete_take_ask">Delete this answer?</string>
@@ -406,4 +406,19 @@
         <item quantity="one">%1$d question. Start each recording when you are ready. An answer takes at most %2$s.</item>
         <item quantity="other">%1$d questions. Start each recording when you are ready. An answer takes at most %2$s.</item>
     </plurals>
+    <string name="iv_work_none">Rate your answers yourself to see what to work on: open one below, watch it, and choose 1 to 5 for each point.</string>
+    <string name="iv_work_low">Your lowest own rating: %1$s, %2$s of 5</string>
+    <string name="iv_work_do">Say one answer again and pay attention to this point only.</string>
+    <string name="iv_work_good">You rated every point with 4 or more. Next time take a question that you have not practised.</string>
+    <string name="iv_lengths">Length of your answers</string>
+    <string name="iv_lengths_text">The line is the time that you had. Nobody has to use all of it.</string>
+    <string name="iv_lengths_spoken">Bars for the length of %1$d answers.</string>
+    <string name="iv_length_one">Question %1$d: %2$s of %3$s</string>
+    <string name="iv_length_open">Question %1$d: %2$s</string>
+    <string name="iv_limit">Time you had</string>
+    <string name="iv_together">Interview by interview</string>
+    <string name="iv_together_first">After your next interview you will see here how pauses, filler words and pace change.</string>
+    <string name="iv_together_pauses">Pauses in a minute</string>
+    <string name="iv_together_fillers">Filler words in a minute</string>
+    <string name="iv_together_pace">Words in a minute</string>
 </resources>

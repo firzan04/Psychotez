@@ -92,6 +92,18 @@ fun scoreSession(results: List<SheetResult>, limitMs: Long): SessionScore {
     )
 }
 
+/** What a tap grid shows to work on, the most useful first. */
+enum class GridTip { EXTRA, MISSED, SLOWER }
+fun gridTips(s: SessionScore): List<GridTip> = buildList {
+    if (s.falseTaps >= 3 && (s.precision ?: 1.0) < 0.95) add(GridTip.EXTRA)
+    if ((s.recall ?: 1.0) < 0.9) add(GridTip.MISSED)
+    if (s.trend == Trend.FALLING) add(GridTip.SLOWER)
+}
+/** Targets that were left out in the upper, middle and lower rows, each with all targets that stood there. */
+fun missedByRows(closed: List<Pair<Sheet, Set<Int>>>): List<Pair<Int, Int>> = listOf(0..2, 3..6, 7..9).map { rows ->
+    val there = closed.flatMap { (sheet, selected) -> sheet.numbers.indices.filter { it / COLS in rows && isTarget(sheet.numbers[it]) }.map { it in selected } }; there.count { !it } to there.size
+}
+
 data class GridMetrics(val tilePx: Int, val gapPx: Int, val fits: Boolean)
 
 /**

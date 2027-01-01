@@ -59,6 +59,7 @@ interface InterviewDao {
     @Query("DELETE FROM interview_take WHERE takeId = :id") suspend fun dropTake(id: String)
     @Query("SELECT promptId, MAX(createdAt) AS at FROM interview_take GROUP BY promptId") suspend fun lastUsed(): List<PromptUse>
     @Upsert suspend fun save(row: InterviewRatingRow)
+    @Query("SELECT * FROM interview_rating WHERE takeId IN (:takes)") fun ratingsOf(takes: List<String>): Flow<List<InterviewRatingRow>>
     @Query("SELECT * FROM interview_rating WHERE takeId = :takeId") fun ratings(takeId: String): Flow<List<InterviewRatingRow>>
     @Upsert suspend fun save(row: InterviewFormatRow)
     @Query("SELECT * FROM interview_format") fun formats(): Flow<List<InterviewFormatRow>>
