@@ -40,6 +40,18 @@ the specification in each case, because it is newer and more detailed. Nothing h
 | Instruction and hint of a section | Stored | The instruction stands above each question. The hint tells how to solve it, so it appears after the answer |
 | Table with more than 20,000 rows | Refused | Refused before the first row is saved |
 
+## Decided in phase 3
+
+| Topic | Specifications | In the code |
+| --- | --- | --- |
+| Quick triage and the diary task | Message and entry texts from a book | Texts written for this app, because the repository is public. The rules are the same |
+| Turned shapes, easy levels | 15 wrong shapes at random angles | Every angle comes once before one comes again, so that the sheet is not full of copies |
+| Tables behind tabs, numerical | Questions of the library | Made by rules, so the pack works without a book |
+| Numbers of a pack | Fixed | Every pack names its source and the day it was checked, and says when the numbers come from somebody else than the publisher |
+| Saved application forms | "Unless they save it" | One form for each system, in the app's own folder. They are not in the backup |
+| Largest letters | Everything grows | Tab names, the line above the tap grid and the steps of folded paper stop at 130%, so that the work stays on the screen |
+| Vibration on every tap of the grid | A setting | Comes with the access settings of phase 9 |
+
 ## Still to decide, before the phase that needs it
 
 | Topic | Brief | Specifications | Phase |

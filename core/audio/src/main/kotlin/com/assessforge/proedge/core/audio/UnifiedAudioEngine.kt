@@ -79,6 +79,9 @@ class UnifiedAudioEngine @Inject constructor(
         return speakWith(chain, text, speed)
     }
 
+    /** False when nothing but a tone would be heard. */
+    suspend fun canSpeak(locale: String): Boolean = voiceChain(locale, neuralVoices().map { NeuralVoice(it.pack.id, it.pack.locales()) }, systemLocales()).any { it.layer != VoiceLayer.TONE }
+
     /** For the audio check: tries exactly one voice, without a safety net. */
     internal suspend fun speakOnly(choice: VoiceChoice, text: String): SpeechResult = speakWith(listOf(choice), text, 1f)
 

@@ -3,6 +3,7 @@ package id.psychotez.content.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 val ContentJson = Json {
@@ -22,6 +23,16 @@ val ContentJson = Json {
     @Serializable @SerialName("draw") data class Drawn(val recipe: String, val params: JsonObject, val alt: String) : Block
     /** shown for [seconds], then hidden while the question goes on (memory items) */
     @Serializable @SerialName("hold") data class Hold(val blocks: List<Block>, val seconds: Int) : Block
+    /** Several pages behind tabs, of which only one can be seen at a time. */
+    @Serializable @SerialName("tabs") data class Tabs(val pages: List<Page>) : Block
+    /** Spoken by the phone. The words are shown only after the answer. */
+    @Serializable @SerialName("speech") data class Speech(val lines: List<Line>) : Block
+    /** Lines of a program, with a number in front of each. */
+    @Serializable @SerialName("code") data class Code(val text: String, val language: String = "") : Block
+
+    @Serializable data class Page(val title: String, val blocks: List<Block>)
+    /** [voice] is A or B. */
+    @Serializable data class Line(val voice: String, val text: String)
 }
 
 @Serializable data class Option(val id: String, val blocks: List<Block>)
@@ -36,8 +47,8 @@ val ContentJson = Json {
     @Serializable @SerialName("fields") data class Fields(val fields: List<Field>) : Response
     /** SOLUTION_SET: any [need] different members of the solution set */
     @Serializable @SerialName("solutions") data class Solutions(val names: List<String>, val need: Int) : Response
-    /** CELL_SELECT: cell ids are "r{row}c{col}", 1-based; labels are row-major. [snake]: every second row is read from right to left */
-    @Serializable @SerialName("cells") data class Cells(val rows: Int, val cols: Int, val labels: List<String> = emptyList(), val assets: List<String> = emptyList(), val exactly: Int? = null, val snake: Boolean = false) : Response
+    /** CELL_SELECT: cell ids are "r{row}c{col}", 1-based; labels are row-major. [snake]: every second row is read from right to left. [orNone]: marking nothing is an answer too */
+    @Serializable @SerialName("cells") data class Cells(val rows: Int, val cols: Int, val labels: List<String> = emptyList(), val assets: List<String> = emptyList(), val exactly: Int? = null, val snake: Boolean = false, val orNone: Boolean = false) : Response
     /** PAIRING */
     @Serializable @SerialName("pairs") data class Pairs(val members: List<Label>, val pairCount: Int) : Response
     /** SEQUENCE: put all members in order */
@@ -50,6 +61,8 @@ val ContentJson = Json {
     @Serializable @SerialName("qsort") data class QSort(val cards: List<Label>, val capacity: Map<Int, Int>) : Response
     /** PROMPT: free answer, never auto-scored */
     @Serializable @SerialName("free") data class Free(val maxSeconds: Int) : Response
+    /** A task with its own drawing and rules, see [id.psychotez.board.Board]. */
+    @Serializable @SerialName("play") data class Play(val kind: String, val task: JsonElement) : Response
 }
 
 @Serializable data class ItemBody(val v: Int = 1, val stem: List<Block>, val response: Response)
@@ -62,11 +75,14 @@ val ContentJson = Json {
     @Serializable @SerialName("equations") data class Equations(val equations: List<String>, val min: Int, val max: Int, val printed: List<Map<String, Int>>) : AnswerKey
     @Serializable @SerialName("cells") data class Cells(val ids: List<String>) : AnswerKey
     @Serializable @SerialName("pairs") data class Pairs(val pairs: List<List<String>>) : AnswerKey
-    @Serializable @SerialName("order") data class Order(val ids: List<String>) : AnswerKey
+    /** [also]: other orders that are just as right */
+    @Serializable @SerialName("order") data class Order(val ids: List<String>, val also: List<List<String>> = emptyList()) : AnswerKey
     @Serializable @SerialName("matrix") data class Matrix(val columnByRow: Map<String, String>) : AnswerKey
     @Serializable @SerialName("cloze") data class Cloze(val ids: List<String>) : AnswerKey
     /** RATING: consensus 1..5 per row, scored by distance */
     @Serializable @SerialName("ratings") data class Ratings(val byRow: Map<String, Int>, val span: Int = 4) : AnswerKey
+    /** The task itself says what is right. */
+    @Serializable @SerialName("rules") data object Rules : AnswerKey
     /** instruments: response id -> (scale -> points); no right answer */
     @Serializable @SerialName("scales") data class Scales(val points: Map<String, Map<String, Int>>) : AnswerKey
 }

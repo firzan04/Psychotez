@@ -44,6 +44,11 @@ fun HomeScreen(state: HomeViewModel.State, onAction: (HomeViewModel.Action) -> U
         Muted(stringResource(R.string.home_intro))
         NotificationBanner(state.phone.canNotify)
         InfoCard {
+            Text(stringResource(R.string.home_practice), style = MaterialTheme.typography.titleMedium)
+            Muted(stringResource(R.string.home_practice_text))
+            Button(onClick = { open(Routes.PACKS) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_practice)) }
+        }
+        InfoCard {
             Text(stringResource(R.string.home_library), style = MaterialTheme.typography.titleMedium)
             Muted(stringResource(R.string.home_library_text))
             Button(onClick = { open(Routes.LIBRARY) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_open_library)) }

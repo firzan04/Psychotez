@@ -18,7 +18,10 @@ import com.assessforge.proedge.core.database.PackState
 import com.assessforge.proedge.core.nativeai.LlamaEvaluator
 import com.assessforge.proedge.core.nativeai.NativeRuntime
 import com.assessforge.proedge.core.nativeai.SamplingOptions
+import com.assessforge.proedge.core.session.PracticeContent
+import com.assessforge.proedge.feature.code.JsResult
 import dagger.hilt.android.EntryPointAccessors
+import id.psychotez.code.CodeKind
 import java.io.File
 import java.security.MessageDigest
 import kotlinx.coroutines.delay
@@ -36,6 +39,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -59,6 +63,19 @@ class PhoneTest {
             assertTrue(json, json == "{\"ok\":true}" || json == "{\"ok\":false}")
             assertEquals(json, heard)
         }
+    }
+
+    /** Every model solution passes its tests in the real engine, and a program without an end does not take the app with it. */
+    @Test fun javaScriptRunsAndIsStopped() = run {
+        val js = parts.javaScript(); assumeTrue("the WebView of this Android is too old", js.supported)
+        for (task in PracticeContent(context).codeTasks.filter { it.kind == CodeKind.JS }) {
+            val tests = js.test(task, task.solution!!, onlyVisible = false)
+            assertTrue("${task.id} $tests", tests.size == task.tests.size && tests.all { it.ok }); if (task.speedTest != null) assertEquals(task.id, true, js.fast(task, task.solution!!))
+            assertTrue("${task.id}: the empty start must not pass", js.test(task, task.starter!!, onlyVisible = false).any { !it.ok })
+        }
+        assertEquals(JsResult.TooSlow, js.run("while(true){}")); assertEquals(JsResult.Ok("3"), js.run("String(1+2)"))
+        assertTrue(js.run("const a=[];while(true)a.push(new Array(1e6).fill(1))") !is JsResult.Ok); assertEquals(JsResult.Ok("4"), js.run("String(2+2)"))
+        val failed = js.run("nothing()"); assertTrue("$failed", failed is JsResult.Failed && "nothing" in failed.message)
     }
 
     @Test fun databaseUsesTheBundledSqlite() = run {

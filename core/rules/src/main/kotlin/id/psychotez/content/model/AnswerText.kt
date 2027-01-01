@@ -15,7 +15,7 @@ fun AnswerKey.short(body: ItemBody): String {
         is AnswerKey.Matrix -> { val m = r as? Response.Matrix; columnByRow.entries.joinToString("; ") { (row, col) -> "${m?.rows?.find { it.id == row }?.blocks?.plainText() ?: row}: ${m?.columns?.find { it.id == col }?.text ?: col}" } }
         is AnswerKey.Cloze -> ids.withIndex().joinToString("; ") { (i, id) -> "${i + 1}: ${(r as? Response.Cloze)?.blanks?.getOrNull(i)?.find { it.id == id }?.text ?: id}" }
         is AnswerKey.Ratings -> byRow.entries.joinToString(", ") { "${it.key} ${it.value}" }
-        is AnswerKey.Scales -> ""
+        is AnswerKey.Rules, is AnswerKey.Scales -> ""
     }
 }
 

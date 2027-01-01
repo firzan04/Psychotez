@@ -6,24 +6,14 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -41,10 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import id.psychotez.content.model.Block
 import id.psychotez.content.model.Run
-import java.text.NumberFormat
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /** Bits of [Run.s]. */
 private const val BOLD = 1; private const val ITALIC = 2; private const val RAISED = 4; private const val LOWERED = 8; private const val MONO = 16; private const val BLANK = 32
@@ -70,7 +56,10 @@ fun BlockView(blocks: List<Block>, modifier: Modifier = Modifier, style: TextSty
         is Block.Table -> TableView(block)
         is Block.Figure -> FigureView(block.asset, block.alt, grow = grow)
         is Block.Drawn -> DrawnView(block)
-        is Block.Hold -> BlockView(block.blocks, Modifier.border(1.dp, App.colors.outline, RoundedCornerShape(8.dp)).padding(12.dp), style)
+        is Block.Hold -> HoldView(block, style)
+        is Block.Tabs -> TabsView(block, style)
+        is Block.Speech -> SpeechView(block)
+        is Block.Code -> CodeView(block)
     }
 }
 
@@ -110,32 +99,6 @@ fun TableView(table: Block.Table, modifier: Modifier = Modifier) {
             layout(full.sum(), heights.sum()) {
                 var y = 0
                 for (r in rows.indices) { var x = 0; for (c in 0 until columns) { placed[r * columns + c].place(x, y); x += full[c] }; y += heights[r] }
-            }
-        }
-    }
-}
-
-/** Drawings that the app makes itself from numbers. */
-@Composable
-fun DrawnView(block: Block.Drawn) = when (block.recipe) {
-    "bars" -> Bars(block.params, block.alt)
-    else -> Muted(block.alt)
-}
-
-@Composable
-private fun Bars(params: JsonObject, alt: String) {
-    val labels = remember(params) { (params["labels"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content } }
-    val values = remember(params) { (params["values"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content.toDouble() } }
-    val highest = values.maxOrNull()?.takeIf { it > 0 } ?: return
-    val format = remember { NumberFormat.getNumberInstance() }
-    Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = alt + ". " + labels.zip(values).joinToString { (l, v) -> "$l: ${format.format(v)}" } }) {
-        Row(Modifier.fillMaxWidth().height(180.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            for ((label, value) in labels.zip(values)) Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                val part = (value / highest).toFloat().coerceIn(0.01f, 1f)
-                if (part < 0.99f) Spacer(Modifier.weight(1f - part))
-                Text(format.format(value), style = MaterialTheme.typography.bodyMedium.tabular(), maxLines = 1)
-                Box(Modifier.weight(part).width(36.dp).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)).background(App.colors.accent))
-                Text(label, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
             }
         }
     }

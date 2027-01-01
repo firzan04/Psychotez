@@ -11,12 +11,17 @@ import com.assessforge.proedge.core.importer.DemoSet
 import com.assessforge.proedge.core.importer.ImportFolders
 import com.assessforge.proedge.core.importer.LibraryRepository
 import com.assessforge.proedge.core.importer.SheetImporter
+import com.assessforge.proedge.core.session.Feeder
+import com.assessforge.proedge.core.session.QuestionLoader
+import com.assessforge.proedge.core.session.RunStore
+import com.assessforge.proedge.feature.code.JsRunner
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import id.psychotez.content.db.ContentDatabase
 import id.psychotez.content.db.QuestionStore
 import id.psychotez.content.db.ReviewStore
+import id.psychotez.progress.ProgressDatabase
 import id.psychotez.content.imports.Catalogue
 
 /** Lets the instrumented tests reach the same objects that the app uses. Debug builds only. */
@@ -38,4 +43,9 @@ interface TestParts {
     fun review(): ReviewStore
     fun catalogue(): Catalogue
     fun pictures(): ContentPictures
+    fun progress(): ProgressDatabase
+    fun feeder(): Feeder
+    fun loader(): QuestionLoader
+    fun runs(): RunStore
+    fun javaScript(): JsRunner
 }

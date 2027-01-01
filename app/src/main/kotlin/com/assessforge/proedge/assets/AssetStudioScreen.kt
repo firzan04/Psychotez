@@ -243,7 +243,7 @@ private fun ModelTestLine(test: AssetStudioViewModel.ModelTest) {
 
 @Composable
 private fun ImportLine(status: ImportStatus) = when (status) {
-    is ImportStatus.Copying -> { LinearProgressIndicator(Modifier.fillMaxWidth()); Muted(stringResource(R.string.import_copying, status.fileName)) }
+    is ImportStatus.Copying -> { LinearProgressIndicator(Modifier.fillMaxWidth()); Muted(stringResource(R.string.state_copying, status.fileName)) }
     is ImportStatus.Accepted -> StatusLine(UiR.drawable.ic_check, stringResource(R.string.import_accepted, status.packName), App.colors.good)
     is ImportStatus.Refused -> StatusLine(
         UiR.drawable.ic_warning,

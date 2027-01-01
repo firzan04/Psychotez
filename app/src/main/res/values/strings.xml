@@ -13,7 +13,7 @@
     <string name="home_audio_text">Check every voice and sound before a listening task.</string>
     <string name="home_open_audio">Open audio check</string>
     <string name="home_phone">Your phone</string>
-    <string name="home_next">Next phase: practice packs in the formats of real tests, and games.</string>
+    <string name="home_next">Next phase: practice that adapts to you, and a daily goal.</string>
     <string name="home_version">Version %1$s</string>
     <string name="ai_ready">On-device AI is in this build</string>
     <string name="ai_missing">On-device AI is not available</string>
@@ -74,7 +74,7 @@
     <string name="model_loading">Loading the model…</string>
     <string name="model_speed">%1$.1f words or word parts per second</string>
     <string name="model_test_failed">The model did not start.</string>
-    <string name="import_copying">Copying and checking %1$s…</string>
+    <string name="state_copying">Copying and checking %1$s…</string>
     <string name="import_accepted">Recognised: %1$s</string>
     <string name="import_not_a_pack">%1$s is not a pack this app knows. GGUF models always work.</string>
     <string name="import_no_space">Not enough storage for %1$s.</string>
@@ -122,6 +122,9 @@
     <string name="focus_ducked">Quieter, because another app is speaking</string>
     <string name="focus_paused">Paused by another app</string>
     <string name="focus_lost">Another app took over the sound</string>
+    <string name="home_practice">Practice</string>
+    <string name="home_practice_text">Question packs in the formats of real tests, games, an email inbox and application forms.</string>
+    <string name="home_open_practice">Start practising</string>
     <plurals name="home_packs_working">
         <item quantity="one">%1$d pack in progress</item>
         <item quantity="other">%1$d packs in progress</item>

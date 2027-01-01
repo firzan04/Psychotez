@@ -254,6 +254,25 @@ def wait_for(text, seconds, look=False):
     raise SystemExit(f"FAILED: no '{text}' after {seconds} s: {[item[0] for item in screen()]}")
 
 
+def button(text, seconds=20):
+    """Something that is called exactly this, such as Start and not Start practising."""
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        check_alive()
+        if hit := next((item for item in screen() if item[0] == text), None):
+            return hit
+        time.sleep(1)
+    picture("timeout")
+    raise SystemExit(f"FAILED: no '{text}' to tap: {[item[0] for item in screen()]}")
+
+
+def see_result():
+    """Ends the open test from its X and opens the result."""
+    adb("shell", "input", "keyevent", "BACK")
+    tap(button("End it and see the result"))
+    wait_for("Once more", 30, look=True)
+
+
 adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", f"{APP}/com.assessforge.proedge.MainActivity")
 time.sleep(5)
@@ -261,6 +280,46 @@ check_alive()
 picture("1-home")
 scan = gray_of_screen()
 show("On-device AI is in this build")
+
+# Two packs: one that rules fill with questions, and one whose tasks run on the phone.
+to_top()
+tap(show("Start practising"))
+tap(show("Same or different", 30))
+tap(button("Start"))
+wait_for("1/", 30)
+picture("1a-question")
+see_result()
+picture("1b-result")
+for _ in range(2):
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(1)
+tap(show("Coding test", 40))
+tap(button("Start"))
+wait_for("1/4", 30)
+for number in range(1, 5):
+    names = [item[0] for item in screen()]
+    if "Run" in names:  # a task about a database
+        tap(button("Code editor"))
+        adb("shell", "input", "text", "SELECT%s1")
+        if not any(item[0] == "Run" for item in screen()):
+            adb("shell", "input", "keyevent", "BACK")  # the keyboard covers the button
+        tap(button("Run"))
+        wait_for("Rows: 1", 30, look=True)
+        print("ran a statement")
+    elif "Try the examples" in names:
+        tap(button("Try the examples"))
+        time.sleep(3)
+        if find("did not start"):
+            raise SystemExit("FAILED: the JavaScript engine did not start")
+        print("ran JavaScript")
+    picture(f"1c-code-{number}")
+    if number < 4:
+        tap(button("Next"))
+        wait_for(f"{number + 1}/4", 30)
+see_result()
+adb("shell", "am", "force-stop", APP)
+adb("shell", "am", "start", "-W", "-n", f"{APP}/com.assessforge.proedge.MainActivity")
+time.sleep(4)
 
 # A made-up list of questions, then the picture of the home screen as a scanned book.
 to_top()

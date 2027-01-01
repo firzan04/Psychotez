@@ -22,6 +22,7 @@ fun itemType(response: Response, usage: Usage, key: AnswerKey?): ItemType = when
     is Response.Cloze -> ItemType.CLOZE
     is Response.QSort -> ItemType.Q_SORT
     is Response.Free -> ItemType.PROMPT
+    is Response.Play -> ItemType.BOARD
 }
 
 /** Options to guess from, or 0 for an answer that has to be written. */
@@ -117,7 +118,7 @@ fun AnswerKey.fits(body: ItemBody): Boolean {
             val parsed = equations.map { Equation.parse(it) }
             printed.isNotEmpty() && parsed.isNotEmpty() && parsed.all { it != null && names.containsAll(it.names) } && printed.all { p -> parsed.all { it!!.holds(p) } }
         }
-        is AnswerKey.Cells -> r is Response.Cells && ids.isNotEmpty() && (r.exactly == null || r.exactly == ids.toSet().size) && ids.all { id ->
+        is AnswerKey.Cells -> r is Response.Cells && (r.orNone || ids.isNotEmpty()) && (r.exactly == null || r.exactly == ids.toSet().size) && ids.all { id ->
             val (row, col) = Regex("^r(\\d+)c(\\d+)$").find(id)?.destructured ?: return false
             row.toInt() in 1..r.rows && col.toInt() in 1..r.cols
         }
@@ -126,6 +127,7 @@ fun AnswerKey.fits(body: ItemBody): Boolean {
         is AnswerKey.Matrix -> r is Response.Matrix && columnByRow.keys == r.rows.map { it.id }.toSet() && r.columns.map { it.id }.containsAll(columnByRow.values)
         is AnswerKey.Cloze -> r is Response.Cloze && ids.size == r.blanks.size && ids.withIndex().all { (i, id) -> r.blanks[i].any { it.id == id } }
         is AnswerKey.Ratings -> r is Response.Matrix && byRow.keys == r.rows.map { it.id }.toSet() && r.columns.map { it.id }.containsAll(byRow.values.map { it.toString() })
+        is AnswerKey.Rules -> r is Response.Play
         is AnswerKey.Scales -> true
     }
 }

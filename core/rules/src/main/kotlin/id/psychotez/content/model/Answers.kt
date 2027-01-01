@@ -1,11 +1,13 @@
 package id.psychotez.content.model
 
+import id.psychotez.board.Boards
 import id.psychotez.content.imports.Equation
 import java.math.BigDecimal
 import java.text.Normalizer
 import kotlin.math.abs
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /** What the user has chosen, typed or placed so far. Every change is saved, so it can be incomplete. */
 @Serializable sealed interface Answer {
@@ -21,9 +23,11 @@ import kotlinx.serialization.Serializable
     @Serializable @SerialName("matrix") data class Matrix(val columnByRow: Map<String, String> = emptyMap()) : Answer
     /** blank number from 0 -> option id */
     @Serializable @SerialName("cloze") data class Cloze(val ids: Map<Int, String> = emptyMap()) : Answer
-    /** card id -> column */
-    @Serializable @SerialName("board") data class Board(val columns: Map<String, Int> = emptyMap()) : Answer
+    /** card id -> column. [piles] is the first rough sorting: -1 not like me, 0 neutral, 1 like me */
+    @Serializable @SerialName("board") data class Board(val columns: Map<String, Int> = emptyMap(), val piles: Map<String, Int> = emptyMap()) : Answer
     @Serializable @SerialName("free") data class Free(val text: String = "", val done: Boolean = false) : Answer
+    /** What stands on the board of a [Response.Play]. Null as long as nobody has touched it. */
+    @Serializable @SerialName("play") data class Play(val state: JsonElement? = null) : Answer
 }
 
 fun Response.emptyAnswer(): Answer = when (this) {
@@ -37,6 +41,7 @@ fun Response.emptyAnswer(): Answer = when (this) {
     is Response.Cloze -> Answer.Cloze()
     is Response.QSort -> Answer.Board()
     is Response.Free -> Answer.Free()
+    is Response.Play -> Answer.Play()
 }
 
 /** Whether the main button works. */
@@ -44,13 +49,14 @@ fun Response.isComplete(answer: Answer): Boolean = when (this) {
     is Response.Choice -> answer is Answer.Choice && answer.ids.size in min..max
     is Response.Fields -> answer is Answer.Fields && fields.all { it.accepts(answer.values[it.id]) }
     is Response.Solutions -> answer is Answer.Solutions && answer.rows.filter { row -> names.all { row[it]?.toIntOrNull() != null } }.toSet().size >= need
-    is Response.Cells -> answer is Answer.Cells && if (exactly == null) answer.ids.isNotEmpty() else answer.ids.size == exactly
+    is Response.Cells -> answer is Answer.Cells && if (exactly == null) orNone || answer.ids.isNotEmpty() else answer.ids.size == exactly
     is Response.Pairs -> answer is Answer.Pairs && answer.pairs.size == pairCount
     is Response.Order -> answer is Answer.Order && answer.ids.size == members.size
     is Response.Matrix -> answer is Answer.Matrix && answer.columnByRow.keys.containsAll(rows.map { it.id }) && (!columnsUnique || answer.columnByRow.values.toSet().size == answer.columnByRow.size)
     is Response.Cloze -> answer is Answer.Cloze && answer.ids.size == blanks.size
     is Response.QSort -> answer is Answer.Board && answer.columns.size == cards.size
     is Response.Free -> answer is Answer.Free && answer.done
+    is Response.Play -> answer is Answer.Play && answer.state != null && Boards.of(kind).isComplete(task, answer.state)
 }
 
 private fun Field.accepts(text: String?): Boolean = when (kind) {
@@ -70,8 +76,9 @@ fun Answer.isEmpty(): Boolean = when (this) {
     is Answer.Order -> ids.isEmpty()
     is Answer.Matrix -> columnByRow.isEmpty()
     is Answer.Cloze -> ids.isEmpty()
-    is Answer.Board -> columns.isEmpty()
+    is Answer.Board -> columns.isEmpty() && piles.isEmpty()
     is Answer.Free -> text.isBlank() && !done
+    is Answer.Play -> state == null
 }
 
 /** RATING counts as right from three quarters on, because the key is only an agreement of experts. */
@@ -82,7 +89,7 @@ fun isRight(fraction: Double, key: AnswerKey) = if (key is AnswerKey.Ratings) fr
 /** @return how much of the answer is right, from 0 to 1. Always computed again from the saved answer. */
 fun score(body: ItemBody, key: AnswerKey, answer: Answer): Double {
     fun part(right: Int, all: Int) = if (all == 0) 0.0 else right.toDouble() / all
-    if (answer.isEmpty()) return 0.0
+    if (answer.isEmpty() && !(key is AnswerKey.Cells && key.ids.isEmpty())) return 0.0
     return when (key) {
         is AnswerKey.Choice -> if ((answer as? Answer.Choice)?.ids?.toSet() == key.ids.toSet()) 1.0 else 0.0
         is AnswerKey.Fields -> {
@@ -106,10 +113,10 @@ fun score(body: ItemBody, key: AnswerKey, answer: Answer): Double {
         }
         is AnswerKey.Cells -> {
             val taps = (answer as? Answer.Cells)?.ids.orEmpty().toSet(); val hits = taps.count { it in key.ids }
-            part((hits - (taps.size - hits)).coerceAtLeast(0), key.ids.toSet().size)
+            if (key.ids.isEmpty()) (if (taps.isEmpty()) 1.0 else 0.0) else part((hits - (taps.size - hits)).coerceAtLeast(0), key.ids.toSet().size)
         }
         is AnswerKey.Pairs -> { val right = key.pairs.map { it.toSet() }.toSet(); part((answer as? Answer.Pairs)?.pairs.orEmpty().map { it.toSet() }.toSet().count { it in right }, right.size) }
-        is AnswerKey.Order -> { val ids = (answer as? Answer.Order)?.ids.orEmpty(); part(key.ids.withIndex().count { (i, id) -> ids.getOrNull(i) == id }, key.ids.size) }
+        is AnswerKey.Order -> { val ids = (answer as? Answer.Order)?.ids.orEmpty(); (listOf(key.ids) + key.also).maxOf { right -> part(right.withIndex().count { (i, id) -> ids.getOrNull(i) == id }, right.size) } }
         is AnswerKey.Matrix -> { val chosen = (answer as? Answer.Matrix)?.columnByRow.orEmpty(); part(key.columnByRow.count { (row, column) -> chosen[row] == column }, key.columnByRow.size) }
         is AnswerKey.Cloze -> { val ids = (answer as? Answer.Cloze)?.ids.orEmpty(); part(key.ids.withIndex().count { (i, id) -> ids[i] == id }, key.ids.size) }
         is AnswerKey.Ratings -> {
@@ -117,6 +124,7 @@ fun score(body: ItemBody, key: AnswerKey, answer: Answer): Double {
             val distance = key.byRow.entries.sumOf { (row, wanted) -> chosen[row]?.let { abs(columns.indexOf(it) + 1 - wanted) }?.coerceAtMost(key.span) ?: key.span }
             1 - part(distance, key.byRow.size * key.span)
         }
+        is AnswerKey.Rules -> { val play = body.response as? Response.Play; val state = (answer as? Answer.Play)?.state; if (play == null || state == null) 0.0 else Boards.of(play.kind).score(play.task, state) }
         is AnswerKey.Scales -> 0.0
     }
 }
@@ -149,7 +157,7 @@ fun Answer.asKey(response: Response): AnswerKey? = if (!response.isComplete(this
     is Answer.Order -> AnswerKey.Order(ids)
     is Answer.Matrix -> AnswerKey.Matrix(columnByRow)
     is Answer.Cloze -> AnswerKey.Cloze(ids.toSortedMap().values.toList())
-    is Answer.Solutions, is Answer.Board, is Answer.Free -> null
+    is Answer.Solutions, is Answer.Board, is Answer.Free, is Answer.Play -> null
 }
 
 /** The key as an answer, to show it chosen. */
@@ -162,5 +170,5 @@ fun AnswerKey.asAnswer(): Answer? = when (this) {
     is AnswerKey.Matrix -> Answer.Matrix(columnByRow)
     is AnswerKey.Cloze -> Answer.Cloze(ids.withIndex().associate { (i, id) -> i to id })
     is AnswerKey.Equations -> Answer.Solutions(printed.map { p -> p.mapValues { it.value.toString() } })
-    is AnswerKey.Ratings, is AnswerKey.Scales -> null
+    is AnswerKey.Ratings, is AnswerKey.Scales, is AnswerKey.Rules -> null
 }

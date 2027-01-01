@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spa_reference">Reference figure</string>
+    <string name="spa_tile">Figure %1$d</string>
+    <string name="spa_selected">%1$d of %2$d selected</string>
+    <string name="spa_clear_one">%1$d of %2$d selected. Clear one first.</string>
+    <string name="spa_tap_to_compare">Tap a figure to compare it with the reference.</string>
+    <string name="spa_is_mirror">a mirror image of the reference</string>
+    <string name="spa_is_turn">the reference, turned</string>
+    <string name="spa_slip_mirrored">this one is mirrored</string>
+    <string name="spa_slip_turned">this one is only turned</string>
+    <string name="spa_slip_other">this is a different figure</string>
+    <string name="spa_fold_right_over_left">Right over left</string>
+    <string name="spa_fold_left_over_right">Left over right</string>
+    <string name="spa_fold_top_over_bottom">Top over bottom</string>
+    <string name="spa_fold_bottom_over_top">Bottom over top</string>
+    <string name="spa_punch">Punch</string>
+    <string name="spa_fold_spoken">Fold %1$d: %2$s</string>
+    <string name="spa_punch_spoken">Holes punched at %1$s</string>
+    <string name="spa_replay">Replay the folds</string>
+    <string name="spa_cell_hole">%1$s, hole</string>
+    <string name="spa_cell_empty">%1$s, empty</string>
+    <string name="spa_next_step">Next step</string>
+    <string name="spa_first_step">From the start again</string>
+    <string name="spa_still_folded">Still folded</string>
+    <string name="spa_undone">%1$s is undone</string>
+    <string name="spa_sheet_spoken">Sheet %1$s, holes at %2$s</string>
+    <string name="spa_slip_fold_left">One fold was not undone.</string>
+    <string name="spa_slip_fold_line">The wrong fold line was used.</string>
+    <string name="spa_face">%1$s, row %2$d, column %3$d</string>
+    <string name="spa_face_pair">pair %1$s</string>
+    <string name="spa_face_given">given face</string>
+    <string name="spa_pairs">%1$d of 3 pairs</string>
+    <string name="spa_remove">Remove pair %1$d</string>
+    <string name="spa_slip_neighbours">These two faces are neighbours, not opposites.</string>
+    <string name="spa_slip_cube_order">The three faces are right, but in the wrong order.</string>
+    <string name="spa_slip_opposite">This cube shows two faces that should be opposite each other.</string>
+    <string name="spa_cube_spoken">Cube %1$s: top %2$s, left %3$s, right %4$s</string>
+    <string name="spa_cube_alt">The net folding into a cube</string>
+    <string name="spa_turn_left">Turn left</string>
+    <string name="spa_turn_right">Turn right</string>
+    <string name="spa_turn_up">Turn up</string>
+    <string name="spa_turn_down">Turn down</string>
+    <string name="spa_folded">Folded %1$d%%</string>
+    <plurals name="spa_cells_marked">
+        <item quantity="one">%1$d cell marked</item>
+        <item quantity="other">%1$d cells marked</item>
+    </plurals>
+</resources>

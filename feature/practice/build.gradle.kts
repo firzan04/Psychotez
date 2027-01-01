@@ -23,6 +23,8 @@ android {
 dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:importer"))
+    implementation(project(":core:session"))
+    implementation(project(":core:audio"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

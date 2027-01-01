@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_title">Ketuk angka</string>
+    <string name="grid_rule">Ketuk kotak yang jumlah kedua angkanya genap</string>
+    <string name="grid_sheet">Lembar %1$d dari %2$d</string>
+    <string name="grid_selected">%1$d dipilih</string>
+    <string name="grid_next">Berikutnya</string>
+    <string name="grid_before">Sebelumnya</string>
+    <string name="grid_finish">Selesai</string>
+    <string name="grid_check">Cek</string>
+    <string name="grid_tile">%1$d, baris %2$d, kolom %3$d</string>
+    <string name="grid_found_tile">ketemu</string>
+    <string name="grid_missed_tile">terlewat</string>
+    <string name="grid_wrong_tile">salah ketuk</string>
+    <string name="grid_too_small">Layarnya kekecilan buat 60 kotak. Tutup layar terbagi, terus coba lagi. Waktunya belum jalan.</string>
+    <string name="grid_checked">%1$d tepat · %2$d terlewat · %3$d salah ketuk</string>
+    <string name="grid_signs">Centang: ketemu. Garis putus-putus: terlewat. Silang: salah ketuk.</string>
+    <string name="grid_net_value">Skor bersih %1$d dari %2$d</string>
+    <string name="grid_net_note">Kotak yang tepat dikurangi salah ketuk. Rumus ini buatan aplikasi, karena penerbit tesnya nggak membuka rumus mereka.</string>
+    <string name="grid_hits">Kotak tepat</string>
+    <string name="grid_misses">Kotak terlewat</string>
+    <string name="grid_false">Salah ketuk</string>
+    <string name="grid_accuracy">Ketelitian</string>
+    <string name="grid_accuracy_note">Dari semua yang kamu ketuk, berapa yang tepat.</string>
+    <string name="grid_found">Sasaran ketemu</string>
+    <string name="grid_found_note">Dari semua kotak yang seharusnya diketuk.</string>
+    <string name="grid_speed">Lembar per menit</string>
+    <string name="grid_pattern">Pola kerja</string>
+    <string name="grid_pattern_note">Skor bersih per menit di awal, tengah, dan akhir waktu.</string>
+    <string name="grid_third_1">Awal</string>
+    <string name="grid_third_2">Tengah</string>
+    <string name="grid_third_3">Akhir</string>
+    <string name="grid_trend_up">Naik: bagian akhir lebih cepat dari awal.</string>
+    <string name="grid_trend_flat">Stabil dari awal sampai akhir.</string>
+    <string name="grid_trend_down">Turun: bagian akhir lebih lambat dari awal.</string>
+    <string name="grid_no_trend">Datanya belum cukup buat lihat polanya.</string>
+    <string name="grid_variation">Variasi antarlembar</string>
+    <string name="grid_variation_note">Makin kecil, makin stabil.</string>
+    <string name="grid_sheets">Semua lembar</string>
+    <string name="grid_sheet_line">Lembar %1$d: %2$d tepat, %3$d terlewat, %4$d salah</string>
+</resources>

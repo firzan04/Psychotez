@@ -32,9 +32,9 @@ import org.robolectric.Shadows
 typealias AppRule<A> = AndroidComposeTestRule<ActivityScenarioRule<A>, A>
 
 /** Walks through the app as a person does: finds a text, scrolls to it and taps. */
-class Walker<A : ComponentActivity>(private val app: AppRule<A>, private val prefix: String = "") {
+class Walker<A : ComponentActivity>(private val app: AppRule<A>, private val prefix: String = "", private val name: () -> String = { "" }) {
     /** Leaves a picture of the screen where a walk ended. */
-    fun through(steps: Walker<A>.() -> Unit) = try { steps() } catch (error: Throwable) { runCatching { picture("failed") }; throw error }
+    fun through(steps: Walker<A>.() -> Unit) = try { steps() } catch (error: Throwable) { runCatching { picture("failed-" + name()) }; throw error }
 
     fun waitFor(text: String, millis: Long = 20_000) = waitFor(hasText(text, substring = true), millis)
     fun waitFor(what: SemanticsMatcher, millis: Long = 20_000) = app.waitUntil(what.description, millis) {
@@ -45,6 +45,8 @@ class Walker<A : ComponentActivity>(private val app: AppRule<A>, private val pre
     }
 
     fun tap(text: String) { waitFor(text); app.onAllNodesWithText(text, substring = true).onFirst().also { n -> runCatching { n.performScrollTo() } }.performClick(); app.waitForIdle() }
+    /** A button with exactly this text, where the same word may stand elsewhere too. */
+    fun tapButton(text: String) { val b = hasText(text) and hasClickAction() and isEnabled(); waitFor(b); app.onAllNodes(b).onFirst().also { n -> runCatching { n.performScrollTo() } }.performClick(); app.waitForIdle() }
     fun type(text: String) { app.onAllNodes(hasSetTextAction()).onFirst().performTextInput(text); app.waitForIdle() }
     fun sees(text: String) = app.onAllNodesWithText(text, substring = true).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
     fun back() { app.runOnUiThread { app.activity.onBackPressedDispatcher.onBackPressed() }; app.waitForIdle() }

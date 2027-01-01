@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="code_missing">Tugas ini udah nggak ada di aplikasi.</string>
+    <string name="code_editor">Editor kode</string>
+    <string name="code_run_sql">Jalankan</string>
+    <string name="code_run_tests">Coba contohnya</string>
+    <string name="code_sql_note">Saat dikirim, hasilnya dicek dengan dua set data. Nama kolom nggak ngaruh.</string>
+    <string name="code_js_note">Saat dikirim, tes yang tersembunyi dan kecepatannya ikut dicek.</string>
+    <string name="code_yours">Kode kamu</string>
+    <string name="code_one_way">Salah satu cara</string>
+    <string name="code_sets_passed">Cocok di %1$d dari %2$d set data</string>
+    <string name="code_tests_passed">%1$d dari %2$d tes lolos</string>
+    <string name="code_fast">Cukup cepat (batasnya %1$d ms)</string>
+    <string name="code_slow">Terlalu lambat (batasnya %1$d ms)</string>
+    <string name="code_no_engine">HP ini nggak bisa menjalankan JavaScript, jadi di sini kamu baca kodenya dan tebak hasilnya.</string>
+    <string name="code_what_gives">Apa hasil dari %1$s?</string>
+    <string name="code_gives">Hasilnya: %1$s</string>
+    <string name="code_show_tables">Lihat tabelnya</string>
+    <string name="code_hide_tables">Sembunyikan tabel</string>
+    <string name="code_rows">%1$d baris</string>
+    <string name="code_cut">Cuma %1$d baris pertama yang diambil.</string>
+    <string name="code_first_rows">Yang ditunjukin %1$d baris pertama.</string>
+    <string name="code_error"><i>Error</i>: %1$s</string>
+    <string name="code_sql_slow">Dihentikan setelah 2 detik.</string>
+    <string name="code_sql_empty">Belum ada perintahnya.</string>
+    <string name="code_sql_two">Cuma satu perintah yang boleh dijalankan.</string>
+    <string name="code_sql_start">Mulai dengan SELECT, WITH, VALUES, INSERT, UPDATE, DELETE, atau CREATE TABLE.</string>
+    <string name="code_sql_forbidden">Perintah itu nggak boleh di sini: ATTACH, DETACH, PRAGMA, VACUUM, dan load_extension.</string>
+    <string name="code_examples">Contoh</string>
+    <string name="code_test_ok">Cocok</string>
+    <string name="code_test_got">Hasilnya %1$s</string>
+    <string name="code_js_slow">Dihentikan setelah setengah detik.</string>
+    <string name="code_js_missing">Mesin JavaScript di HP ini nggak nyala.</string>
+    <string name="code_hidden">Tes tersembunyi: %1$d</string>
+</resources>

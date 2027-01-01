@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="code_missing">This task is no longer in the app.</string>
+    <string name="code_editor">Code editor</string>
+    <string name="code_run_sql">Run</string>
+    <string name="code_run_tests">Try the examples</string>
+    <string name="code_sql_note">When you hand it in, the rows are checked on two sets of data. Column names do not matter.</string>
+    <string name="code_js_note">When you hand it in, the hidden tests and the speed are checked too.</string>
+    <string name="code_yours">Your code</string>
+    <string name="code_one_way">One way to do it</string>
+    <string name="code_sets_passed">Right on %1$d of %2$d sets of data</string>
+    <string name="code_tests_passed">%1$d of %2$d tests passed</string>
+    <string name="code_fast">Fast enough (limit %1$d ms)</string>
+    <string name="code_slow">Too slow (limit %1$d ms)</string>
+    <string name="code_no_engine">This phone cannot run JavaScript, so here you read the code and say what it gives back.</string>
+    <string name="code_what_gives">What does %1$s give back?</string>
+    <string name="code_gives">It gives back: %1$s</string>
+    <string name="code_show_tables">Show the tables</string>
+    <string name="code_hide_tables">Hide the tables</string>
+    <string name="code_rows">Rows: %1$d</string>
+    <string name="code_cut">Only the first %1$d rows are read.</string>
+    <string name="code_first_rows">The first %1$d rows are shown.</string>
+    <string name="code_error">Error: %1$s</string>
+    <string name="code_sql_slow">Stopped after 2 seconds.</string>
+    <string name="code_sql_empty">There is no statement yet.</string>
+    <string name="code_sql_two">Only one statement can run.</string>
+    <string name="code_sql_start">Begin with SELECT, WITH, VALUES, INSERT, UPDATE, DELETE or CREATE TABLE.</string>
+    <string name="code_sql_forbidden">Not allowed here: ATTACH, DETACH, PRAGMA, VACUUM and load_extension.</string>
+    <string name="code_examples">Examples</string>
+    <string name="code_test_ok">Right</string>
+    <string name="code_test_got">It gave %1$s</string>
+    <string name="code_js_slow">Stopped after half a second.</string>
+    <string name="code_js_missing">The JavaScript engine of this phone did not start.</string>
+    <string name="code_hidden">Hidden tests: %1$d</string>
+</resources>

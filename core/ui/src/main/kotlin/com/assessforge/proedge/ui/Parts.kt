@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -68,11 +69,11 @@ fun WarningLine(text: CharSequence) = StatusLine(R.drawable.ic_warning, text, Ap
 
 @Composable
 fun MainButton(text: CharSequence, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
-    Button(onClick, modifier.defaultMinSize(minHeight = 48.dp), enabled = enabled) { Words(text) }
+    Button(onClick, modifier.defaultMinSize(minHeight = 48.dp), enabled = enabled) { Words(text, align = TextAlign.Center) }
 
 @Composable
 fun SideButton(text: CharSequence, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
-    OutlinedButton(onClick, modifier.defaultMinSize(minHeight = 48.dp), enabled = enabled) { Words(text) }
+    OutlinedButton(onClick, modifier.defaultMinSize(minHeight = 48.dp), enabled = enabled) { Words(text, align = TextAlign.Center) }
 
 @Composable
 fun SwitchRow(title: CharSequence, checked: Boolean, modifier: Modifier = Modifier, text: CharSequence? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) = Row(

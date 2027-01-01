@@ -22,6 +22,7 @@ dependencies {
     api(libs.compose.ui)
     api(libs.compose.material3)
     implementation(libs.androidx.core)
+    implementation(libs.androidx.lifecycle.runtime.compose)
 
     testImplementation(libs.junit)
 }

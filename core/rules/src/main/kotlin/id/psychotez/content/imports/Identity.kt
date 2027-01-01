@@ -18,7 +18,8 @@ private fun List<Block>.figureHashes(): List<String> = flatMap { block ->
         is Block.Figure -> listOf(block.asset)
         is Block.Drawn -> listOf(block.recipe + block.params)
         is Block.Hold -> block.blocks.figureHashes()
-        is Block.Text, is Block.Table -> emptyList()
+        is Block.Tabs -> block.pages.flatMap { it.blocks.figureHashes() }
+        is Block.Text, is Block.Table, is Block.Speech, is Block.Code -> emptyList()
     }
 }
 
@@ -33,7 +34,7 @@ val ItemBody.plainText: String
         is Response.QSort -> r.cards.map { it.text }
         is Response.Cells -> r.labels
         is Response.Fields -> r.fields.map { it.label }
-        is Response.Solutions, is Response.Free -> emptyList()
+        is Response.Solutions, is Response.Free, is Response.Play -> emptyList()
     }).filter { it.isNotBlank() }.joinToString("\n")
 
 /** The same hash means the same drawings, whatever is written beside them. Null without any drawing. */

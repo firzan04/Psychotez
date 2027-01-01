@@ -68,7 +68,7 @@ enum class Mark(internal val icon: Int?, internal val word: Int?) {
 }
 
 @Composable
-internal fun Mark.color(): Color = when (this) { Mark.NONE -> App.colors.outline; Mark.CHOSEN -> App.colors.accent; Mark.RIGHT, Mark.MISSED -> App.colors.good; Mark.WRONG -> App.colors.bad }
+fun Mark.color(): Color = when (this) { Mark.NONE -> App.colors.outline; Mark.CHOSEN -> App.colors.accent; Mark.RIGHT, Mark.MISSED -> App.colors.good; Mark.WRONG -> App.colors.bad }
 
 /**
  * The part of a question that takes the answer. One renderer per kind of response.
@@ -88,13 +88,16 @@ fun AnswerArea(body: ItemBody, type: ItemType, answer: Answer, modifier: Modifie
             is Response.Matrix -> MatrixArea(r, type, answer as? Answer.Matrix ?: Answer.Matrix(), open, right, onAnswer)
             is Response.Cloze -> ClozeArea(r, answer as? Answer.Cloze ?: Answer.Cloze(), open, right as? AnswerKey.Cloze, onAnswer)
             is Response.Free -> FreeArea(answer as? Answer.Free ?: Answer.Free(), open, onAnswer)
-            is Response.QSort -> Muted(tr(R.string.qsort_elsewhere))
+            is Response.QSort -> SortArea(r, answer as? Answer.Board ?: Answer.Board(), open, onAnswer)
+            is Response.Play -> PlayArea(r, answer as? Answer.Play ?: Answer.Play(), open, right != null, onAnswer)
         }
     }
 }
 
 // ---- one or several options ----
 
+/** One sign. Five of them fit into a row. */
+private fun Option.isSmall() = blocks.size == 1 && (blocks[0] as? Block.Drawn)?.recipe == "sign"
 private fun Option.isPicture() = blocks.isNotEmpty() && blocks.all { it is Block.Figure || it is Block.Drawn }
 
 @Composable
@@ -111,13 +114,19 @@ private fun ChoiceArea(r: Response.Choice, type: ItemType, answer: Answer.Choice
         if (tooMany) StatusLine(R.drawable.ic_warning, count, App.colors.warn) else Muted(count)
     }
     val letters = r.options.all { it.id.length <= 2 }
-    val rows = if (r.options.all { it.isPicture() }) r.options.chunked(2) else r.options.map(::listOf)
+    // Mixed options are named by their place. What is saved is still the letter of the book.
+    val moved = letters && r.options.map { it.id } != r.options.map { it.id }.sorted()
+    val rows = when {
+        r.options.all { it.isSmall() } -> r.options.chunked(if (r.options.size == 4) 2 else 5)
+        r.options.all { it.isPicture() } -> r.options.chunked(2)
+        else -> r.options.map(::listOf)
+    }
     for (row in rows) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         for (option in row) {
             val chosen = option.id in answer.ids; val mark = Mark.of(chosen, key?.let { option.id in it.ids })
             Pick(chosen, mark, several, open, Modifier.weight(1f), onClick = { tap(option.id) }) {
-                if (letters) Letter(option.id, mark)
-                BlockView(option.blocks, Modifier.weight(1f), grow = 1.3f)
+                if (letters && !option.isSmall()) Letter(if (moved) "${'A' + r.options.indexOf(option)}" else option.id, mark)
+                if (option.isSmall()) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { BlockView(option.blocks) } else BlockView(option.blocks, Modifier.weight(1f), grow = 1.3f)
             }
         }
         if (rows.size > 1 && rows[0].size > row.size) Spacer(Modifier.weight(1f))
@@ -126,7 +135,7 @@ private fun ChoiceArea(r: Response.Choice, type: ItemType, answer: Answer.Choice
 
 /** A card that can be chosen, at least 56 dp high. */
 @Composable
-internal fun Pick(chosen: Boolean, mark: Mark, several: Boolean, open: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+fun Pick(chosen: Boolean, mark: Mark, several: Boolean, open: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     val shape = RoundedCornerShape(12.dp); val word = mark.word?.let { tr(it).toString() }
     val action = if (several) Modifier.toggleable(chosen, open, Role.Checkbox) { onClick() } else Modifier.selectable(chosen, open, Role.RadioButton, onClick = onClick)
     Row(
@@ -143,13 +152,13 @@ internal fun Pick(chosen: Boolean, mark: Mark, several: Boolean, open: Boolean, 
 }
 
 @Composable
-internal fun Letter(text: String, mark: Mark) = Box(
+fun Letter(text: String, mark: Mark) = Box(
     Modifier.size(32.dp).clip(CircleShape).background(if (mark == Mark.CHOSEN) App.colors.accent else Color.Transparent).border(1.dp, mark.color(), CircleShape),
     contentAlignment = Alignment.Center,
 ) { Words(text, color = if (mark == Mark.CHOSEN) App.colors.onAccent else App.colors.ink, weight = if (mark == Mark.NONE) FontWeight.Medium else FontWeight.Bold, style = MaterialTheme.typography.bodyMedium.tabular()) }
 
 @Composable
-internal fun Chip(text: CharSequence, chosen: Boolean, mark: Mark = Mark.of(chosen, null), open: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun Chip(text: CharSequence, chosen: Boolean, mark: Mark = Mark.of(chosen, null), open: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val word = mark.word?.let { tr(it).toString() }
     Surface(
         color = if (mark == Mark.CHOSEN) App.colors.accent else App.colors.surface, contentColor = if (mark == Mark.CHOSEN) App.colors.onAccent else App.colors.ink,

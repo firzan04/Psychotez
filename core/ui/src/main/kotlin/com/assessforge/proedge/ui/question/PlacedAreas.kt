@@ -69,7 +69,8 @@ internal fun CellsArea(r: Response.Cells, answer: Answer.Cells, open: Boolean, k
     val count = r.exactly?.let { tr(R.string.choose_exactly, answer.ids.size, it) } ?: trCount(R.plurals.cells_marked, answer.ids.size)
     if (tooMany) StatusLine(R.drawable.ic_warning, count, App.colors.warn) else Muted(count)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val gap = 6.dp; val side = min((maxWidth - gap * (r.cols - 1)) / r.cols, 84.dp)
+        val gap = 6.dp; // Cells with words or codes are wide and low. Cells with a number or a picture are square.
+        val wide = r.assets.isEmpty() && r.labels.any { it.length > 4 }; val room = (maxWidth - gap * (r.cols - 1)) / r.cols; val side = if (wide) room else min(room, 84.dp)
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             for (row in 1..r.rows) Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 for (col in 1..r.cols) {
@@ -77,7 +78,7 @@ internal fun CellsArea(r: Response.Cells, answer: Answer.Cells, open: Boolean, k
                     val chosen = id in answer.ids; val mark = Mark.of(chosen, key?.let { id in it.ids }); val word = mark.word?.let { tr(it).toString() }
                     val name = label.ifBlank { tr(R.string.cell_place, row, col).toString() }; val shape = RoundedCornerShape(8.dp)
                     Box(
-                        Modifier.size(side).clip(shape).background(if (mark == Mark.CHOSEN) App.colors.accent.copy(alpha = if (asset == null) 1f else 0.2f) else App.colors.surface)
+                        Modifier.size(side, if (wide) 52.dp else side).clip(shape).background(if (mark == Mark.CHOSEN) App.colors.accent.copy(alpha = if (asset == null) 1f else 0.2f) else App.colors.surface)
                             .border(BorderStroke(if (mark == Mark.NONE) 1.dp else 3.dp, mark.color()), shape)
                             .toggleable(chosen, open, Role.Checkbox) {
                                 tooMany = !chosen && r.exactly != null && answer.ids.size >= r.exactly!!
@@ -89,7 +90,7 @@ internal fun CellsArea(r: Response.Cells, answer: Answer.Cells, open: Boolean, k
                         if (label.isNotBlank()) Words(
                             label, if (asset != null) Modifier.align(Alignment.TopStart).padding(3.dp) else Modifier, maxLines = 1,
                             color = if (mark == Mark.CHOSEN && asset == null) App.colors.onAccent else if (asset != null) App.colors.inkSoft else App.colors.ink, weight = if (chosen) FontWeight.Bold else FontWeight.Medium,
-                            style = (if (asset != null || label.length > 4) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyLarge).tabular(),
+                            style = (if (asset != null) MaterialTheme.typography.labelSmall else if (wide) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge).tabular(),
                         )
                         mark.icon?.let { Icon(painterResource(it), null, Modifier.align(Alignment.TopEnd).size(18.dp), tint = mark.color()) }
                     }

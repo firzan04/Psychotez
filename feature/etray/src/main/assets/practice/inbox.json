@@ -1,0 +1,464 @@
+{
+ "id": "sagara",
+ "title": {
+  "id": "Sehari di bengkel",
+  "en": "A day at the workshop"
+ },
+ "startsAt": "10:00",
+ "briefing": [
+  {
+   "id": "Anda adalah koordinator tugas di Bengkel Sagara. Hari ini Anda menggantikan Ratna, yang sedang cuti.",
+   "en": "You are the duty coordinator at Sagara Workshop. Today you stand in for Ratna, who is on leave."
+  },
+  {
+   "id": "Sekarang hari Selasa pukul 10.00.",
+   "en": "It is Tuesday, 10:00."
+  },
+  {
+   "id": "Anda boleh membalas email, menelepon petugas di lokasi, menandatangani formulir rutin, dan mengubah jadwal Anda sendiri.",
+   "en": "You may reply to email, call site staff, sign routine forms and change your own diary."
+  },
+  {
+   "id": "Anda tidak boleh menyetujui pengeluaran di atas Rp10 juta. Permintaan seperti itu diteruskan ke Pak Hendra, manajer bengkel.",
+   "en": "You may not approve spending above Rp10 million. Such requests go to Pak Hendra, the workshop manager."
+  }
+ ],
+ "diary": [
+  {
+   "start": "10:30",
+   "end": "11:00",
+   "id": "Telepon dengan pemasok",
+   "en": "Supplier call"
+  },
+  {
+   "start": "11:00",
+   "end": "12:00",
+   "id": "Kunjungan audit",
+   "en": "Audit walk-through"
+  },
+  {
+   "start": "11:30",
+   "end": "12:00",
+   "id": "Panggilan video dengan klien",
+   "en": "Client video call"
+  },
+  {
+   "start": "14:00",
+   "end": "14:30",
+   "id": "Rapat singkat tim",
+   "en": "Team briefing"
+  }
+ ],
+ "mails": [
+  {
+   "number": 1,
+   "arriveSec": 0,
+   "lane": "HARM",
+   "best": "C",
+   "worst": "B",
+   "sender": {
+    "id": "Sari, gudang",
+    "en": "Sari, store room"
+   },
+   "subject": {
+    "id": "Alarm gas masih berbunyi",
+    "en": "Gas alarm still on"
+   },
+   "body": {
+    "id": "Alarm di gudang bahan kimia sudah berbunyi sepuluh menit. Dua orang masih di dalam, sedang menyelesaikan stok opname. Apakah saya biarkan mereka sampai selesai?",
+    "en": "The alarm in the chemical store has been sounding for ten minutes. Two people are still inside, finishing the stock count. Shall I let them finish?"
+   },
+   "responses": {
+    "A": {
+     "id": "Minta petugas keselamatan memeriksanya setelah makan siang.",
+     "en": "Ask the safety officer to look at it after lunch."
+    },
+    "B": {
+     "id": "Matikan alarm, selesaikan stok opname, lalu laporkan kepada saya.",
+     "en": "Switch the alarm off, finish the count, then report back to me."
+    },
+    "C": {
+     "id": "Keluarkan semua orang sekarang, tutup area itu, dan hubungi tim darurat.",
+     "en": "Get everyone out now, keep the area closed and call the emergency team."
+    },
+    "D": {
+     "id": "Buka pintunya supaya ada udara, dan awasi alarmnya.",
+     "en": "Open the door for air and keep an eye on the alarm."
+    }
+   },
+   "reason": {
+    "id": "Orang bisa celaka sekarang juga. Mematikan alarm menghilangkan peringatan, tetapi bahayanya tetap ada.",
+    "en": "People can be hurt right now. Switching the alarm off removes the warning and leaves the danger."
+   }
+  },
+  {
+   "number": 2,
+   "arriveSec": 0,
+   "lane": "LEGAL_TODAY",
+   "best": "A",
+   "worst": "D",
+   "sender": {
+    "id": "Bagus, perizinan",
+    "en": "Bagus, permits"
+   },
+   "subject": {
+    "id": "Formulir izin paling lambat pukul 16.00",
+    "en": "Permit form due at 16:00"
+   },
+   "body": {
+    "id": "Perpanjangan izin kerja panas harus sampai ke kantor kota sebelum pukul 16.00 hari ini. Formulirnya sudah diisi dan hanya perlu tanda tangan Anda. Anda berwenang menandatanganinya.",
+    "en": "The hot-work permit renewal must reach the city office by 16:00 today. The form is filled in and only needs your signature. You are allowed to sign it."
+   },
+   "responses": {
+    "A": {
+     "id": "Periksa formulirnya, tanda tangani sekarang, dan minta Bagus memastikan formulir diterima sebelum pukul 16.00.",
+     "en": "Check the form, sign it now, and ask Bagus to confirm it was received before 16:00."
+    },
+    "B": {
+     "id": "Rencanakan membacanya pukul 15.30, setelah rapat singkat tim.",
+     "en": "Plan to read it at 15:30, after the team briefing."
+    },
+    "C": {
+     "id": "Minta Bagus mengirimnya dulu, dan tanda tangani salinannya besok.",
+     "en": "Ask Bagus to send it as it is, and sign a copy tomorrow."
+    },
+    "D": {
+     "id": "Balas bahwa Ratna biasanya yang menandatangani dan kembali hari Kamis.",
+     "en": "Reply that Ratna normally signs and is back on Thursday."
+    }
+   },
+   "reason": {
+    "id": "Tenggatnya hari ini dan Anda berwenang menandatangani. Menunggu Ratna berarti tenggat pasti terlewat.",
+    "en": "The deadline is today and you have the authority. Waiting for Ratna is certain to miss it."
+   }
+  },
+  {
+   "number": 3,
+   "arriveSec": 0,
+   "lane": "UNBLOCKS",
+   "best": "D",
+   "worst": "B",
+   "sender": {
+    "id": "Tio, bengkel",
+    "en": "Tio, workshop"
+   },
+   "subject": {
+    "id": "Jalur 2 belum bisa mulai",
+    "en": "Cannot start line 2"
+   },
+   "body": {
+    "id": "Tim saya, empat orang, menunggu ukuran pipa untuk pekerjaan 118. Lembar kerja menulis 6 inci, tetapi gambar menunjukkan 8 inci. Mana yang benar?",
+    "en": "My team of four is waiting for the pipe size on job 118. The job sheet says 6 inch, but the drawing shows 8 inch. Which one is right?"
+   },
+   "responses": {
+    "A": {
+     "id": "Teruskan email ini kepada Ratna.",
+     "en": "Forward this email to Ratna."
+    },
+    "B": {
+     "id": "Suruh Tio memotong sesuai lembar kerja sekarang supaya hemat waktu.",
+     "en": "Tell Tio to cut to the job sheet now, to save time."
+    },
+    "C": {
+     "id": "Minta tim mengerjakan pekerjaan lain sampai ada yang menjawab.",
+     "en": "Ask the team to work on another job until someone answers."
+    },
+    "D": {
+     "id": "Telepon insinyur klien sekarang, lalu pastikan ukurannya kepada Tio secara tertulis.",
+     "en": "Phone the client's engineer now, then confirm the size to Tio in writing."
+    }
+   },
+   "reason": {
+    "id": "Empat orang berhenti bekerja sampai ukurannya pasti. Memotong berdasarkan tebakan bisa merusak bahan.",
+    "en": "Four people are idle until the size is certain. Cutting on a guess can waste the material."
+   }
+  },
+  {
+   "number": 4,
+   "arriveSec": 0,
+   "lane": "OTHER",
+   "best": "B",
+   "worst": "A",
+   "sender": {
+    "id": "Kantin",
+    "en": "Canteen"
+   },
+   "subject": {
+    "id": "Survei menu baru",
+    "en": "New menu survey"
+   },
+   "body": {
+    "id": "Kami ingin tahu pendapat Anda tentang menu baru. Kapan saja minggu ini boleh.",
+    "en": "We would like your opinion of the new menu. Any time this week is fine."
+   },
+   "responses": {
+    "A": {
+     "id": "Hentikan urusan izin untuk mengumpulkan ide menu dari semua orang.",
+     "en": "Stop work on the permit to collect menu ideas from everyone."
+    },
+    "B": {
+     "id": "Tunda sampai urusan mendesak selesai, lalu jawab dalam dua baris.",
+     "en": "Leave it until the urgent work is done, then answer in two lines."
+    },
+    "C": {
+     "id": "Jawab dengan lengkap sekarang karena cepat.",
+     "en": "Answer in full now, because it is quick."
+    },
+    "D": {
+     "id": "Hapus tanpa dibaca.",
+     "en": "Delete it without reading."
+    }
+   },
+   "reason": {
+    "id": "Tidak ada yang menunggu jawaban ini hari ini. Balasan singkat nanti tetap sopan dan tidak mengganggu yang mendesak.",
+    "en": "Nobody is waiting for this today. A short reply later is polite and takes nothing from the urgent work."
+   }
+  },
+  {
+   "number": 5,
+   "arriveSec": 0,
+   "lane": "OTHER",
+   "best": "C",
+   "worst": "D",
+   "sender": {
+    "id": "Dewi, hubungan klien",
+    "en": "Dewi, client relations"
+   },
+   "subject": {
+    "id": "PENTING!!! Logo di salindia",
+    "en": "URGENT!!! Logo on the slide"
+   },
+   "body": {
+    "id": "Logo di salindia 3 agak bergeser dari tengah. Presentasinya bulan depan. Tolong balas SEGERA!!!",
+    "en": "The logo on slide 3 is slightly off centre. The presentation is next month. Please reply NOW!!!"
+   },
+   "responses": {
+    "A": {
+     "id": "Abaikan email ini.",
+     "en": "Ignore the email."
+    },
+    "B": {
+     "id": "Minta Dewi memperbaikinya dan mengirim salindia ke klien malam ini.",
+     "en": "Ask Dewi to fix it and send the slides to the client tonight."
+    },
+    "C": {
+     "id": "Ucapkan terima kasih kepada Dewi dan sampaikan bahwa Anda akan memeriksanya minggu ini.",
+     "en": "Thank Dewi and say you will check it this week."
+    },
+    "D": {
+     "id": "Tinggalkan semua pekerjaan lain dan perbaiki sekarang.",
+     "en": "Drop everything else and fix it now."
+    }
+   },
+   "reason": {
+    "id": "Nadanya mendesak, tetapi tenggatnya bulan depan. Peringkat mengikuti akibatnya, bukan tanda serunya.",
+    "en": "The tone is urgent, but the deadline is next month. Rank follows the consequence, not the exclamation marks."
+   }
+  },
+  {
+   "number": 6,
+   "arriveSec": 120,
+   "lane": "UNBLOCKS",
+   "best": "A",
+   "worst": "B",
+   "sender": {
+    "id": "Hendra, manajer bengkel",
+    "en": "Hendra, workshop manager"
+   },
+   "subject": {
+    "id": "Jadwal Anda bertabrakan",
+    "en": "Overlap in your diary"
+   },
+   "body": {
+    "id": "Audit Anda pukul 11.00 sampai 12.00, tetapi panggilan video klien mulai pukul 11.30. Auditor tidak bisa pindah waktu. Klien bisa kapan saja setelah pukul 13.00 dan menunggu waktu baru sebelum mengatur orangnya.",
+    "en": "Your audit runs from 11:00 to 12:00, but the client video call starts at 11:30. The auditor cannot move. The client is free any time after 13:00 and needs the new time before booking their people."
+   },
+   "responses": {
+    "A": {
+     "id": "Pertahankan audit, pindahkan panggilan klien ke pukul 13.00, dan beri tahu keduanya.",
+     "en": "Keep the audit, move the client call to 13:00 and tell both."
+    },
+    "B": {
+     "id": "Ikuti panggilan klien lewat ponsel sambil menjalani audit.",
+     "en": "Join the client call on your phone during the audit."
+    },
+    "C": {
+     "id": "Minta auditor datang di hari lain.",
+     "en": "Ask the auditor to come on another day."
+    },
+    "D": {
+     "id": "Batalkan panggilan klien dan tunggu mereka menulis lagi.",
+     "en": "Cancel the client call and wait for them to write again."
+    }
+   },
+   "reason": {
+    "id": "Klien bisa pindah dan sedang menunggu waktu baru. Mengikuti dua acara sekaligus merugikan keduanya.",
+    "en": "The client can move and is waiting for the new time. Doing both at once fails both."
+   }
+  },
+  {
+   "number": 7,
+   "arriveSec": 240,
+   "lane": "LEGAL_TODAY",
+   "best": "D",
+   "worst": "C",
+   "sender": {
+    "id": "Yuni, pajak",
+    "en": "Yuni, tax"
+   },
+   "subject": {
+    "id": "Laporan pajak jatuh tempo hari ini",
+    "en": "Tax form due today"
+   },
+   "body": {
+    "id": "Laporan pajak bulanan harus masuk sebelum pukul 23.59 hari ini. Ada selisih pembulatan Rp2, dan aturannya membolehkan itu. Saya perlu persetujuan Anda untuk mengirim.",
+    "en": "The monthly tax return must be filed by 23:59 today. There is a rounding difference of Rp2, which the rules allow. I need your release to file it."
+   },
+   "responses": {
+    "A": {
+     "id": "Kirim saja tanpa persetujuan saya.",
+     "en": "File it without my release."
+    },
+    "B": {
+     "id": "Minta Pak Hendra melihatnya kalau sempat.",
+     "en": "Ask Pak Hendra to look at it when he has time."
+    },
+    "C": {
+     "id": "Tahan sampai selisihnya nol, meskipun baru selesai besok.",
+     "en": "Hold it until the difference is zero, even if that takes until tomorrow."
+    },
+    "D": {
+     "id": "Pastikan selisih itu memang dibolehkan, lalu setujui hari ini.",
+     "en": "Confirm that the difference is allowed, then release it today."
+    }
+   },
+   "reason": {
+    "id": "Tenggat hukumnya hari ini dan selisih kecil itu dibolehkan. Mengejar angka nol membuat laporan terlambat.",
+    "en": "The legal deadline is today and the small difference is allowed. Chasing zero makes the return late."
+   }
+  },
+  {
+   "number": 8,
+   "arriveSec": 360,
+   "lane": "HARM",
+   "best": "B",
+   "worst": "C",
+   "sender": {
+    "id": "Raka, halaman",
+    "en": "Raka, yard"
+   },
+   "subject": {
+    "id": "Forklift di pintu darurat",
+    "en": "Forklift by the fire door"
+   },
+   "body": {
+    "id": "Sebuah forklift mogok tepat di depan pintu darurat aula B. Ada lima belas orang bekerja di dalam. Mekanik datang pukul 15.00.",
+    "en": "A forklift has broken down across the fire door of hall B. Fifteen people are working inside. The mechanic comes at 15:00."
+   },
+   "responses": {
+    "A": {
+     "id": "Pasang tanda peringatan di forklift itu.",
+     "en": "Put a warning sign on the forklift."
+    },
+    "B": {
+     "id": "Derek forklift sekarang, dan keluarkan orang dari aula sampai pintunya bebas.",
+     "en": "Tow the forklift away now, and move people out of the hall until the door is clear."
+    },
+    "C": {
+     "id": "Tunggu mekanik pukul 15.00.",
+     "en": "Wait for the mechanic at 15:00."
+    },
+    "D": {
+     "id": "Beri tahu semua orang untuk memakai pintu lain.",
+     "en": "Tell everyone to use the other door."
+    }
+   },
+   "reason": {
+    "id": "Jika terjadi kebakaran, lima belas orang kehilangan jalan keluar. Menunggu membiarkan bahaya itu selama berjam-jam.",
+    "en": "In a fire, fifteen people would lose an exit. Waiting leaves that danger in place for hours."
+   }
+  },
+  {
+   "number": 9,
+   "arriveSec": 480,
+   "lane": "UNBLOCKS",
+   "best": "C",
+   "worst": "A",
+   "sender": {
+    "id": "Nanda, pembelian",
+    "en": "Nanda, purchasing"
+   },
+   "subject": {
+    "id": "Pesanan perlu persetujuan",
+    "en": "Order needs approval"
+   },
+   "body": {
+    "id": "Pemasok akan mengirim katup untuk pekerjaan 121 hari ini jika Rp14 juta disetujui sebelum pukul 13.00. Tanpa katup itu, tim pemasangan tidak bisa mulai besok.",
+    "en": "The supplier will ship the valves for job 121 today if Rp14 million is approved by 13:00. Without them the fitters cannot start tomorrow."
+   },
+   "responses": {
+    "A": {
+     "id": "Setujui sendiri karena tim sedang menunggu.",
+     "en": "Approve it yourself, because the team is waiting."
+    },
+    "B": {
+     "id": "Minta Nanda bertanya lagi besok.",
+     "en": "Ask Nanda to ask again tomorrow."
+    },
+    "C": {
+     "id": "Teruskan ke Pak Hendra sekarang, dengan jumlah, alasan, dan batas pukul 13.00.",
+     "en": "Send it to Pak Hendra now, with the amount, the reason and the 13:00 limit."
+    },
+    "D": {
+     "id": "Minta diskon kepada pemasok terlebih dahulu.",
+     "en": "Ask the supplier for a discount first."
+    }
+   },
+   "reason": {
+    "id": "Jumlahnya di atas batas Rp10 juta Anda, jadi orang yang berwenang harus memutuskan sebelum pukul 13.00.",
+    "en": "The amount is above your Rp10 million limit, so the person with authority must decide before 13:00."
+   }
+  },
+  {
+   "number": 10,
+   "arriveSec": 600,
+   "lane": "OTHER",
+   "best": "D",
+   "worst": "A",
+   "sender": {
+    "id": "Klub olahraga",
+    "en": "Sports club"
+   },
+   "subject": {
+    "id": "Nama peserta wisata",
+    "en": "Names for the outing"
+   },
+   "body": {
+    "id": "Kami sedang mengumpulkan nama untuk wisata bulan depan. Apakah Anda ikut?",
+    "en": "We are collecting names for next month's outing. Are you coming?"
+   },
+   "responses": {
+    "A": {
+     "id": "Kumpulkan nama dari setiap tim sebelum menyelesaikan email lain.",
+     "en": "Collect names from every team before finishing the other emails."
+    },
+    "B": {
+     "id": "Balas bahwa Anda tidak pernah ikut acara seperti ini.",
+     "en": "Reply that you never join things like this."
+    },
+    "C": {
+     "id": "Abaikan email ini.",
+     "en": "Ignore the email."
+    },
+    "D": {
+     "id": "Jawab ya atau tidak nanti hari ini.",
+     "en": "Answer yes or no later today."
+    }
+   },
+   "reason": {
+    "id": "Ini bisa menunggu sampai urusan mendesak selesai. Jawaban singkat hari ini sudah cukup.",
+    "en": "This can wait until the urgent work is done. A short answer today is enough."
+   }
+  }
+ ]
+}

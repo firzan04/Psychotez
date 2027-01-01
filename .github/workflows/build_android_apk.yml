@@ -19,6 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: python3 scripts/guard.py
+      - run: python3 scripts/check_strings.py
       - name: Compare the pack catalogue with the servers
         run: python3 scripts/check_catalogue.py
 

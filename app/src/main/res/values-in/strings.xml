@@ -12,7 +12,7 @@
     <string name="home_audio_text">Cek semua suara sebelum tes listening.</string>
     <string name="home_open_audio">Buka cek audio</string>
     <string name="home_phone">HP kamu</string>
-    <string name="home_next">Fase berikutnya: paket latihan dengan format tes sungguhan, plus <i>game</i>.</string>
+    <string name="home_next">Fase berikutnya: latihan yang menyesuaikan kemampuan kamu, plus target harian.</string>
     <string name="home_version">Versi %1$s</string>
     <string name="ai_ready">AI di HP sudah terpasang</string>
     <string name="ai_missing">AI di HP tidak tersedia</string>
@@ -73,7 +73,7 @@
     <string name="model_loading">Memuat model…</string>
     <string name="model_speed">%1$.1f kata atau potongan kata per detik</string>
     <string name="model_test_failed">Modelnya gagal jalan.</string>
-    <string name="import_copying">Menyalin dan mengecek %1$s…</string>
+    <string name="state_copying">Menyalin dan mengecek %1$s…</string>
     <string name="import_accepted">Dikenali: %1$s</string>
     <string name="import_not_a_pack">%1$s bukan paket yang dikenal. Model GGUF selalu bisa.</string>
     <string name="import_no_space">Memori tidak cukup untuk %1$s.</string>
@@ -121,6 +121,9 @@
     <string name="focus_ducked">Dipelankan karena aplikasi lain bersuara</string>
     <string name="focus_paused">Dijeda aplikasi lain</string>
     <string name="focus_lost">Suara diambil alih aplikasi lain</string>
+    <string name="home_practice">Latihan</string>
+    <string name="home_practice_text">Paket soal dengan format tes asli, permainan, kotak surel, dan formulir lamaran.</string>
+    <string name="home_open_practice">Mulai latihan</string>
     <plurals name="home_packs_working">
         <item quantity="other">%1$d paket sedang diproses</item>
     </plurals>

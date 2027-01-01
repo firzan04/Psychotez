@@ -20,6 +20,19 @@ data class PoolItem(
     @ColumnInfo(name = "stimulus_id") val stimulusId: String?,
     @ColumnInfo(name = "stimulus_ordinal") val stimulusOrdinal: Int?,
 )
+/** What a pack looks at when it chooses its questions. */
+data class PackItem(
+    val id: String,
+    @ColumnInfo(name = "bank_id") val bankId: String,
+    @ColumnInfo(name = "section_id") val sectionId: String,
+    @ColumnInfo(name = "skill_id") val skillId: String,
+    val type: ItemType,
+    @ColumnInfo(name = "level_key") val level: Int?,
+    @ColumnInfo(name = "level_conflict") val levelConflict: Boolean,
+    @ColumnInfo(name = "option_count") val options: Int,
+    @ColumnInfo(name = "stimulus_id") val stimulusId: String?,
+    val shuffle: Boolean,
+)
 data class SkillCount(@ColumnInfo(name = "skill_id") val skillId: String, val n: Int, val templates: Int)
 data class StatusCount(@ColumnInfo(name = "bank_id") val bankId: String, val status: ItemStatus, val n: Int)
 data class SearchHit(@ColumnInfo(name = "item_id") val itemId: String, val lang: Lang, val snippet: String)
@@ -35,6 +48,15 @@ interface ItemDao {
                 AND NOT EXISTS (SELECT 1 FROM item_tag t WHERE t.tag = 'look_alike' AND t.item_id = item.id)
                 AND bank_id IN (SELECT id FROM bank WHERE enabled = 1) ORDER BY id""")
     suspend fun pool(skillId: String): List<PoolItem>
+
+    /** Everything that a pack may use, in the order of the books. */
+    @Query("""SELECT i.id, i.bank_id, i.section_id, i.skill_id, i.type, i.level_key, i.level_conflict, i.option_count, i.stimulus_id,
+                     (b.shuffle_options AND NOT EXISTS (SELECT 1 FROM item_tag t WHERE t.tag = 'fixed-order' AND t.item_id = i.id)) AS shuffle
+              FROM item i JOIN bank b ON b.id = i.bank_id JOIN bank_section s ON s.id = i.section_id
+              WHERE i.usage = :usage AND i.status = 'ACTIVE' AND b.enabled = 1
+                AND NOT EXISTS (SELECT 1 FROM item_tag t WHERE t.tag = 'look_alike' AND t.item_id = i.id)
+              ORDER BY i.bank_id, s.ordinal, i.ordinal, i.id""")
+    suspend fun forPacks(usage: Usage): List<PackItem>
 
     @Query("""SELECT skill_id, COUNT(*) AS n, COUNT(DISTINCT COALESCE(clone_group_id, id)) AS templates
               FROM item WHERE usage = 'PRACTICE' AND status = 'ACTIVE'

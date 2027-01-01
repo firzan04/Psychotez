@@ -5,6 +5,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -68,7 +71,11 @@ fun AssessForgeTheme(dark: Boolean = isSystemInDarkTheme(), pureBlack: Boolean =
         surfaceContainerLowest = c.background, surfaceContainerLow = c.surface, surfaceContainer = c.surface, surfaceContainerHigh = c.surface, surfaceContainerHighest = c.surface,
         outline = c.outline, outlineVariant = c.outline.copy(alpha = 0.45f),
     )
-    CompositionLocalProvider(LocalColors provides c) { MaterialTheme(colorScheme = scheme, typography = typography, content = content) }
+    CompositionLocalProvider(LocalColors provides c) { MaterialTheme(colorScheme = scheme, typography = typography) { CompositionLocalProvider(LocalContentColor provides c.ink, content = content) } } // test screens have no Scaffold that would set it
 }
+
+/** For the few places where the largest letters would push the work itself off the screen. */
+@Composable
+fun TextAtMost(scale: Float, content: @Composable () -> Unit) { val d = LocalDensity.current; CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale.coerceAtMost(scale)), content = content) }
 
 fun TextStyle.tabular() = copy(fontFeatureSettings = TABULAR)

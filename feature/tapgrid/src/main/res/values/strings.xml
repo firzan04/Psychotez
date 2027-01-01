@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_title">Tap the numbers</string>
+    <string name="grid_rule">Tap every box whose two digits add up to an even number</string>
+    <string name="grid_sheet">Sheet %1$d of %2$d</string>
+    <string name="grid_selected">%1$d selected</string>
+    <string name="grid_next">Next</string>
+    <string name="grid_before">Before</string>
+    <string name="grid_finish">Finish</string>
+    <string name="grid_check">Check</string>
+    <string name="grid_tile">%1$d, row %2$d, column %3$d</string>
+    <string name="grid_found_tile">found</string>
+    <string name="grid_missed_tile">missed</string>
+    <string name="grid_wrong_tile">wrong tap</string>
+    <string name="grid_too_small">This window is too small for 60 boxes. Leave split screen, then try again. The clock has not started.</string>
+    <string name="grid_checked">%1$d right · %2$d missed · %3$d wrong</string>
+    <string name="grid_signs">Tick: found. Dashed line: missed. Cross: wrong tap.</string>
+    <string name="grid_net_value">Net score %1$d of %2$d</string>
+    <string name="grid_net_note">Right boxes minus wrong taps. This formula is the app’s own, because the publisher does not share theirs.</string>
+    <string name="grid_hits">Right boxes</string>
+    <string name="grid_misses">Missed boxes</string>
+    <string name="grid_false">Wrong taps</string>
+    <string name="grid_accuracy">Accuracy</string>
+    <string name="grid_accuracy_note">How many of your taps were right.</string>
+    <string name="grid_found">Targets found</string>
+    <string name="grid_found_note">Out of all boxes that had to be tapped.</string>
+    <string name="grid_speed">Sheets per minute</string>
+    <string name="grid_pattern">Work pattern</string>
+    <string name="grid_pattern_note">Net score per minute in the first, middle and last third of the time.</string>
+    <string name="grid_third_1">Start</string>
+    <string name="grid_third_2">Middle</string>
+    <string name="grid_third_3">End</string>
+    <string name="grid_trend_up">Rising: the end is faster than the start.</string>
+    <string name="grid_trend_flat">Steady from start to end.</string>
+    <string name="grid_trend_down">Falling: the end is slower than the start.</string>
+    <string name="grid_no_trend">Not enough data for a pattern yet.</string>
+    <string name="grid_variation">Variation between sheets</string>
+    <string name="grid_variation_note">Lower is steadier.</string>
+    <string name="grid_sheets">All sheets</string>
+    <string name="grid_sheet_line">Sheet %1$d: %2$d right, %3$d missed, %4$d wrong</string>
+</resources>

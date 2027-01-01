@@ -149,6 +149,9 @@ fun List<Block>.plainText(): String = joinToString("\n") { block ->
         is Block.Text -> block.plain
         is Block.Table -> (listOf(block.header) + block.rows).filter { it.isNotEmpty() }.joinToString("\n") { it.joinToString(" ") }
         is Block.Hold -> block.blocks.plainText()
+        is Block.Tabs -> block.pages.joinToString("\n") { it.title + "\n" + it.blocks.plainText() }
+        is Block.Speech -> block.lines.joinToString("\n") { it.text }
+        is Block.Code -> block.text
         is Block.Figure, is Block.Drawn -> ""
     }
 }.trim()

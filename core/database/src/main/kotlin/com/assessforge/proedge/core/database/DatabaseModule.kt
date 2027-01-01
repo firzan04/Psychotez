@@ -15,6 +15,8 @@ import id.psychotez.content.db.LibraryDao
 import id.psychotez.content.db.QuestionStore
 import id.psychotez.content.db.ReferenceDao
 import id.psychotez.content.db.ReviewStore
+import id.psychotez.progress.ProgressDao
+import id.psychotez.progress.ProgressDatabase
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 
@@ -33,6 +35,18 @@ internal object DatabaseModule {
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()
+
+    /** Lies in the usual folder for databases, because the backup rules of the app name it there. */
+    @Provides
+    @Singleton
+    fun progressDatabase(@ApplicationContext context: Context): ProgressDatabase =
+        Room.databaseBuilder<ProgressDatabase>(context, context.getDatabasePath(ProgressDatabase.FILE).path)
+            .setDriver(BundledSQLiteDriver())
+            .setQueryCoroutineContext(Dispatchers.IO)
+            .build()
+
+    @Provides
+    fun progressDao(database: ProgressDatabase): ProgressDao = database.progress()
 
     @Provides
     fun itemDao(database: ContentDatabase): ItemDao = database.items()
