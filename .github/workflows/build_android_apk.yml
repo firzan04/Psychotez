@@ -57,7 +57,11 @@ jobs:
           "$tools/sdkmanager" "ndk;$(version ndk)" "cmake;$(version cmake)" > /dev/null
 
       - name: Unit tests
+        timeout-minutes: 25
         run: |
+          # Tests that stand still say nothing. After ten minutes the log gets what every thread of theirs waits for.
+          (sleep 600; for p in $(pgrep -f GradleWorkerMain); do jcmd "$p" GC.heap_info || true; jstack "$p" || true; done) &
+          trap "kill $! || true" EXIT
           ./gradlew :core:rules:test :core:assets:testDebugUnitTest :core:audio:testDebugUnitTest \
             :app:testArm64DebugUnitTest --continue --no-configuration-cache
 
