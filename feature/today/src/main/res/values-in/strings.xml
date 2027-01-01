@@ -47,6 +47,7 @@
     <string name="exam_all">Kerjakan semua bagian berurutan.</string>
     <string name="exam_repair">Lihat lagi jawaban yang salah dari latihan terakhir, lalu ulang dua bagian terlemah.</string>
     <string name="exam_short">Hari ini cukup yang pendek, paling lama 10 menit. Cek juga HP, sinyal dan ruangan kamu.</string>
+    <string name="exam_readiness">Cek kamera dan suara</string>
     <string name="exam_window">Tesnya sudah bisa dikerjakan. Pemanasan lima menit dulu, lalu mulai.</string>
     <string name="exam_latest">Mulai paling lambat %1$s (%2$s)</string>
     <string name="exam_latest_here">Di HP kamu: %1$s (%2$s)</string>

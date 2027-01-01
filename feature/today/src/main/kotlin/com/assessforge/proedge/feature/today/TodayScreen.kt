@@ -89,6 +89,8 @@ interface TodayNavigation {
     fun calendar()
     fun training()
     fun exam()
+    /** Camera, light, voice and noise before a real test. */
+    fun readiness()
     fun position()
     fun results()
     fun skills(domain: AbilityDomain)
@@ -234,7 +236,7 @@ private fun ExamCard(e: ExamNow, go: TodayNavigation, model: TodayModel) = InfoC
         is ExamAdvice.Weekly -> part(R.string.exam_weekly, e.part(a.part)); is ExamAdvice.Daily -> part(R.string.exam_daily, e.part(a.part))
         is ExamAdvice.AllParts -> { Words(tr(if (a.oneSitting) R.string.exam_all_one else R.string.exam_all)); for (p in e.parts) SideButton(p.pack.title.of(lang), Modifier.fillMaxWidth()) { go.pack(p.pack.id, null) } }
         is ExamAdvice.Repair -> { Words(tr(R.string.exam_repair)); for (p in a.weakest) { val x = e.part(p); SideButton(x.pack.title.of(lang), Modifier.fillMaxWidth()) { go.pack(x.pack.id, null) } } }
-        ExamAdvice.Short -> Words(tr(R.string.exam_short))
+        ExamAdvice.Short -> { Words(tr(R.string.exam_short)); SideButton(tr(R.string.exam_readiness), Modifier.fillMaxWidth(), onClick = go::readiness) }
         is ExamAdvice.Window -> { Words(tr(R.string.exam_window)); LatestStart(e.row, a.latestStart) }
         ExamAdvice.AskResult -> { Words(tr(R.string.exam_ask)); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { MainButton(tr(R.string.exam_enter)) { model.resultAsked(); go.results() }; SideButton(tr(R.string.exam_no_result)) { model.resultAsked() } } }
         null -> Muted(tr(R.string.exam_no_parts))

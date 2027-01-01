@@ -15,7 +15,7 @@ echo no | "$TOOLS/avdmanager" create avd --force --name test --package "$IMAGE" 
 printf 'hw.ramSize=4096\ndisk.dataPartition.size=6G\n' >> "$ANDROID_AVD_HOME/test.avd/config.ini"
 # A sound card that nobody hears. Without one, sound never "ends" on newer Android versions.
 sudo apt-get install -y -qq pulseaudio >/dev/null 2>&1 && pulseaudio --start && pactl load-module module-null-sink >/dev/null || echo "no sound card"
-nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -audio pa -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -audio pa -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 -camera-front emulated -camera-back emulated > "$RUNNER_TEMP/emulator.log" 2>&1 &
 timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail -50 "$RUNNER_TEMP/emulator.log"; exit 1; }
 for setting in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $setting 0; done
 adb shell input keyevent 82

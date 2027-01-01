@@ -44,3 +44,8 @@ data class AudioHealthRow(
     val lastTestedAt: Long,
     val lastErrorMsg: String?,
 )
+
+enum class MediaKind { INTERVIEW_VIDEO, INTERVIEW_VOICE }
+/** A recording on this phone. Recordings are never part of a backup. */
+@Entity(tableName = "media_file")
+data class MediaFileRow(@PrimaryKey val mediaId: String, val path: String, val kind: MediaKind, val durationMs: Long, val sizeBytes: Long, val createdAt: Long)

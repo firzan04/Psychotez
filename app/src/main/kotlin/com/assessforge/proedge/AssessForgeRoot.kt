@@ -57,6 +57,20 @@ import com.assessforge.proedge.feature.library.BookPageScreen
 import com.assessforge.proedge.feature.library.LibraryNavigation
 import com.assessforge.proedge.feature.library.LibraryScreen
 import com.assessforge.proedge.feature.library.QuestionScreen
+import com.assessforge.proedge.feature.interview.CompareScreen
+import com.assessforge.proedge.feature.interview.InterviewBriefScreen
+import com.assessforge.proedge.feature.interview.InterviewHubScreen
+import com.assessforge.proedge.feature.interview.InterviewNavigation
+import com.assessforge.proedge.feature.interview.InterviewRunScreen
+import com.assessforge.proedge.feature.interview.MirrorScreen
+import com.assessforge.proedge.feature.interview.ReadyScreen
+import com.assessforge.proedge.feature.interview.RecordingsScreen
+import com.assessforge.proedge.feature.interview.StoriesScreen
+import com.assessforge.proedge.feature.interview.StoryScreen
+import com.assessforge.proedge.feature.interview.StudioScreen
+import com.assessforge.proedge.feature.interview.TakeScreen
+import com.assessforge.proedge.feature.interview.VideoScreen
+import com.assessforge.proedge.feature.interview.VoiceScreen
 import com.assessforge.proedge.feature.library.ReviewGroup
 import com.assessforge.proedge.feature.library.ReviewScreen
 import com.assessforge.proedge.feature.personality.AnswerScreen
@@ -118,6 +132,7 @@ object Routes {
     const val START = "start"; const val DAILY = "daily"; const val CALENDAR = "calendar"; const val TRAINING = "training"; const val EXAM = "exam"; const val POSITION = "position"; const val LAYOUT = "layout"; const val ENGINE = "engine"
     const val ASSETS = "assets"; const val AUDIO = "audio"; const val LIBRARY = "library"; const val PACKS = "packs"; const val FORMS = "forms"
     const val PERSONALITY = "personality"; const val CAREER = "career"
+    const val INTERVIEWS = "interviews"; const val VOICE_BRIEF = "voicebrief"; const val MIRROR = "mirror"; const val READY = "ready"; const val STORIES = "stories"; const val VIDEO = "video"; const val RECORDINGS = "recordings"
     fun bank(id: String) = "bank/${Uri.encode(id)}"
     fun question(id: String) = "question/${Uri.encode(id)}"
     fun review(group: ReviewGroup) = "review/${group.name}"
@@ -139,6 +154,13 @@ object Routes {
     fun answer(i: Instrument) = "answer/${i.code}"
     fun profile(attempt: String) = "profile/$attempt"
     fun format(f: PracticeFormat) = "format/${f.name}"
+    fun interviewBrief(format: String) = "interviewbrief/$format"
+    fun studio(run: String) = "studio/$run"
+    fun voice(run: String) = "voice/$run"
+    fun interview(run: String) = "interview/$run"
+    fun take(id: String) = "take/$id"
+    fun compare(first: String, second: String) = "compare/$first/$second"
+    fun story(id: String) = "story/$id"
     fun cv(form: String? = null) = "cv" + (form?.let { "?form=$it" } ?: "")
 }
 
@@ -146,7 +168,7 @@ object Routes {
 enum class Tab(val route: String, val icon: Int, val label: Int) { TODAY(Routes.TODAY, UiR.drawable.ic_today, R.string.tab_today), PRACTISE(Routes.PACKS, UiR.drawable.ic_target, R.string.tab_practise), RESULTS(Routes.RESULTS, UiR.drawable.ic_results, R.string.tab_results), MORE(Routes.MORE, UiR.drawable.ic_menu, R.string.tab_more) }
 
 /** Places without tabs: sessions, and forms with a bar of their own at the bottom. */
-private val ALONE = setOf(Routes.START, Routes.DAILY, Routes.EXAM, Routes.LAYOUT, "check", "checked", "run", "pack", "edit", "sitting", "form", "cv", "practise", "page", "question", "review", "answer", "format")
+private val ALONE = setOf(Routes.START, Routes.DAILY, Routes.EXAM, Routes.LAYOUT, "check", "checked", "run", "pack", "edit", "sitting", "form", "cv", "practise", "page", "question", "review", "answer", "format", "studio", "voice", Routes.MIRROR, Routes.READY)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -202,6 +224,7 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
             override fun sounds() = nav.navigate(Routes.AUDIO)
             override fun forms() = nav.navigate(Routes.FORMS)
             override fun personality() = nav.navigate(Routes.PERSONALITY)
+            override fun interviews() = nav.navigate(Routes.INTERVIEWS)
         }
     }
     val today = remember(nav) {
@@ -211,6 +234,7 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
             override fun calendar() = nav.navigate(Routes.CALENDAR)
             override fun training() = nav.navigate(Routes.TRAINING)
             override fun exam() = nav.navigate(Routes.EXAM)
+            override fun readiness() = nav.navigate(Routes.READY)
             override fun position() = nav.navigate(Routes.POSITION)
             override fun results() = nav.open(Tab.RESULTS, Tab.TODAY)
             override fun skills(domain: AbilityDomain) = nav.navigate(Routes.skills(domain))
@@ -253,6 +277,27 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
             override fun find(words: String) = nav.navigate(Routes.find(words))
         }
     }
+    val interview = remember(nav) {
+        object : InterviewNavigation {
+            override fun back() = back()
+            override fun brief(formatId: String) = nav.navigate(Routes.interviewBrief(formatId))
+            override fun voiceBrief() = nav.navigate(Routes.VOICE_BRIEF)
+            // The page with the rules gives way, so that Back from the recordings leads to the list of interviews.
+            override fun studio(runId: String) = nav.navigate(Routes.studio(runId)) { popUpTo("interviewbrief/{format}") { inclusive = true } }
+            override fun voice(runId: String) = nav.navigate(Routes.voice(runId)) { popUpTo(Routes.VOICE_BRIEF) { inclusive = true } }
+            override fun run(runId: String, finished: Boolean) { if (finished) nav.popBackStack(); nav.navigate(Routes.interview(runId)) { launchSingleTop = true } }
+            override fun take(takeId: String) = nav.navigate(Routes.take(takeId))
+            override fun compare(first: String, second: String) = nav.navigate(Routes.compare(first, second))
+            override fun mirror() = nav.navigate(Routes.MIRROR)
+            override fun ready() = nav.navigate(Routes.READY)
+            override fun stories() = nav.navigate(Routes.STORIES)
+            override fun story(id: String) = nav.navigate(Routes.story(id))
+            override fun video() = nav.navigate(Routes.VIDEO)
+            override fun recordings() = nav.navigate(Routes.RECORDINGS)
+            override fun packs() = nav.navigate(Routes.ASSETS)
+            override fun sounds() = nav.navigate(Routes.AUDIO)
+        }
+    }
     // A finished run gives way to its result, so that Back does not open it again. The same goes for "Once more".
     val toPack: (String) -> Unit = { pack -> nav.navigate(Routes.pack(pack)) { popUpTo(Routes.PACKS) } }
     val language: @Composable RowScope.() -> Unit = { LanguageButton() }
@@ -283,6 +328,20 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
         composable("profile/{attempt}", listOf(text("attempt"))) { ProfileScreen(personality) }
         composable(Routes.CAREER) { CareerScreen(personality) }
         composable("format/{format}", listOf(text("format"))) { FormatScreen(personality) }
+        composable(Routes.INTERVIEWS) { InterviewHubScreen(interview) }
+        composable("interviewbrief/{format}", listOf(text("format"))) { InterviewBriefScreen(interview) }
+        composable(Routes.VOICE_BRIEF) { InterviewBriefScreen(interview) }
+        composable("studio/{run}", listOf(text("run"))) { StudioScreen(interview) }
+        composable("voice/{run}", listOf(text("run"))) { VoiceScreen(interview) }
+        composable("interview/{run}", listOf(text("run"))) { InterviewRunScreen(interview) }
+        composable("take/{take}", listOf(text("take"))) { TakeScreen(interview) }
+        composable("compare/{first}/{second}", listOf(text("first"), text("second"))) { CompareScreen(interview) }
+        composable(Routes.MIRROR) { MirrorScreen(interview) }
+        composable(Routes.READY) { ReadyScreen(interview) }
+        composable(Routes.STORIES) { StoriesScreen(interview) }
+        composable("story/{story}", listOf(text("story"))) { StoryScreen(interview) }
+        composable(Routes.VIDEO) { VideoScreen(interview) }
+        composable(Routes.RECORDINGS) { RecordingsScreen(interview) }
         composable("bank/{id}", listOf(text("id"))) { BankScreen(library) }
         composable("question/{id}", listOf(text("id"))) { QuestionScreen(back) }
         composable("review/{group}", listOf(text("group"))) { ReviewScreen(back) }

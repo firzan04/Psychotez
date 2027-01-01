@@ -101,8 +101,8 @@ fun WhileAway(onLeft: () -> Unit, onBack: () -> Unit) {
 
 /** Asks before a test is left. Both ways out keep everything that has been answered. */
 @Composable
-fun LeaveDialog(text: CharSequence, onStay: () -> Unit, onLater: (() -> Unit)?, onEnd: () -> Unit) = AlertDialog(
-    onDismissRequest = onStay, title = { Words(tr(R.string.leave_title)) }, text = { Words(text) },
+fun LeaveDialog(text: CharSequence, onStay: () -> Unit, onLater: (() -> Unit)?, title: CharSequence = tr(R.string.leave_title), onEnd: () -> Unit) = AlertDialog(
+    onDismissRequest = onStay, title = { Words(title) }, text = { Words(text) },
     confirmButton = { Column(horizontalAlignment = Alignment.End) { TextButton(onStay) { Words(tr(R.string.leave_stay)) }; if (onLater != null) TextButton(onLater) { Words(tr(R.string.leave_later)) }; TextButton(onEnd) { Words(tr(R.string.leave_end)) } } },
 )
 

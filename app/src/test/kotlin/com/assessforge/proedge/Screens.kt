@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -32,6 +33,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import dagger.hilt.android.EntryPointAccessors
 import java.io.File
+import java.time.Duration
 import kotlinx.coroutines.runBlocking
 import org.junit.rules.ExternalResource
 import org.robolectric.Shadows
@@ -41,7 +43,7 @@ typealias AppRule<A> = AndroidComposeTestRule<ActivityScenarioRule<A>, A>
 /** Walks through the app as a person does: finds a text, scrolls to it and taps. */
 class Walker<A : ComponentActivity>(private val app: AppRule<A>, private val prefix: String = "", private val name: () -> String = { "" }) {
     /** Leaves a picture of the screen where a walk ended. */
-    fun through(steps: Walker<A>.() -> Unit) = try { steps() } catch (error: Throwable) { runCatching { picture("failed-" + name()) }; throw error }
+    fun through(steps: Walker<A>.() -> Unit) = try { steps() } catch (error: Throwable) { System.err.println("${name()}: ${error.message?.take(300)} ${error.stackTrace.filter { it.className.startsWith("com.assessforge") }.take(3)}"); runCatching { picture("failed-" + name()) }; throw error }
 
     fun waitFor(text: String, millis: Long = 20_000) = waitFor(hasText(text, substring = true), millis)
     fun waitFor(what: SemanticsMatcher, millis: Long = 20_000) = app.waitUntil(what.description, millis) {
@@ -52,9 +54,18 @@ class Walker<A : ComponentActivity>(private val app: AppRule<A>, private val pre
         runCatching { (if (dialog) lists.onLast() else lists.onFirst()).performScrollToNode(what) }.isSuccess
     }
 
-    fun tap(text: String) { waitFor(text); app.onAllNodesWithText(text, substring = true).onFirst().also { n -> runCatching { n.performScrollTo() } }.performClick(); app.waitForIdle() }
+    /** Lets the clock of the phone run, and that of the screen with it. */
+    fun pass(seconds: Int) = repeat(seconds * 5) { Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200)); app.mainClock.advanceTimeBy(200) }
+
+    fun tap(text: String) = press(hasText(text, substring = true))
     /** A button with exactly this text, where the same word may stand elsewhere too. */
-    fun tapButton(text: String) { val b = hasText(text) and hasClickAction() and isEnabled(); waitFor(b); app.onAllNodes(b).onFirst().also { n -> runCatching { n.performScrollTo() } }.performClick(); app.waitForIdle() }
+    fun tapButton(text: String) = press(hasText(text) and hasClickAction() and isEnabled())
+    private fun press(what: SemanticsMatcher) {
+        waitFor(what); val node = app.onAllNodes(what).onFirst(); runCatching { node.performScrollTo() }
+        // A list also holds rows that are ready but not on the screen yet.
+        if (runCatching { node.assertIsDisplayed() }.isFailure) runCatching { app.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(what) }
+        node.performClick(); app.waitForIdle()
+    }
     fun words() = app.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes(atLeastOneRootRequired = false).map { it.config[SemanticsProperties.Text].joinToString("") }.filterNot { it.matches(Regex("[0-9:]+")) }
     /** Presses a button and waits for what it leads to, where the same button may also stand on the next page. */
     fun onward(text: String) { val before = words(); tapButton(text); app.waitUntil("something new after '$text'", 20_000) { Shadows.shadowOf(Looper.getMainLooper()).idle(); words() != before } }

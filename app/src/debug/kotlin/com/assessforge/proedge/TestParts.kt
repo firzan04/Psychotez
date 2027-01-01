@@ -17,7 +17,14 @@ import com.assessforge.proedge.core.importer.SheetImporter
 import com.assessforge.proedge.core.session.Feeder
 import com.assessforge.proedge.core.session.QuestionLoader
 import com.assessforge.proedge.core.session.RunStore
+import com.assessforge.proedge.core.media.Microphone
+import com.assessforge.proedge.core.media.SoundTrack
+import com.assessforge.proedge.core.media.StudioCamera
+import com.assessforge.proedge.core.media.TakeCheck
+import com.assessforge.proedge.core.media.Transcriber
+import com.assessforge.proedge.core.media.Transcripts
 import com.assessforge.proedge.feature.code.JsRunner
+import com.assessforge.proedge.feature.interview.InterviewStore
 import com.assessforge.proedge.feature.personality.PersonalityStore
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -54,6 +61,13 @@ interface TestParts {
     fun engine(): EngineStore
     fun settings(): AppSettings
     fun personality(): PersonalityStore
+    fun interviews(): InterviewStore
+    fun transcripts(): Transcripts
+    fun transcriber(): Transcriber
+    fun camera(): StudioCamera
+    fun takeCheck(): TakeCheck
+    fun soundTrack(): SoundTrack
+    fun microphone(): Microphone
     fun reminders(): Reminders
     fun javaScript(): JsRunner
 }

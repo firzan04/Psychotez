@@ -64,7 +64,7 @@ the specification in each case, because it is newer and more detailed. Nothing h
 | An open tab | Every tab keeps its place | Practise, Results and More do. Today always opens on the plan |
 | Kinds of question in the log file | Everything | Numbers and question codes only, never the text of a question |
 | Test layout | The parts of one invitation | Example layouts to start from, and everything in them can be changed |
-| Days before a test | A readiness check | Comes with phase 6. Until then the card names what to check |
+| Days before a test | A readiness check | Came with phase 6 |
 | Questions about personality in the daily plan | Not practised | Left out. They come with phase 5 as a place of their own |
 
 ## Decided in phase 5
@@ -78,6 +78,20 @@ the specification in each case, because it is newer and more detailed. Nothing h
 | Notice under the career fields | Always in sight | A bar at the lower edge. With very large letters it would cover the screen, so it then follows the first card |
 | Employers and the short text of every field in the source | Listed | Left out, because they are text of the book |
 | Comparison above a result | One sentence for all | The judgement test counts right answers, so its sentence says that |
+
+## Decided in phase 6
+
+| Topic | Specifications | In the code |
+| --- | --- | --- |
+| Which speech model this phone can run | A sample of ten seconds after the download | Measured with the user's own first answer, and shown from then on. The small Whisper model is used only when it needs at most one second for a second of speech |
+| Words of the field of work, such as names of machines | Given to the live recogniser | The recogniser takes no such list without its table of word pieces. Words that the user corrects become rules for the next texts, 200 at most |
+| Formats of interviews | Copies, as many as wanted | One own version of each format, and a button back to the original |
+| Without the small pack that finds speech | Needs the pack | Loudness decides then, so pauses and time are there from the first day. So the voice interview also works without any pack |
+| Voice of the interviewer | The neural voice | The same, and the phone's own voice while the camera films or a text is written, because one large model at a time is the rule |
+| Questions in the video studio | Read aloud or shown | Shown as text. The voice interview reads them aloud |
+| Another app holds the camera | Its name | Android does not tell which one, and the screen says so |
+| Files of the voice interview | Not named | WAV, which a closed app cannot leave half written |
+| Check before a test | On the last day | Also when the plan for the test has no parts yet |
 
 ## Still to decide, before the phase that needs it
 

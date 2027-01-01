@@ -3,7 +3,8 @@
 An Android app for practising psychometric tests, assessments and interviews, in Indonesian and English. It works
 offline and is tuned for the POCO M4 Pro 4G. The app is called **AssessForge Pro Edge**.
 
-These are phases 1 to 4 of 9: the foundation, the question library, the practice packs and the daily plan:
+These are phases 1 to 6 of 9: the foundation, the question library, the practice packs, the daily plan, the personality
+tests and the interviews:
 
 - **Today** makes a plan of 10, 30 or 60 minutes that adapts to the answers: new kinds of questions with a solved
   example, questions at the right level, reviews just before they are forgotten, speed drills and short tests. A streak
@@ -17,13 +18,19 @@ These are phases 1 to 4 of 9: the foundation, the question library, the practice
   and logical questions, folded paper and turned shapes, a tap grid, number sheets, an email inbox, 16 short games,
   SQL and JavaScript tasks that run on the phone, and application forms. Most questions are made by rules in this
   repository; the rest come from your own library. Every pack can be copied and changed.
+- **Personality** scores ten questionnaires from a workbook that you own, compares 30 career fields with what you said
+  and what you can do, and practises two formats of statements. It never says how to answer.
+- **Interviews** film answers to questions with a time limit, as one-way interviews do, or ask aloud and listen. Then
+  they show facts to work with: pauses, filler words, pace, loudness and the text of the answer, all worked out on the
+  phone. There is a mirror, a check of camera, light and sound, and six drawn scenes from work. Nobody is judged by
+  face or voice, and no recording ever leaves the phone.
 - **Asset Studio** downloads AI models and voices, continues after an interruption, checks every byte, and says when
   a pack is ready. Packs can go to the memory card or be imported from a file.
 - **Audio check** shows for every voice and sound whether it works. If a voice pack is missing or damaged, the
   phone's own voice takes over, and if there is none, a tone.
 - **On-device AI**: llama.cpp for language models and sherpa-onnx for voices and speech recognition.
 
-Personality tests and career fields come with the next phase. This repository holds rules and code, never the
+Help from AI models comes with the next phase. This repository holds rules and code, never the
 content of a book: PDFs and question banks stay on the user's phone. The demo questions and all questions in the tests
 were written for this project.
 
@@ -54,6 +61,7 @@ only, `./build_apk.sh --stub debug` leaves the native AI out. For your own signi
 | `feature/practice` | Packs, the screen that runs questions, results, application forms |
 | `feature/spatial`, `feature/games` | Boards for shapes and logic, short games, number sheets |
 | `feature/personality` | Ten questionnaires with their results, career fields, two formats to practise |
+| `feature/interview` | Camera studio, voice interview, recordings with their text and facts, scenes |
 | `feature/tapgrid`, `feature/etray`, `feature/code` | Tap grid, email inbox, SQL and JavaScript |
 | `core/session` | Starting, saving and ending a run. Packs, dialogues, code tasks and forms are JSON files in its assets |
 | `core/engine` | What the plan of a day needs from the databases, the log of all answers, and the reminder. The numbers behind it are in `core/rules`, in `engine/params-1.json` |
@@ -62,6 +70,7 @@ only, `./build_apk.sh --stub debug` leaves the native AI out. For your own signi
 | `core/ui` | Colours, common parts of screens, and one way to answer for each kind of question |
 | `core/native` | C++ bridges to llama.cpp, sherpa-onnx and PDFium, and thread pinning |
 | `core/assets` | Downloading, checking, unpacking and importing packs. The list of packs is `asset_packs.json` |
+| `core/media` | The camera, the microphone, recorded files, and turning speech into text |
 | `core/audio` | Voices, sound files, calculated tones, and the audio check |
 | `core/database` | `device.db`: what is installed on this phone. `content.db`: the questions. `progress.db`: what the user answered. The first two are never backed up |
 | `scripts` | Checks for CI, the emulator test, and the maker of the tiny test model |

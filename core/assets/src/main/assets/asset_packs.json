@@ -151,8 +151,31 @@
       ]
     },
     {
+      "id": "asr-careful-whisper-base",
+      "name": "Second listen, Indonesian and English (Whisper base)",
+      "category": "ASR",
+      "version": "1",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-base.tar.bz2",
+      "sha256": "911b2083efd7c0dca2ac3b358b75222660dc09fb716d64fbfc417ba6c99ff3de",
+      "bytes": 207557382,
+      "unpackedBytes": 161000000,
+      "format": "TAR_BZ2",
+      "license": "MIT",
+      "recommended": true,
+      "needs": [
+        "*encoder.int8.onnx",
+        "*decoder.int8.onnx",
+        "*tokens.txt"
+      ],
+      "skip": [
+        "**/test_wavs/**",
+        "*encoder.onnx",
+        "*decoder.onnx"
+      ]
+    },
+    {
       "id": "asr-careful-whisper",
-      "name": "Second listen, Indonesian and English (Whisper small)",
+      "name": "Second listen, Indonesian and English (Whisper small, slower)",
       "category": "ASR",
       "version": "1",
       "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-small.tar.bz2",
@@ -160,8 +183,7 @@
       "bytes": 639387718,
       "unpackedBytes": 376000000,
       "format": "TAR_BZ2",
-      "license": "Apache-2.0",
-      "recommended": true,
+      "license": "MIT",
       "needs": [
         "*encoder.int8.onnx",
         "*decoder.int8.onnx",

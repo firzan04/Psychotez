@@ -56,6 +56,7 @@ interface PracticeNavigation {
     fun sounds()
     fun forms()
     fun personality()
+    fun interviews()
 }
 
 data class OpenRun(val runId: String, val pack: Pack)
@@ -82,6 +83,7 @@ fun PackListScreen(go: PracticeNavigation, language: @Composable RowScope.() -> 
                 }
             } }
             if (state.own.isNotEmpty()) { item(key = "own") { SectionTitle(tr(R.string.packs_own)) }; for (p in state.own) item(key = p.id) { PackCard(p) { go.brief(p.id) } } }
+            item(key = "interviews") { InfoCard(onClick = go::interviews) { Words(tr(R.string.packs_interviews), weight = FontWeight.SemiBold); Muted(tr(R.string.packs_interviews_text)) } }
             item(key = "personality") { InfoCard(onClick = go::personality) { Words(tr(R.string.packs_personality), weight = FontWeight.SemiBold); Muted(tr(R.string.packs_personality_text)) } }
             for ((group, name) in listOf(PackGroup.SHORT to R.string.packs_short, PackGroup.COMPANY to R.string.packs_company, PackGroup.GAMES to R.string.packs_games, PackGroup.WORK to R.string.packs_work, PackGroup.PAPER to R.string.packs_paper)) {
                 item(key = group.name) { SectionTitle(tr(name)) }

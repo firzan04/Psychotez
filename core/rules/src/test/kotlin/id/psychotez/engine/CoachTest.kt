@@ -348,7 +348,7 @@ class ExamPlanTest {
         fun on(s: String, p: List<ExamPart> = parts, asked: Boolean = false) = ExamPlans.advice(d, p, true, asked, at(s))
         assertEquals(ExamAdvice.Weekly(parts[1]), on("2027-02-23T10:00")); assertEquals(ExamAdvice.Daily(parts[1]), on("2027-02-24T10:00")); assertEquals(ExamAdvice.Daily(parts[1]), on("2027-03-06T10:00"))
         assertEquals(ExamAdvice.AllParts(true), on("2027-03-07T10:00")); assertEquals(ExamAdvice.Repair(listOf(parts[1], parts[3])), on("2027-03-08T23:59")); assertEquals("never tried anything", ExamAdvice.Daily(ExamPart(0, "A", 30)), on("2027-03-08T10:00", parts.map { it.copy(shares = emptyList()) }.let { l -> listOf(l[0].copy(name = "A")) + l.drop(1) }))
-        assertEquals(ExamAdvice.Short, on("2027-03-09T10:00")); assertEquals(ExamAdvice.Short, on("2027-03-10T07:00")); assertEquals(ExamAdvice.Window(at("2027-03-10T13:45")), on("2027-03-10T09:00")); assertEquals(ExamAdvice.AskResult, on("2027-03-10T17:00")); assertNull(on("2027-03-11T17:00", asked = true))
+        assertEquals(ExamAdvice.Short, on("2027-03-09T10:00")); assertEquals(ExamAdvice.Short, on("2027-03-10T07:00")); assertEquals("the check of the phone needs no parts", ExamAdvice.Short, on("2027-03-09T10:00", emptyList())); assertNull(on("2027-03-08T10:00", emptyList())); assertEquals(ExamAdvice.Window(at("2027-03-10T13:45")), on("2027-03-10T09:00")); assertEquals(ExamAdvice.AskResult, on("2027-03-10T17:00")); assertNull(on("2027-03-11T17:00", asked = true))
         assertEquals("C", ExamPlans.weakest(parts.filter { it.shares.isNotEmpty() }).first().name)
     }
 }

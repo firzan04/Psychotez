@@ -1,8 +1,15 @@
 package com.assessforge.proedge
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.graphics.ImageFormat
+import android.media.ImageReader
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -15,6 +22,9 @@ import com.assessforge.proedge.core.audio.VoiceLayer
 import com.assessforge.proedge.core.database.AssetPackRow
 import com.assessforge.proedge.core.database.AudioHealth
 import com.assessforge.proedge.core.database.PackState
+import com.assessforge.proedge.core.media.CameraState
+import com.assessforge.proedge.core.media.CameraUse
+import com.assessforge.proedge.core.media.RecordEnd
 import com.assessforge.proedge.core.nativeai.LlamaEvaluator
 import com.assessforge.proedge.core.nativeai.NativeRuntime
 import com.assessforge.proedge.core.nativeai.SamplingOptions
@@ -24,9 +34,16 @@ import dagger.hilt.android.EntryPointAccessors
 import id.psychotez.code.CodeKind
 import java.io.File
 import java.security.MessageDigest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.count
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import mockwebserver3.Dispatcher
@@ -36,6 +53,7 @@ import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
 import okio.Buffer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -183,9 +201,34 @@ class PhoneTest {
         assertEquals(clip.toString(), AudioHealth.OK, clip.status)
     }
 
+    /** The old app once filmed without a picture, and once without sound. This looks into the finished file, and then whether the microphone is free again. */
+    @Test fun aFilmHoldsPictureAndSound() {
+        for (name in listOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)) InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, name)
+        val camera = parts.camera(); val film = File(context.cacheDir, "film.mp4").apply { delete() }
+        onScreen { owner ->
+            coroutineScope {
+                val open = launch { camera.open(owner, CameraUse.RECORD, lessDetail = true) }
+                val picture = camera.picture.first { it.surface != null || it.state == CameraState.NO_CAMERA || it.state == CameraState.BROKEN }
+                val request = checkNotNull(picture.surface) { "no picture: $picture" }
+                // Somebody has to take the pictures, as the preview on the screen does.
+                val reader = ImageReader.newInstance(request.resolution.width, request.resolution.height, ImageFormat.PRIVATE, 2).apply { setOnImageAvailableListener({ it.acquireLatestImage()?.close() }, Handler(Looper.getMainLooper())) }
+                request.provideSurface(reader.surface, Runnable::run) { reader.close() }
+                val ready = camera.picture.first { it.state != CameraState.OPENING }; assertEquals("$ready", CameraState.READY, ready.state)
+                var told = 0L; val end = camera.record(film, longestMs = 4_000) { told = it }
+                assertEquals("$end", RecordEnd.DONE, end.end); assertFalse("$end", end.silent); assertTrue("$told", told > 1_000)
+                open.cancelAndJoin(); assertEquals(CameraState.CLOSED, camera.picture.value.state)
+            }
+            val look = parts.takeCheck().look(film); assertTrue("$look", look.picture && look.durationMs in 2_500..6_000)
+            // The pretended camera of an emulator has a clock of its own, which can run ahead of the microphone. The recorder then drops the sound, and the check says so.
+            val pretended = Build.HARDWARE in setOf("ranchu", "goldfish"); Log.i("PhoneTest", "film: $look"); assertTrue("$look", look.sound || pretended)
+            if (look.sound) { var windows = 0; val ms = withContext(Dispatchers.Default) { parts.soundTrack().read(film) { windows++ } }; assertTrue("$ms ms, $windows windows", ms in 1_000..6_000 && windows > 20) }
+            assertEquals(20, withContext(Dispatchers.Default) { parts.microphone().listen(loudspeaker = false).take(20).count() })
+        }
+    }
+
     /** Since Android 15, only an app that the user can see gets the sound. */
-    private fun onScreen(block: suspend () -> Unit) {
-        ActivityScenario.launch(MainActivity::class.java).use { run(block) }
+    private fun onScreen(block: suspend (MainActivity) -> Unit) {
+        ActivityScenario.launch(MainActivity::class.java).use { screen -> lateinit var activity: MainActivity; screen.onActivity { activity = it }; run { block(activity) } }
     }
 
     private suspend fun addPack(name: String, url: String, sha256: String): String {

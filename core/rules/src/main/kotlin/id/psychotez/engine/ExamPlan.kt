@@ -34,9 +34,8 @@ object ExamPlans {
     fun advice(d: ExamDates, parts: List<ExamPart>, oneSitting: Boolean, resultAsked: Boolean, now: Instant): ExamAdvice? {
         if (now >= d.closes) return if (resultAsked) null else ExamAdvice.AskResult
         if (now >= d.opens) return ExamAdvice.Window(latestStart(d.closes, parts.map { it.minutes }))
-        if (parts.isEmpty()) return null
-        return when (daysLeft(d, now)) {
-            0, 1 -> ExamAdvice.Short
+        val left = daysLeft(d, now); if (left <= 1) return ExamAdvice.Short; if (parts.isEmpty()) return null
+        return when (left) {
             2 -> if (parts.all { it.shares.isEmpty() }) ExamAdvice.Daily(weakest(parts).first()) else ExamAdvice.Repair(weakest(parts).take(2))
             3 -> ExamAdvice.AllParts(oneSitting)
             in 4..14 -> ExamAdvice.Daily(weakest(parts).first())

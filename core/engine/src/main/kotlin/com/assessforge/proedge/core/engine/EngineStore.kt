@@ -303,6 +303,9 @@ class EngineStore(
         return true
     }
 
+    /** Time spent on something without questions of its own, such as an interview. @param id names the stretch of work, so that it counts once */
+    suspend fun worked(id: String, seconds: Int) = use { if (seconds <= 0 || dao.hasAttempt(id)) return@use; val row = coach.free(seconds, clock.wall()).rows.single().copy(id = id); save { dao.addAttempts(listOf(row.row(null, p.version))) } }
+
     override suspend fun answered(sitting: String, place: Int, itemId: String, answer: Given, right: Boolean, millis: Long, lang: Lang) = use {
         val i = content.items().item(itemId) ?: return@use; val now = clock.wall(); val ref = QuestionRef.Book(i.id, i.skillId, i.levelKey, i.bankId, i.optionCount, i.levelConflict)
         val shown = coach.shown(itemId, right, millis, now); val time = coach.free(activeCredit(millis, memory.library[itemId]?.seconds, p), now).rows.single()

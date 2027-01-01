@@ -47,6 +47,7 @@
     <string name="exam_all">Do all parts in order.</string>
     <string name="exam_repair">Look at the wrong answers of the last run again, then repeat the two weakest parts.</string>
     <string name="exam_short">Short practice only today, ten minutes at most. Check your phone, connection and room as well.</string>
+    <string name="exam_readiness">Check camera and sound</string>
     <string name="exam_window">The test is open. Warm up for five minutes, then start it.</string>
     <string name="exam_latest">Start no later than %1$s (%2$s)</string>
     <string name="exam_latest_here">On your phone: %1$s (%2$s)</string>

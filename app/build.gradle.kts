@@ -134,6 +134,7 @@ dependencies {
     implementation(project(":core:importer"))
     implementation(project(":core:session"))
     implementation(project(":core:engine"))
+    implementation(project(":core:media"))
     implementation(project(":core:ui"))
     implementation(project(":feature:library"))
     implementation(project(":feature:practice"))
@@ -144,6 +145,7 @@ dependencies {
     implementation(project(":feature:today"))
     implementation(project(":feature:results"))
     implementation(project(":feature:personality"))
+    implementation(project(":feature:interview"))
     implementation(project(":feature:code"))
 
     implementation(libs.androidx.core)

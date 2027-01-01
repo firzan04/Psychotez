@@ -421,6 +421,37 @@ adb("shell", "am", "start", "-W", "-n", f"{APP}/com.assessforge.proedge.MainActi
 time.sleep(4)
 statements()
 show("Continue, 1 of 104")
+adb("shell", "input", "keyevent", "BACK")  # this page has no tabs
+
+# An interview with the camera of the emulator. Android asks for two permissions, and the finished film is opened again.
+tab("Practise")
+tap(show("In front of the camera or by voice"))
+tap(show("Free practice"))
+tap(show("To the camera"))
+tap(button("Allow"))
+for _ in range(2):
+    tap(wait_for("While using the app", 30))
+wait_for("If a call comes in", 30)
+time.sleep(5)
+picture("1e-camera")
+tap(button("Start"))
+place = button("Record now")
+tap(place)
+time.sleep(8)  # the clock on the screen never rests now, so the screen cannot be read. "Finish" stands in the same place
+picture("1f-filming")
+tap(place)
+wait_for("Length:", 90)
+picture("1g-filmed")
+button("Next question")
+adb("shell", "input", "keyevent", "BACK")
+tap(button("End it and see the result"))
+tap(wait_for("take 1", 30, look=True))
+wait_for("What can be counted", 120, look=True)
+to_top()
+picture("1h-answer")
+for bad in ("cannot open this file", "cannot decode", "Sound only"):
+    if find(bad):
+        raise SystemExit(f"FAILED: the film does not play: {[item[0] for item in screen()]}")
 
 # A made-up list of questions, then the picture of a screen of this app as a scanned book.
 tab("More")

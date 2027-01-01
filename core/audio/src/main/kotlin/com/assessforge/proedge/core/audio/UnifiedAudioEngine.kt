@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.core.content.edit
 import com.assessforge.proedge.core.assets.AssetPack
 import com.assessforge.proedge.core.assets.AssetPackRepository
+import com.assessforge.proedge.core.assets.HeavyWork
 import com.assessforge.proedge.core.assets.PackCategory
 import com.assessforge.proedge.core.assets.ReadyPack
 import com.assessforge.proedge.core.nativeai.SherpaVoice
@@ -20,6 +21,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,6 +49,7 @@ sealed interface SpeechResult {
 class UnifiedAudioEngine @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val packs: AssetPackRepository,
+    private val heavy: HeavyWork,
 ) {
     private val manager = context.getSystemService(AudioManager::class.java)
     private val routes = AudioRoutes(manager)
@@ -62,6 +65,7 @@ class UnifiedAudioEngine @Inject constructor(
 
     private val voiceLock = Mutex()
     private var openVoice: Pair<String, SherpaVoice>? = null
+    @Volatile private var playing: PcmStream? = null
 
     val route: StateFlow<AudioRoute> get() = routes.route
     val focusState: StateFlow<FocusState> get() = focus.state
@@ -134,8 +138,14 @@ class UnifiedAudioEngine @Inject constructor(
 
     private suspend fun speakNeural(choice: VoiceChoice, text: String, speed: Float) {
         val ready = neuralVoices().first { it.pack.id == choice.voiceId }
+        // While a video is recorded or a text is written, the phone's own voice speaks instead.
+        heavy.runWithin(LONGEST_WAIT, HeavyWork.Job.VOICE) { speakNeural(ready, choice, text, speed) } ?: error("the phone is busy")
+    }
+
+    private suspend fun speakNeural(ready: ReadyPack, choice: VoiceChoice, text: String, speed: Float) {
         withVoice(ready, choice.locale!!) { voice ->
             PcmStream(voice.sampleRate).use { stream ->
+                playing = stream
                 val listener = object : StopListener() {
                     override fun onVolume(volume: Float) = stream.setVolume(volume)
                     override fun onPause() = stream.pause()
@@ -169,14 +179,17 @@ class UnifiedAudioEngine @Inject constructor(
                         stream.finish()
                     }
                 }
+                playing = null
             }
         }
     }
 
     /** Makes a short sample without playing it. Returns null when the voice is fine. */
     internal suspend fun checkNeuralVoice(ready: ReadyPack, locale: String, text: String): Pair<Int, String?> = try {
-        withVoice(ready, locale) { voice ->
-            withContext(Dispatchers.Default) { voice.sampleRate to problemIn(voice.speak(text, ready.pack.speakers[locale] ?: 0)) }
+        heavy.run(HeavyWork.Job.VOICE) {
+            withVoice(ready, locale) { voice ->
+                withContext(Dispatchers.Default) { voice.sampleRate to problemIn(voice.speak(text, ready.pack.speakers[locale] ?: 0)) }
+            }
         }
     } catch (stopped: CancellationException) {
         throw stopped
@@ -215,6 +228,12 @@ class UnifiedAudioEngine @Inject constructor(
         systemVoice.stop()
     }
 
+    /** Ends what is being said within a tenth of a second, without a click. */
+    suspend fun hush() {
+        playing?.let { stream -> runCatching { for (step in 4 downTo 0) { stream.setVolume(step / 5f); delay(16) } } }
+        stop()
+    }
+
     /** Frees the memory of voices and tones. They come back at the next use. */
     suspend fun releaseIdle() = voiceLock.withLock {
         openVoice?.second?.close()
@@ -226,6 +245,8 @@ class UnifiedAudioEngine @Inject constructor(
     internal suspend fun systemLocales(): Set<String> = systemVoice.available(LOCALES)
 
     companion object {
+        private const val LONGEST_WAIT = 3_000L
+
         /** The accents the app offers. */
         val LOCALES = listOf("id-ID", "en-GB", "en-US", "en-AU")
         private const val TAG = "UnifiedAudioEngine"

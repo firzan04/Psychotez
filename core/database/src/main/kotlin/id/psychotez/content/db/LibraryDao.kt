@@ -101,6 +101,9 @@ interface LibraryDao {
     fun instruments(): Flow<List<SectionStock>>
     @Query("SELECT id FROM item WHERE section_id = :sectionId AND usage = 'INSTRUMENT' AND status = 'ACTIVE' ORDER BY ordinal")
     suspend fun instrument(sectionId: String): List<String>
+    /** Interview questions from books, in the order of the book. */
+    @Query("SELECT i.id FROM item i JOIN bank b ON b.id = i.bank_id WHERE i.usage = 'INTERVIEW' AND i.status = 'ACTIVE' AND b.enabled = 1 ORDER BY i.section_id, i.ordinal")
+    fun interview(): Flow<List<String>>
     /** Whether a book whose file is called something like this can be searched. */
     @Query("SELECT EXISTS(SELECT 1 FROM source_file s WHERE s.display_name LIKE :name AND EXISTS (SELECT 1 FROM reference_page p WHERE p.source_sha256 = s.sha256))")
     suspend fun hasBook(name: String): Boolean

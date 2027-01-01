@@ -16,6 +16,7 @@ import id.psychotez.content.db.QuestionStore
 import id.psychotez.content.db.ReferenceDao
 import id.psychotez.content.db.ReviewStore
 import id.psychotez.progress.EngineDao
+import id.psychotez.progress.InterviewDao
 import id.psychotez.progress.ProgressDao
 import id.psychotez.progress.PersonalityDao
 import id.psychotez.progress.ProgressDatabase
@@ -57,6 +58,9 @@ internal object DatabaseModule {
     fun personalityDao(database: ProgressDatabase): PersonalityDao = database.personality()
 
     @Provides
+    fun interviewDao(database: ProgressDatabase): InterviewDao = database.interview()
+
+    @Provides
     fun itemDao(database: ContentDatabase): ItemDao = database.items()
 
     @Provides
@@ -81,4 +85,7 @@ internal object DatabaseModule {
 
     @Provides
     fun audioHealthDao(database: DeviceDatabase): AudioHealthDao = database.audioHealth()
+
+    @Provides
+    fun mediaFileDao(database: DeviceDatabase): MediaFileDao = database.media()
 }
