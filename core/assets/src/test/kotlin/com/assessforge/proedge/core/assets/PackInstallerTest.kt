@@ -20,6 +20,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
+import okhttp3.ConnectionSpec
 import okhttp3.OkHttpClient
 import okio.Buffer
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
@@ -400,6 +401,16 @@ class PackInstallerTest {
         assertFalse(file.exists())
         assertReady(installer.install(pack, root) { steps += it })
         assertEquals(0, files.ranges.size)
+    }
+
+    /** The app's own client speaks https only. Files on the phone itself are the one exception. */
+    @Test fun `plain http stays inside the phone`() {
+        val safe = PackInstaller(OkHttpClient.Builder().connectionSpecs(listOf(ConnectionSpec.MODERN_TLS)).build(), PackManifestVerifier(), freeBytes = { Long.MAX_VALUE / 4 }, now = { 42 }, backoffMillis = List(2) { 1L })
+        val inside = install(pack(), safe); assertTrue("$inside", inside !is InstallResult.Failed)
+        val outside = assertFailed(PackState.FAILED_NETWORK, install(pack().copy(id = "outside", url = "http://192.0.2.1/model.gguf"), safe))
+        assertTrue("$outside", outside.detail.contains("CLEARTEXT"))
+        server.dispatcher = object : Dispatcher() { override fun dispatch(request: RecordedRequest) = MockResponse.Builder().code(302).setHeader("Location", "http://192.0.2.1/model.gguf").build() }
+        assertFailed(PackState.FAILED_NETWORK, install(pack().copy(id = "sent-away"), safe))
     }
 
     @Test fun `cleaning removes only left-overs of unknown packs`() = runBlocking {

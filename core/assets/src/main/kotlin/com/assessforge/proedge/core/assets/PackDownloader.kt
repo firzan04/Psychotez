@@ -14,6 +14,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import okhttp3.ConnectionSpec
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -38,6 +40,9 @@ internal class PackDownloader(
     private val backoffMillis: List<Long>,
     private val nanoTime: () -> Long = System::nanoTime,
 ) {
+    /** Plain http only to the phone itself. Nobody can listen in there, and the tests on a real phone keep their files there. */
+    private val onPhone = client.newBuilder().connectionSpecs(listOf(ConnectionSpec.CLEARTEXT)).followRedirects(false).build()
+
     /** @property total size of the whole file, or null when nobody knows it */
     data class Progress(val received: Long, val total: Long?, val bytesPerSecond: Long, val connecting: Boolean)
 
@@ -73,7 +78,8 @@ internal class PackDownloader(
             request.header("Range", "bytes=$offset-")
             readJson(info, PartInfo.serializer())?.validator?.let { request.header("If-Range", it) }
         }
-        val call = client.newCall(request.build())
+        val url = pack.url.toHttpUrl(); val line = if (!url.isHttps && url.host in THIS_PHONE) onPhone else client
+        val call = line.newCall(request.build())
         // A read can wait 30 seconds for data. Cancelling the job has to end it at once.
         val watcher = launch(Dispatchers.Default) { try { awaitCancellation() } finally { call.cancel() } }
         try {
@@ -142,6 +148,7 @@ internal class PackDownloader(
     }
 
     private companion object {
+        val THIS_PHONE = setOf("localhost", "127.0.0.1", "::1")
         val RANGE = Regex("""bytes\s+(\d+)-""")
     }
 }
