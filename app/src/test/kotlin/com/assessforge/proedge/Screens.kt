@@ -90,6 +90,8 @@ class Walker<A : ComponentActivity>(private val app: AppRule<A>, private val pre
         val button = hasText(check) and hasClickAction()
         fun ready() = app.onAllNodes(button and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         val key = hasContentDescription("1") and hasClickAction()
+        // The heading of a question is there before the question itself.
+        until("something to answer with") { app.onAllNodes(key or (isSelectable() and isEnabled())).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
         if (app.onAllNodes(key).fetchSemanticsNodes().isNotEmpty()) app.onAllNodes(key).onFirst().performScrollTo().performClick()
         val picks = app.onAllNodes(isSelectable() and isEnabled()); var i = 0
         while (!ready()) { // rows of radio buttons and names to put in order need several taps
