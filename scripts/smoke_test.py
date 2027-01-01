@@ -63,6 +63,7 @@ def check_alive():
 
 
 def picture(name):
+    print(time.strftime("%H:%M:%S"), name)
     with open(f"{SHOTS}/{name}.png", "wb") as file:
         file.write(adb("exec-out", "screencap", "-p", binary=True))
 
@@ -315,6 +316,20 @@ def first_of(texts, tries=6):
     return None
 
 
+def past_examples():
+    """A new kind of question comes with a solved example first. There are at most a few of them."""
+    for _ in range(8):
+        items = screen()
+        example = next((item for item in items if item[0] == "Got it"), None)
+        if example is None:
+            return
+        print("example:", [item[0] for item in items][1:3], "button at", example[1:])
+        tap(example)
+    print(adb("shell", "dumpsys window | grep -E 'mCurrentFocus|mObscuringWindow'"))
+    print(adb("logcat", "-d", "--pid", adb("shell", "pidof", APP).strip())[-6000:])
+    raise SystemExit("FAILED: the solved examples do not end")
+
+
 def see_result():
     """Ends the open test from its X and opens the result."""
     adb("shell", "input", "keyevent", "BACK")
@@ -336,8 +351,7 @@ tap(button("Light"))
 tap(show("Start"))
 time.sleep(2)
 picture("1-daily")
-while example := find("Got it"):  # a new kind of question comes with a solved example first
-    tap(example)
+past_examples()
 tap(button("I don't know"))
 tap(button("Next"))
 adb("shell", "input", "keyevent", "BACK")

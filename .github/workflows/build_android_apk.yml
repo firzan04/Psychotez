@@ -196,7 +196,7 @@ jobs:
           adb install $(find apk -name '*universal-release.apk')
           app=$(jq -r .applicationId $(find apk -path '*universal/release/output-metadata.json'))
           [ ${{ matrix.api }} -ge 33 ] && adb shell pm grant $app android.permission.POST_NOTIFICATIONS
-          python3 scripts/smoke_test.py $app screenshots ${{ matrix.model }}
+          python3 -u scripts/smoke_test.py $app screenshots ${{ matrix.model }}
 
       - name: Pictures in the log, for reviewers who cannot open artifacts
         if: always() && github.ref_name != 'main'
