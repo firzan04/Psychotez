@@ -6,6 +6,8 @@ import id.psychotez.content.imports.Hyphens
 import id.psychotez.content.imports.LatexBank
 import id.psychotez.content.imports.LayoutChanged
 import id.psychotez.content.imports.ADU_JUARA
+import id.psychotez.content.imports.PdfChar
+import id.psychotez.content.imports.PdfPage
 import id.psychotez.content.imports.PdfPath
 import id.psychotez.content.imports.SUPERSCRIPT
 import id.psychotez.content.imports.buildLines
@@ -22,6 +24,7 @@ import org.junit.Test
 
 /** From letters on a page to questions, with made-up pages. */
 class ReadingTest {
+    private fun PdfPage.copyWithout(vararg letters: Int) = PdfPage(number, width, chars.filter { it.u !in letters }, paths)
     private fun lines(maker: PageMaker, columns: Int = 1) = buildLines(maker.page(), 0f, 800f, columns)
 
     @Test fun raisedLettersStayOnTheirLineAndColumnsStayApart() {
@@ -34,6 +37,22 @@ class ReadingTest {
         val found = lines(PageMaker().line("Two and          make five.", 50f, 700f).rule(92f, 132f, 699f)).single()
         assertEquals("Two and ____ make five.", found.text.replace(Regex(" +"), " "))
         assertEquals(1, found.blanks.size)
+    }
+
+    @Test fun blanksAtALineStartAndInAWordCutAtTheLineEnd() {
+        // PDFium ends no line where a word is cut: "har-" and "bour" are one line of text over two printed ones.
+        val cut = PageMaker().line("Ships of          all kinds wait in the har\u0002", 50f, 700f).page().let { it.copyWithout(10, 13) }; val rest = PageMaker().line("bour until          comes.", 50f, 686f).page()
+        val page = PdfPage(1, 600f, cut.chars + rest.chars, listOf(PdfPath(97f, 699f, 137f, 699.4f, stroke = 0, width = 0.4f), PdfPath(107f, 685f, 147f, 685.4f, stroke = 0, width = 0.4f)))
+        assertEquals("Ships of ____ all kinds wait in the har\u0002bour until ____ comes.", buildLines(page, 0f, 800f, 1).single().text.replace(Regex(" +"), " "))
+
+        val begins = lines(PageMaker().line("          ships wait.", 50f, 700f).rule(52f, 92f, 699f)).single()
+        assertEquals("____ ships wait.", begins.text.trim().replace(Regex(" +"), " ")); assertEquals(52f, begins.from); assertEquals(100f, begins.x0)
+    }
+
+    @Test fun anAccentThatStandsAloneJoinsItsLetter() {
+        val page = PageMaker().line("Caf\u00B4e", 50f, 700f).page(); val letter = page.chars.first { it.u == 'e'.code }
+        val over = PdfPage(1, 600f, page.chars.map { if (it.u == 0xB4) PdfChar(it.u, letter.x0, it.y0, letter.x1, it.y1, letter.ox, it.oy, it.size, it.font, false) else it }, emptyList())
+        assertEquals("Caf\u00E9", buildLines(over, 0f, 800f, 1).single().text)
     }
 
     @Test fun boxesBesideOptionsAreNoBlanks() {

@@ -50,7 +50,7 @@ fun List<Run>.annotated(): AnnotatedString = buildAnnotatedString {
 
 /** The text, tables and pictures of a question, an option or an explanation, one below the other. */
 @Composable
-fun BlockView(blocks: List<Block>, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodyLarge, grow: Float = 1.6f): Unit = Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+fun BlockView(blocks: List<Block>, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodyLarge, grow: Float? = null): Unit = Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
     for (block in blocks) when (block) {
         is Block.Text -> Text(remember(block) { block.runs.annotated() }, style = style)
         is Block.Table -> TableView(block)

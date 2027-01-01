@@ -14,6 +14,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import id.psychotez.content.db.ContentDatabase
 import id.psychotez.content.db.ImportJobEntity
 import id.psychotez.content.db.SourceFileEntity
+import id.psychotez.content.db.settlePairs
 import id.psychotez.content.imports.Books
 import id.psychotez.content.imports.QuestionFile
 import id.psychotez.content.imports.QuestionFileRefused
@@ -123,8 +124,9 @@ class LibraryRepository @Inject constructor(
     private fun kindOf(file: File): FileKind? {
         val head = file.inputStream().use { it.readNBytesCompat(HEAD_BYTES) }
         return when {
-            PDF_MARK in String(head, Charsets.ISO_8859_1) -> FileKind.PDF
+            // First the ZIP: one that only packs its files without pressing them shows the mark of its first book too.
             head.size > 1 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte() -> FileKind.ZIP
+            PDF_MARK in String(head, Charsets.ISO_8859_1) -> FileKind.PDF
             String(head).trimStart('\uFEFF', ' ', '\n', '\r', '\t').startsWith("{") && file.length() < MOST_JSON_BYTES -> FileKind.JSON
             else -> null
         }
@@ -215,6 +217,7 @@ class LibraryRepository @Inject constructor(
         folders.corrections.resolve(id.psychotez.content.imports.sha256(text).take(16) + ".json").writeText(text)
         val files = pack.corrections.map { it.source }.distinct().flatMap { db.library().sourcesStarting(it) }.filter { folders.source(it).exists() && dao.lastDone(it) != null }
         files.forEach { queue(it) }
+        db.settlePairs(pack.pairs, now())
         tell(name, LibraryNotice.Kind.CORRECTIONS_ADDED, pack.corrections.size.toLong())
     }
 

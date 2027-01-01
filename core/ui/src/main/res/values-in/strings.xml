@@ -11,6 +11,7 @@
     <string name="mark_wrong">salah</string>
     <string name="mark_missed">harusnya ini juga benar</string>
     <string name="right_one">jawaban benar</string>
+    <string name="right_too">juga benar</string>
     <string name="right_answer">Jawaban benar: %1$s</string>
     <string name="choose_exactly">%1$d dari %2$d dipilih</string>
     <string name="choose_any">Pilih semua yang cocok. %1$d dipilih</string>

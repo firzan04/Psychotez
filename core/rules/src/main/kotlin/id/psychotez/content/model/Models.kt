@@ -68,12 +68,18 @@ val ContentJson = Json {
 @Serializable data class ItemBody(val v: Int = 1, val stem: List<Block>, val response: Response)
 
 @Serializable sealed interface AnswerKey {
-    @Serializable @SerialName("choice") data class Choice(val ids: List<String>) : AnswerKey
+    /** [also]: other answers that are just as right. With B and C both right in a question that takes one option: ids B, also [[C]] */
+    @Serializable @SerialName("choice") data class Choice(val ids: List<String>, val also: List<List<String>> = emptyList()) : AnswerKey {
+        /** Every answer that counts as right. */
+        val all: List<List<String>> get() = listOf(ids) + also
+        fun accepts(chosen: Collection<String>) = chosen.toSet().let { c -> all.any { it.toSet() == c } }
+    }
     /** field id -> accepted canonical values; tolerance applies to DECIMAL fields */
     @Serializable @SerialName("fields") data class Fields(val values: Map<String, List<String>>, val tolerance: String = "0") : AnswerKey
     /** any assignment that satisfies every equation is right; printed is only an example */
     @Serializable @SerialName("equations") data class Equations(val equations: List<String>, val min: Int, val max: Int, val printed: List<Map<String, Int>>) : AnswerKey
-    @Serializable @SerialName("cells") data class Cells(val ids: List<String>) : AnswerKey
+    /** [also]: cells that nobody can tell from a right one. Each counts in the place of one. */
+    @Serializable @SerialName("cells") data class Cells(val ids: List<String>, val also: List<String> = emptyList()) : AnswerKey
     @Serializable @SerialName("pairs") data class Pairs(val pairs: List<List<String>>) : AnswerKey
     /** [also]: other orders that are just as right */
     @Serializable @SerialName("order") data class Order(val ids: List<String>, val also: List<List<String>> = emptyList()) : AnswerKey
@@ -118,16 +124,29 @@ val ContentJson = Json {
 )
 
 /**
- * corrections.json and corrections-private.json. A [key] is stored as COMPUTED and becomes the active key;
- * [tags] are added to item_tag.
+ * corrections.json and corrections-private.json. A [Correction.key] is stored as COMPUTED and becomes the active key;
+ * [Correction.tags] are added to item_tag.
+ * @property v of two packs that correct one question, the one with the higher number wins
+ * @property pairs questions that look alike and that somebody has compared already
+ * @property words by file: words that the file shows damaged, and how they should read
  */
-@Serializable data class CorrectionPack(val v: Int, val corrections: List<Correction>)
+@Serializable data class CorrectionPack(val v: Int, val corrections: List<Correction>, val pairs: List<PairNote> = emptyList(), val words: Map<String, Map<String, String>> = emptyMap())
 @Serializable data class Correction(
     val source: String,             // first 16 hex digits of the file's SHA-256
     val id: String,                 // printed number
     val key: AnswerKey? = null,
     val tags: List<String> = emptyList(),
-    val status: String? = null,           // RETIRED or NEEDS_REVIEW; null leaves it to the normal rules
+    val status: String? = null,           // RETIRED, NEEDS_REVIEW or CHECKED; null leaves it to the normal rules
     val hideExplanation: Boolean = false, // the printed explanation argues for a wrong answer
+    val text: String? = null,             // takes the place of the words of the question, not of its drawings; a new line starts a paragraph
+    val add: String? = null,              // a sentence that the file has lost, put at the end of the question
+    val explain: String? = null,          // takes the place of the printed explanation
     val why: String,
-)
+) {
+    companion object {
+        /** Somebody has looked at the question and its key. It needs no further look. */
+        const val CHECKED = "CHECKED"
+    }
+}
+/** @property same both are one question. The one whose id comes first stays. Otherwise both stay, and nobody is asked. */
+@Serializable data class PairNote(val a: String, val b: String, val same: Boolean)

@@ -121,7 +121,9 @@ class PhoneTest {
         run { parts.settings().started() }; val device = InstrumentationRegistry.getInstrumentation().uiAutomation
         // On a slow computer the home screen of the virtual phone stops answering, and a message about it would lie over this app.
         device.executeShellCommand("settings put global hide_error_dialogs 1").close(); SlowWork.found.clear()
-        fun find(words: String): AccessibilityNodeInfo? = device.rootInActiveWindow?.findAccessibilityNodeInfosByText(words)?.firstOrNull { it.text?.toString() == words }
+        // findAccessibilityNodeInfosByText finds nothing in a Compose screen, so this walks through the screen itself.
+        fun look(node: AccessibilityNodeInfo?, words: String): AccessibilityNodeInfo? = if (node == null || node.text?.toString() == words) node else (0 until node.childCount).firstNotNullOfOrNull { look(node.getChild(it), words) }
+        fun find(words: String) = look(device.rootInActiveWindow, words)
         fun wait(words: String): AccessibilityNodeInfo { val end = SystemClock.elapsedRealtime() + 60_000; while (SystemClock.elapsedRealtime() < end) { find(words)?.let { return it }; SystemClock.sleep(200) }; throw AssertionError("'$words' is not on the screen") }
         fun tap(words: String) { var node: AccessibilityNodeInfo? = wait(words); while (node != null && !node.isClickable) node = node.parent; assertTrue(words, node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) }
         ActivityScenario.launch(MainActivity::class.java).use { wait("Today's plan"); tap("Practise"); wait("Short practice"); tap("Results"); wait("Abilities"); tap("More"); wait("Library"); SystemClock.sleep(1_000) }

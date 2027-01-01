@@ -82,16 +82,17 @@ class QuestionReader(section: ParsedSection, hyphens: Hyphens, minY: Float, maxY
      * @param below how far under a drawing its labels may stand
      * @param within the part of the question to read, without a gap
      * @param lines leaves out lines of that part, but not the drawings beside them
+     * @param drawn false where the page only draws a box to write in
      * @param relined builds the lines again from the places of the letters, without number and title
      */
-    fun read(q: RawQuestion, skip: Int, everyLine: Boolean = false, below: Float = 2f, within: List<TextLine> = q.lines, lines: List<TextLine> = within, withOptions: Boolean = true, relined: Boolean = false): Parts {
+    fun read(q: RawQuestion, skip: Int, everyLine: Boolean = false, below: Float = 2f, within: List<TextLine> = q.lines, lines: List<TextLine> = within, withOptions: Boolean = true, drawn: Boolean = true, relined: Boolean = false): Parts {
         val name = q.printedId
         val head = if (relined) q.lines[0].chars.filter { it.bold }.toSet() else emptySet()
         val slots = finder.slots(within).map { s -> if (relined) Slot(s.page, s.col, s.top, s.bottom, reline(s.lines) { it in head }) else s }
-        return assemble(name, if (relined) 0 else skip, everyLine, below, if (relined) slots.flatMap { it.lines } else lines, withOptions, slots)
+        return assemble(name, if (relined) 0 else skip, everyLine, below, if (relined) slots.flatMap { it.lines } else lines, withOptions, drawn, slots)
     }
 
-    private fun assemble(name: String, skip: Int, everyLine: Boolean, below: Float, lines: List<TextLine>, withOptions: Boolean, slots: List<Slot>): Parts {
+    private fun assemble(name: String, skip: Int, everyLine: Boolean, below: Float, lines: List<TextLine>, withOptions: Boolean, drawn: Boolean, slots: List<Slot>): Parts {
         val split = if (withOptions) splitOptions(lines) else SplitQuestion(lines.map { Piece(it) }, LinkedHashMap())
         val gone = HashSet<TextLine>()
         val extra = ArrayList<Triple<Int, Float, Block>>()
@@ -100,7 +101,7 @@ class QuestionReader(section: ParsedSection, hyphens: Hyphens, minY: Float, maxY
         val tables = ArrayList<ParsedTable>()
         val stemLines = split.stem.map { it.line }.toSet()
         for ((n, slot) in slots.withIndex()) {
-            val all = drawings(slot)
+            val all = if (drawn) drawings(slot) else emptyList()
             val here = slot.lines.filter { it in lines }
             val lined = findLinedTables(here, all)
             for (t in lined) { gone += t.lines; extra += Triple(n, t.y1, Block.Table(emptyList(), t.rows)) }

@@ -9,6 +9,7 @@ import com.assessforge.proedge.core.importer.SheetImporter
 import com.assessforge.proedge.core.importer.SheetResult
 import dagger.hilt.android.EntryPointAccessors
 import id.psychotez.content.db.ContentDatabase
+import id.psychotez.content.db.settlePairs
 import id.psychotez.content.imports.QuestionSheet
 import id.psychotez.content.imports.XlsxFile
 import id.psychotez.content.imports.XlsxWriter
@@ -18,6 +19,8 @@ import id.psychotez.content.model.AnswerKey
 import id.psychotez.content.model.ItemStatus
 import id.psychotez.content.model.KeyOrigin
 import id.psychotez.content.model.Lang
+import id.psychotez.content.model.PairDecision
+import id.psychotez.content.model.PairNote
 import id.psychotez.content.model.asAnswer
 import id.psychotez.content.model.isComplete
 import id.psychotez.content.model.score
@@ -85,6 +88,14 @@ class LibraryTest {
         parts.review().report(id)
         assertEquals(ItemStatus.NEEDS_REVIEW, db.items().item(id)!!.status); assertEquals(1, db.library().reviewCounts().first().text)
         parts.review().acceptText(listOf(id)); assertEquals(2, own().size)
+    }
+
+    @Test fun repeatsThatACorrectionFileHasCompared() = runBlocking {
+        add(sheet(row("Which one floats?", "wood", "iron", answer = "A"), row("Which one swims?", "iron", "wood", answer = "B"), row("Which one sinks?", "iron", "wood", answer = "A")))
+        val (a, b, c) = own().keys.sorted(); val notes = listOf(PairNote(b, a, true), PairNote(a, c, false), PairNote(a, "nobody", true))
+        db.settlePairs(notes, 1); db.settlePairs(notes, 2)
+        assertEquals("the first one stays", setOf(a, c), own().keys); assertEquals(ItemStatus.RETIRED, db.items().item(b)!!.status)
+        assertEquals(PairDecision.SAME to PairDecision.DIFFERENT, db.library().pairOf(a, b)!!.decision to db.library().pairOf(a, c)!!.decision); assertEquals(0, db.library().reviewCounts().first().repeats)
     }
 
     @Test fun aCorrectedTableChangesItsAnswer() = runBlocking {

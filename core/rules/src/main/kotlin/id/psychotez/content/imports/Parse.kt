@@ -24,6 +24,8 @@ class TextLine(val page: Int, val col: Int, val y: Float, val chars: List<PdfCha
     val size = head.size
     val x0 = chars.filter { it.visible }.minOf { it.x0 }
     val x1 = chars.filter { it.visible }.maxOf { it.x1 }
+    /** Where the line begins, be it with a blank. */
+    val from = minOf(x0, blanks.minOfOrNull { it.x0 } ?: x0)
     /** Baseline of the highest line, because a word cut at a line end joins two lines into one. */
     val top = chars.filter { it.visible }.maxOf { it.oy }
 }
@@ -52,6 +54,24 @@ private fun withRoots(page: PdfPage): Pair<List<PdfChar>, Set<PdfPath>> {
 }
 private const val ROOT = 0x221A
 
+/** TeX sets an accent as a letter of its own over the next one. */
+private val ACCENTS = mapOf(0x60 to '\u0300', 0xB4 to '\u0301', 0x2C6 to '\u0302', 0x2DC to '\u0303', 0xA8 to '\u0308', 0x2C7 to '\u030C')
+private fun withAccents(chars: List<PdfChar>): List<PdfChar> {
+    if (chars.none { it.u in ACCENTS }) return chars
+    val out = ArrayList<PdfChar>(chars.size); var i = 0
+    while (i < chars.size) {
+        val c = chars[i]; val accent = ACCENTS[c.u]; val letter = chars.getOrNull(i + 1)
+        val whole = if (accent == null || letter == null || !Character.isLetter(letter.u) || c.x0 < letter.x0 - 1 || c.x1 > letter.x1 + 1) "" else Normalizer.normalize(String(Character.toChars(letter.u)) + accent, Normalizer.Form.NFC)
+        if (whole.length == 1) { out += letter!!.run { PdfChar(whole[0].code, x0, y0, x1, y1, ox, oy, size, font, generated, color) }; i += 2 } else { out += c; i++ }
+    }
+    return out
+}
+
+/** Whether the letter [c] stands behind this blank. In a word cut at the line end one line of text goes over two printed ones. */
+internal fun PdfPath.before(c: PdfChar) = c.visible && c.oy < y0 + ROW && (c.ox > x0 || c.oy < y0 - ROW)
+/** Two letters this far apart in height stand on two lines. */
+private const val ROW = 6f
+
 /**
  * Rule 1: keep PDFium's order, its generated spaces and its line breaks. Never re-sort by x.
  * @param joinBroken puts pieces together again that stand side by side, where PDFium breaks a line at a raised number
@@ -71,7 +91,7 @@ fun buildLines(page: PdfPage, minY: Float, maxY: Float, columns: Int, joinBroken
         } else parts += cur
         cur = ArrayList()
     }
-    for (c in pageChars) {
+    for (c in withAccents(pageChars)) {
         if (c.u == 13 || c.u == 10) { end(); continue }
         // A word cut at the end of a page runs on into the page number, because PDFium ends no line there.
         if (c.visible && (c.oy < minY || c.oy > maxY)) continue
@@ -88,10 +108,12 @@ fun buildLines(page: PdfPage, minY: Float, maxY: Float, columns: Int, joinBroken
         if (y > maxY || y < minY) return@mapNotNull null
         val x0 = vis.minOf { it.x0 }; val x1 = vis.maxOf { it.x1 }
         val optionRow = OPTION_ROW.containsMatchIn(String(vis.take(3).map { it.u.toChar() }.toCharArray()))   // figure grids sit on option rows
-        val own = if (optionRow || vis.size < 3) emptyList() else blanks.filter { abs(it.y0 - y) <= 3f && it.x0 <= x1 + 12 && it.x1 >= x0 - 12 }.sortedBy { it.x0 }
+        // A word cut at the line end joins two printed lines, and a blank can stand in each of them.
+        val rows = if (cs.none { it.u == SOFT.code }) listOf(y) else vis.filter { it.size > size * 0.8f }.map { it.oy }.fold(ArrayList()) { all, oy -> if (all.none { abs(it - oy) < ROW }) all += oy; all }
+        val own = if (optionRow || vis.size < 3) emptyList() else blanks.filter { b -> rows.any { abs(b.y0 - it) <= 3f } && b.x0 <= x1 + 12 && b.x1 >= x0 - 12 }.sortedWith(compareBy({ b -> -rows.minBy { abs(it - b.y0) } }, { it.x0 }))
         val sb = StringBuilder(); var next = 0
         for (c in cs) {
-            while (next < own.size && c.visible && c.ox > own[next].x0) { sb.append(" ____ "); next++ }
+            while (next < own.size && own[next].before(c)) { sb.append(" ____ "); next++ }
             sb.appendCodePoint(if (c.u == 0x02C6) '^'.code else c.u)
         }
         repeat(own.size - next) { sb.append(" ____ ") }
@@ -342,7 +364,7 @@ val ADU_JUARA = BankProfile(
     Regex("^(\\d{1,2}\\.\\d\\.\\d{3})\\s"), true, 1980,
 )
 val MOCK_UP = BankProfile(
-    "latex-package", 1, "iqs", 2, 0f, 800f,
+    "latex-package", 2, "iqs", 2, 0f, 800f,
     listOf(Marker(Regex("^\\d\\.\\d Paket (\\d[ABC])\\b"), section = true) { Mode.INTRO },
         Marker(Regex("^8\\.4 Latihan GRE"), section = true) { Mode.ITEMS }, Marker(Regex("^8\\.8 Kunci")) { Mode.KEYS },
         Marker(Regex("^8\\.9 ")) { Mode.SKIP }, CHAPTER,

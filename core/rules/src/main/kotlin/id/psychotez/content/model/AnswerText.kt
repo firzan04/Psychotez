@@ -6,10 +6,10 @@ import id.psychotez.content.imports.plainText
 fun AnswerKey.short(body: ItemBody): String {
     val r = body.response
     return when (this) {
-        is AnswerKey.Choice -> ids.joinToString(", ")
+        is AnswerKey.Choice -> all.joinToString(" / ") { it.joinToString(", ") }
         is AnswerKey.Fields -> values.entries.joinToString("; ") { (id, v) -> (r as? Response.Fields)?.fields?.takeIf { it.size > 1 }?.find { it.id == id }?.let { "${it.label.ifBlank { it.id }} = " }.orEmpty() + v.first() }
         is AnswerKey.Equations -> printed.joinToString("; ") { p -> p.entries.joinToString(", ") { "${it.key} = ${it.value}" } }
-        is AnswerKey.Cells -> { val c = r as? Response.Cells; ids.joinToString(", ") { id -> cellName(id, c) } }
+        is AnswerKey.Cells -> { val c = r as? Response.Cells; ids.joinToString(", ") { cellName(it, c) } + if (also.isEmpty()) "" else also.joinToString(" / ", " (", ")") { cellName(it, c) } }
         is AnswerKey.Pairs -> { val names = (r as? Response.Pairs)?.members.orEmpty().associate { it.id to it.text }; pairs.joinToString(", ") { p -> p.joinToString("–") { names[it] ?: it } } }
         is AnswerKey.Order -> { val names = (r as? Response.Order)?.members.orEmpty().associate { it.id to it.text }; ids.joinToString(" → ") { names[it] ?: it } }
         is AnswerKey.Matrix -> { val m = r as? Response.Matrix; columnByRow.entries.joinToString("; ") { (row, col) -> "${m?.rows?.find { it.id == row }?.blocks?.plainText() ?: row}: ${m?.columns?.find { it.id == col }?.text ?: col}" } }

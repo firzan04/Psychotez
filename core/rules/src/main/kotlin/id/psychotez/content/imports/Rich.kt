@@ -37,14 +37,14 @@ class RichReader(private val hyphens: Hyphens, lines: List<TextLine>, private va
             val widest = own.maxOf { it.x1 - it.x0 }
             own.filter { it.x1 - it.x0 > widest * 0.7f }.groupingBy { edge(it).roundToInt() }.eachCount().maxBy { it.value }.key
         }
-        val starts = common { it.x0 }; val ends = common { it.x1 }
-        val text = lines.filterNot { it.x0 < starts.getValue(it.col) - 5 && it.x1 > ends.getValue(it.col) + 5 }
-        for (l in text) left.merge(l.page * 4L + l.col, l.x0, ::minOf)
+        val starts = common { it.from }; val ends = common { it.x1 }
+        val text = lines.filterNot { it.from < starts.getValue(it.col) - 5 && it.x1 > ends.getValue(it.col) + 5 }
+        for (l in text) left.merge(l.page * 4L + l.col, l.from, ::minOf)
         for (l in text) width.merge(shape(l), l.x1 - left(l), ::maxOf)
     }
-    private fun left(l: TextLine) = left[l.page * 4L + l.col] ?: l.x0
+    private fun left(l: TextLine) = left[l.page * 4L + l.col] ?: l.from
     /** Lines of one size with one indent belong to the same kind of block and are filled to the same edge. */
-    private fun shape(l: TextLine) = (l.size * 2).roundToInt() to ((l.x0 - left(l)) / 8).toInt()
+    private fun shape(l: TextLine) = (l.size * 2).roundToInt() to ((l.from - left(l)) / 8).toInt()
 
     private class Styled { val text = StringBuilder(); val style = ArrayList<Int>()
         fun add(t: String, s: Int) { text.append(t); repeat(t.length) { style += s } } }
@@ -55,7 +55,7 @@ class RichReader(private val hyphens: Hyphens, lines: List<TextLine>, private va
         val base = visible.filter { it.size > size * 0.8f }.map { it.oy }.sorted().let { it[it.size / 2] }
         val blanks = piece.line.blanks; var next = 0
         for ((i, c) in piece.line.chars.withIndex()) {
-            while (next < blanks.size && c.visible && c.ox > blanks[next].x0) { if (i >= piece.from) out.add(" ____ ", BLANK); next++ }
+            while (next < blanks.size && blanks[next].before(c)) { if (i >= piece.from) out.add(" ____ ", BLANK); next++ }
             if (i < piece.from || i >= piece.to) continue
             var s = 0
             if (c.visible) {
@@ -82,12 +82,16 @@ class RichReader(private val hyphens: Hyphens, lines: List<TextLine>, private va
         val previous = before.line
         if (previous.chars.last { it.u > 32 || it.u == SOFT.code }.u == SOFT.code) return false
         // After "12. " the text goes on below its first word or below the number.
-        val start = before.chars.firstOrNull { it.visible }?.x0 ?: previous.x0
+        val start = before.chars.firstOrNull { it.visible }?.x0 ?: previous.from
         if (indented && previous.isBold && !next.isBold) return true
-        val back = indented && next.x0 < previous.x0 - INDENT
-        if ((!back && minOf(abs(next.x0 - previous.x0), abs(next.x0 - start)) > INDENT) || (previous.isMono && next.isMono)) return true
+        val back = indented && next.from < previous.from - INDENT
+        // A line can begin with a blank.
+        val blank = next.blanks.firstOrNull()?.takeIf { it.x0 == next.from }
+        if ((!back && minOf(abs(next.from - previous.from), abs(next.from - start)) > INDENT) || (previous.isMono && next.isMono)) return true
         val word = next.chars.dropWhile { !it.visible }.takeWhile { it.visible }
-        return maxOf(previous.chars.last { it.visible }.x1, previous.blanks.lastOrNull()?.x1 ?: 0f) + 4 + (word.maxOf { it.x1 } - word.minOf { it.x0 }) < left(previous) + (width[shape(previous)] ?: Float.MAX_VALUE) - 1
+        val last = previous.chars.last { it.visible }
+        val wide = if (blank != null) blank.x1 - blank.x0 else word.maxOf { it.x1 } - word.minOf { it.x0 }
+        return maxOf(last.x1, previous.blanks.lastOrNull { !it.before(last) }?.x1 ?: 0f) + 4 + wide < left(previous) + (width[shape(previous)] ?: Float.MAX_VALUE) - 1
     }
 
     /** @param paragraphs false joins everything into one paragraph, as in an answer option */

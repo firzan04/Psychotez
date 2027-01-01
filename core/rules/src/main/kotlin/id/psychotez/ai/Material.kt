@@ -45,6 +45,7 @@ fun Question.keyOf(solution: AiResult.Solution): AnswerKey? = when (val r = body
 }
 /** Compares a second solution with the key that counts. Null when there is no such key yet. */
 fun Question.compare(solution: AiResult.Solution, computed: Boolean): KeyOpinion? {
+    val one = key; if (one is AnswerKey.Choice && one.also.isNotEmpty()) { val theirs = keyOf(solution) as? AnswerKey.Choice; if (theirs != null && one.accepts(theirs.ids)) return KeyOpinion.SAME }
     val names = names(body.response); val ours = key?.let { told(body, it, names) } ?: return null
     return KeyOpinion.of(solution.answer, ours, (body.response as? Response.Choice)?.options.orEmpty().map { Choice(names.getValue(it.id), it.blocks.told().orEmpty()) }, computed)
 }
@@ -90,7 +91,7 @@ private fun parts(r: Response): String? = when (r) {
 }
 
 private fun told(body: ItemBody, key: AnswerKey, names: Map<String, String>): String? = when (key) {
-    is AnswerKey.Choice -> key.ids.map { names[it] ?: return null }.sorted().joinToString(", ")
+    is AnswerKey.Choice -> if (key.all.flatten().any { it !in names }) null else key.all.joinToString(" / ") { a -> a.map(names::getValue).sorted().joinToString(", ") }
     is AnswerKey.Fields, is AnswerKey.Order, is AnswerKey.Matrix, is AnswerKey.Cloze -> key.short(body)
     else -> null
 }?.ifBlank { null }

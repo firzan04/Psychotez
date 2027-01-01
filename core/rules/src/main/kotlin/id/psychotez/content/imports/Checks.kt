@@ -2,6 +2,7 @@ package id.psychotez.content.imports
 
 import id.psychotez.content.model.AnswerKey
 import id.psychotez.content.model.Block
+import id.psychotez.content.model.Correction
 import id.psychotez.content.model.FieldKind
 import id.psychotez.content.model.ItemBody
 import id.psychotez.content.model.ItemStatus
@@ -38,6 +39,8 @@ val IssueCode.severity: Severity
 
 /** A question with one of these faults is not saved as a question. It waits with the job. */
 private val BLOCKING = setOf(IssueCode.EMPTY_STEM, IssueCode.OPTION_COUNT, IssueCode.REPEATED_ID, IssueCode.PERSONAL_DETAIL)
+/** What no look at the question can settle. */
+private val STUBBORN = setOf(IssueCode.KEY_NOT_AN_OPTION, IssueCode.CROP_SHOWS_KEY, IssueCode.STIMULUS_BROKEN)
 private val HARMLESS = setOf(IssueCode.KEY_MISSING, IssueCode.EXPLANATION_MISSING, IssueCode.ORPHAN_LINE)
 
 /** What one file allows. */
@@ -51,7 +54,7 @@ class CheckedDraft(val draft: Draft, val usage: Usage, val type: ItemType, val k
     val activeKey: KeyOrigin? get() = keys.keys.minOrNull()?.takeIf { status != ItemStatus.UNKEYED }
 }
 
-/** @param forced the status that a correction asks for, and [why] */
+/** @param forced the status that a correction asks for, and [why]. [Correction.CHECKED] lets the question go without another look */
 fun check(draft: Draft, usage: Usage, rules: CheckRules, forced: String? = null, why: String? = null): CheckedDraft {
     val item = draft.item; val body = item.body; val issues = LinkedHashSet(draft.issues)
     val texts = body.plainText
@@ -84,14 +87,16 @@ fun check(draft: Draft, usage: Usage, rules: CheckRules, forced: String? = null,
         if (draft.computed != null && item.key != null && draft.computed != item.key) issues += IssueCode.KEY_MISMATCH
     }
     val settled = if (draft.computed != null) issues - IssueCode.KEY_MISMATCH else issues
-    val doubts = settled.filter { it !in HARMLESS }
+    val checked = forced == Correction.CHECKED
+    val doubts = settled.filter { it !in HARMLESS && (!checked || it in STUBBORN) }
     val status = when {
         issues.any { it in BLOCKING } -> null
         draft.retired != null -> ItemStatus.RETIRED
-        forced != null -> ItemStatus.valueOf(forced)
+        forced != null && !checked -> ItemStatus.valueOf(forced)
         doubts.isNotEmpty() -> ItemStatus.NEEDS_REVIEW
-        usage != Usage.PRACTICE -> if (rules.firstReview) ItemStatus.NEEDS_REVIEW else ItemStatus.ACTIVE
+        usage != Usage.PRACTICE -> if (rules.firstReview && !checked) ItemStatus.NEEDS_REVIEW else ItemStatus.ACTIVE
         keys.isEmpty() -> ItemStatus.UNKEYED
+        checked -> ItemStatus.ACTIVE
         rules.firstReview || keys.keys.min() > KeyOrigin.PRINTED -> ItemStatus.NEEDS_REVIEW
         else -> ItemStatus.ACTIVE
     }
@@ -99,7 +104,7 @@ fun check(draft: Draft, usage: Usage, rules: CheckRules, forced: String? = null,
         status == null || status == ItemStatus.ACTIVE -> null
         status == ItemStatus.UNKEYED -> IssueCode.KEY_MISSING.name
         draft.retired != null -> draft.retired
-        forced != null -> why
+        forced != null && !checked -> why
         else -> doubts.firstOrNull()?.name ?: if (keys.isNotEmpty() && keys.keys.min() > KeyOrigin.PRINTED) "CONFIRM_KEY" else "FIRST_IMPORT"
     }
     return CheckedDraft(draft, usage, itemType(response, usage, item.key), keys, issues, status, reason)
@@ -111,14 +116,14 @@ private fun String.windowedBlanks() = Regex("____").findAll(this).count()
 fun AnswerKey.fits(body: ItemBody): Boolean {
     val r = body.response
     return when (this) {
-        is AnswerKey.Choice -> r is Response.Choice && ids.isNotEmpty() && ids.toSet().size == ids.size && ids.size in r.min..r.max && r.options.map { it.id }.containsAll(ids)
+        is AnswerKey.Choice -> r is Response.Choice && all.all { a -> a.isNotEmpty() && a.toSet().size == a.size && a.size in r.min..r.max && r.options.map { it.id }.containsAll(a) } && all.map { it.toSet() }.toSet().size == all.size
         is AnswerKey.Fields -> r is Response.Fields && values.keys == r.fields.map { it.id }.toSet() && r.fields.all { f -> f.kind != FieldKind.CHOICE || values.getValue(f.id).all { it in f.choices } }
         is AnswerKey.Equations -> {
             val names = when (r) { is Response.Solutions -> r.names.toSet(); is Response.Fields -> r.fields.map { it.id }.toSet(); else -> emptySet() }
             val parsed = equations.map { Equation.parse(it) }
             printed.isNotEmpty() && parsed.isNotEmpty() && parsed.all { it != null && names.containsAll(it.names) } && printed.all { p -> parsed.all { it!!.holds(p) } }
         }
-        is AnswerKey.Cells -> r is Response.Cells && (r.orNone || ids.isNotEmpty()) && (r.exactly == null || r.exactly == ids.toSet().size) && ids.all { id ->
+        is AnswerKey.Cells -> r is Response.Cells && (r.orNone || ids.isNotEmpty()) && (r.exactly == null || r.exactly == ids.toSet().size) && also.none { it in ids } && (ids + also).all { id ->
             val (row, col) = Regex("^r(\\d+)c(\\d+)$").find(id)?.destructured ?: return false
             row.toInt() in 1..r.rows && col.toInt() in 1..r.cols
         }

@@ -143,7 +143,8 @@ interface LibraryDao {
     @Query("""SELECT COALESCE(SUM(status = 'NEEDS_REVIEW' AND status_reason = 'CONFIRM_KEY'), 0) AS confirm, COALESCE(SUM(status = 'UNKEYED'), 0) AS no_key,
                      COALESCE(SUM(status = 'NEEDS_REVIEW' AND status_reason IS NOT 'CONFIRM_KEY'), 0) AS text,
                      (SELECT COUNT(*) FROM duplicate_pair p JOIN item a ON a.id = p.item_a JOIN item b ON b.id = p.item_b
-                      WHERE p.decision = 'PENDING' AND a.status <> 'RETIRED' AND b.status <> 'RETIRED') AS repeats
+                      WHERE p.decision = 'PENDING' AND a.status <> 'RETIRED' AND b.status <> 'RETIRED'
+                        AND a.bank_id IN (SELECT id FROM bank WHERE enabled = 1) AND b.bank_id IN (SELECT id FROM bank WHERE enabled = 1)) AS repeats
               FROM item WHERE bank_id IN (SELECT id FROM bank WHERE enabled = 1)""")
     fun reviewCounts(): Flow<ReviewCounts>
 
@@ -160,8 +161,11 @@ interface LibraryDao {
     suspend fun toCheck(): List<ReviewRow>
 
     @Query("""SELECT p.* FROM duplicate_pair p JOIN item a ON a.id = p.item_a JOIN item b ON b.id = p.item_b
-              WHERE p.decision = 'PENDING' AND a.status <> 'RETIRED' AND b.status <> 'RETIRED' ORDER BY p.score DESC, p.item_a""")
+              WHERE p.decision = 'PENDING' AND a.status <> 'RETIRED' AND b.status <> 'RETIRED'
+                AND a.bank_id IN (SELECT id FROM bank WHERE enabled = 1) AND b.bank_id IN (SELECT id FROM bank WHERE enabled = 1) ORDER BY p.score DESC, p.item_a""")
     suspend fun repeats(): List<DuplicatePairEntity>
+
+    @Query("SELECT * FROM duplicate_pair WHERE item_a = :a AND item_b = :b") suspend fun pairOf(a: String, b: String): DuplicatePairEntity?
 
     @Query("UPDATE duplicate_pair SET decision = :decision WHERE item_a = :a AND item_b = :b")
     suspend fun decide(a: String, b: String, decision: PairDecision)

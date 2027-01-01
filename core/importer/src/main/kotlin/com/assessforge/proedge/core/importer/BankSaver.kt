@@ -19,6 +19,7 @@ import id.psychotez.content.db.ItemTagEntity
 import id.psychotez.content.db.SkillEntity
 import id.psychotez.content.db.StimulusBodyEntity
 import id.psychotez.content.db.StimulusEntity
+import id.psychotez.content.db.settlePairs
 import id.psychotez.content.imports.BankReader
 import id.psychotez.content.imports.CapturedFigure
 import id.psychotez.content.imports.Catalogue
@@ -49,6 +50,7 @@ import id.psychotez.content.model.AssetKind
 import id.psychotez.content.model.Block
 import id.psychotez.content.model.CandidateState
 import id.psychotez.content.model.ContentJson
+import id.psychotez.content.model.Correction
 import id.psychotez.content.model.ItemBody
 import id.psychotez.content.model.ItemDraft
 import id.psychotez.content.model.ItemStatus
@@ -131,8 +133,8 @@ class BankSaver(private val db: ContentDatabase, private val catalogue: Catalogu
         val used = drafts.mapNotNull { it.item.stimulusId }.toSet()
         val shared = section.stimuli.filter { it.id in used }
         if (shared.isEmpty()) return
-        dao.putStimuli(shared.map { s -> StimulusEntity("${bank.id}:${s.id}", bank.id, sha256(json(s.blocks))) })
-        dao.putStimulusBodies(shared.map { s -> StimulusBodyEntity("${bank.id}:${s.id}", Lang.valueOf(s.lang.uppercase()), TextOrigin.SOURCE, json(s.blocks)) })
+        dao.putStimuli(shared.map { s -> StimulusEntity("${bank.id}:${s.id}", bank.id, sha256(json(corrections.shared(s.id, s.blocks)))) })
+        dao.putStimulusBodies(shared.map { s -> StimulusBodyEntity("${bank.id}:${s.id}", Lang.valueOf(s.lang.uppercase()), TextOrigin.SOURCE, json(corrections.shared(s.id, s.blocks))) })
         saveFigures(shared.flatMap { it.figures.values })
         sharedFigures = shared.associate { it.id to it.figures.keys }
         sharedHashes = shared.associate { it.id to sha256(json(it.blocks)) }
@@ -163,7 +165,7 @@ class BankSaver(private val db: ContentDatabase, private val catalogue: Catalogu
                 continue
             }
             val correction = corrections[original.item.printedId]
-            val checked = check(original.corrected(correction), section.usage, rules, correction?.status, correction?.why)
+            val checked = check(corrections.mend(original).corrected(correction), section.usage, rules, correction?.status, correction?.why)
             val draft = checked.draft.item
             val id = "${bank.id}:${draft.printedId}"
             // A question tells its faults only once, however often it is printed.
@@ -181,8 +183,8 @@ class BankSaver(private val db: ContentDatabase, private val catalogue: Catalogu
             val other = wordings.putIfAbsent(identity.withoutKey, id to identity.content)
             if (other != null && other.second != identity.content) {
                 issues += issue(IssueCode.SAME_TEXT_DIFFERENT_KEY, null, draft.printedId, draft.page, other.first)
-                row = row.doubted()
-                fresh[other.first]?.let { fresh[other.first] = it.doubted() } ?: dao.item(other.first)?.let { dao.updateItems(listOf(it.copy(status = ItemStatus.NEEDS_REVIEW, statusReason = IssueCode.SAME_TEXT_DIFFERENT_KEY.name))) }
+                if (correction?.status != Correction.CHECKED) row = row.doubted()
+                if (corrections[other.first.substringAfter(':')]?.status != Correction.CHECKED) fresh[other.first]?.let { fresh[other.first] = it.doubted() } ?: dao.item(other.first)?.let { dao.updateItems(listOf(it.copy(status = ItemStatus.NEEDS_REVIEW, statusReason = IssueCode.SAME_TEXT_DIFFERENT_KEY.name))) }
             }
             val home: String
             val stored = dao.item(id)
@@ -244,7 +246,9 @@ class BankSaver(private val db: ContentDatabase, private val catalogue: Catalogu
         val id = stored.id
         val body = dao.sourceBody(id); val keys = dao.keys(id); val mine = keys.filter { it.origin == KeyOrigin.USER }
         val completed = stored.statusReason == IssueCode.FIGURE_MISSING.name && row.item.statusReason != stored.statusReason // now its picture came along
-        val same = !completed && stored.status != ItemStatus.RETIRED && body?.bodyJson == row.body.bodyJson && dao.sourceExplanation(id)?.blocksJson == row.explanation?.blocksJson &&
+        // Somebody has looked at it since.
+        val settled = stored.status == ItemStatus.NEEDS_REVIEW && stored.statusReason != REPORTED && row.item.status != ItemStatus.NEEDS_REVIEW
+        val same = !completed && !settled && stored.status != ItemStatus.RETIRED && body?.bodyJson == row.body.bodyJson && dao.sourceExplanation(id)?.blocksJson == row.explanation?.blocksJson &&
             (keys - mine.toSet()).associate { it.origin to it.keyJson } == row.keys.associate { it.origin to it.keyJson } && stored.contentHash == row.item.contentHash
         if (same) return false
         dao.dropBody(id); dao.dropKeys(id); dao.dropExplanation(id); dao.dropItemAssets(id); dao.dropTags(id)
@@ -298,11 +302,12 @@ class BankSaver(private val db: ContentDatabase, private val catalogue: Catalogu
             NearRepeats().find(texts)
         }.filter { it.a.startsWith("${bank.id}:") || it.b.startsWith("${bank.id}:") }
         dao.putPairs(pairs.map { DuplicatePairEntity(it.a, it.b, it.score, PairDecision.PENDING) })
+        db.settlePairs(corrections.pairs, now())
         val unused = dao.orphanAssets()
         if (unused.isNotEmpty()) unused.map { it.sha256 }.chunked(500).forEach { dao.dropAssets(it) }
     }
 
-    private companion object { const val REMOVED = "BANK_REMOVED" }
+    private companion object { const val REMOVED = "BANK_REMOVED"; const val REPORTED = "REPORTED" }
 }
 
 /** Names that the app gives to the files it knows, in English and Indonesian. */

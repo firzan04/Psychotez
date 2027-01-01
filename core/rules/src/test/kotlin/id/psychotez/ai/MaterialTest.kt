@@ -78,6 +78,8 @@ class MaterialTest {
         // On the screen the options are mixed: the model says A, and the book calls it B.
         val mixed = question(ItemBody(stem = stem, response = Response.Choice(listOf(option("B", "12"), option("A", "6")))), ItemType.SINGLE_CHOICE, AnswerKey.Choice(listOf("B"))); assertEquals(AnswerKey.Choice(listOf("B")), mixed.keyOf(solved("A"))); assertEquals(KeyOpinion.SAME, mixed.compare(solved("A"), computed = false))
         assertEquals(KeyOpinion.ASK, asked().compare(solved("A"), computed = false)); assertEquals(KeyOpinion.COMPUTED_WINS, asked().compare(solved("A"), computed = true)); assertEquals(KeyOpinion.UNCLEAR, asked().compare(solved("none of them"), computed = false)); assertNull(asked(key = null).compare(solved("A"), computed = false))
+        // Where several options count, a second solution may name any of them, and the explanation hears of all.
+        val both = asked(key = AnswerKey.Choice(listOf("B"), listOf(listOf("A")))); for (x in listOf("A", "B")) assertEquals(KeyOpinion.SAME, both.compare(solved(x), computed = false)); assertNull(both.askWhy(Answer.Choice(listOf("A")), Lang.EN)); assertEquals("B / A", both.exercise(null)!!.key)
         val one = question(ItemBody(stem = stem, response = Response.Fields(listOf(Field("a", "Boxes", FieldKind.INTEGER)))), ItemType.FIELDS, AnswerKey.Fields(mapOf("a" to listOf("1200")))); assertEquals(AnswerKey.Fields(mapOf("a" to listOf("1,200"))), one.keyOf(solved("1,200."))); assertEquals(KeyOpinion.ASK, one.compare(solved("1300"), computed = false))
     }
 }

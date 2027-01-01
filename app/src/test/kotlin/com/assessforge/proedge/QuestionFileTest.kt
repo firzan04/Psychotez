@@ -34,6 +34,7 @@ import id.psychotez.pack.Source
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
+import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.flow.first
@@ -108,6 +109,15 @@ class QuestionFileTest {
         waitFor("Harbour test"); assertTrue("the card for an empty library is gone", !sees("So far only the sample questions")); picture("practise")
         tap("The whole harbour test"); waitFor("Start"); picture("brief"); tapButton("Start"); waitFor("Start"); tapButton("Start")
         waitFor(hasContentDescription("Flag this question"), 6_000); waitFor("Which shape fits?"); picture("run")
+    }
+
+    @Test fun aZipThatBeginsWithABookIsStillAZip() = walk.through {
+        // Nothing is pressed, so the first bytes of the book stand near the start of the ZIP.
+        val book = "%PDF-1.7 nothing in it".toByteArray()
+        val whole = File(app.activity.cacheDir, "books.zip").also { f -> ZipOutputStream(f.outputStream()).use { z ->
+            for ((n, bytes) in listOf("a.pdf" to book, "q.json" to json(file(four.drop(2)).copy(pictures = emptyMap(), tests = emptyList())))) { z.putNextEntry(ZipEntry(n).apply { method = ZipEntry.STORED; size = bytes.size.toLong(); crc = CRC32().apply { update(bytes) }.value }); z.write(bytes); z.closeEntry() }
+        } }
+        assertTrue(add(whole).any { it.kind == LibraryNotice.Kind.QUESTIONS_ADDED }); assertEquals(listOf("T1", "T2"), ready())
     }
 
     @Test fun aNewVersionReplacesTheOldOne() = walk.through {

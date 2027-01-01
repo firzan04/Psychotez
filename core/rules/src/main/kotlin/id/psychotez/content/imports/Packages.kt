@@ -106,10 +106,10 @@ class PackageDrafts {
         val chosen = Regex("\\b[A-I]\\b").findAll(answer.substringBefore('(')).map { it.value }.toList()
         return when (kind?.groupValues?.get(1)?.substringBefore(':')) {
             "Numeric entry" -> {
-                val parts = reader.read(q, skip, within = lines, lines = lines.filter { !it.text.trim().startsWith("Answer:") }, below = BELOW, withOptions = false)
+                val parts = reader.read(q, skip, within = lines, lines = lines.filter { !it.text.trim().startsWith("Answer:") }, below = BELOW, withOptions = false, drawn = false)
                 val unit = if ('%' in answer) "%" else ""
                 val value = Regex("-?[\\d,]*\\.?\\d+").find(answer.replace('\u2212', '-'))?.value?.replace(",", "")
-                Built(parts.stem.filter { it !is Block.Figure }, Response.Fields(listOf(Field("1", unit, FieldKind.DECIMAL))), value?.let { AnswerKey.Fields(mapOf("1" to listOf(it))) }, emptyMap())
+                Built(parts.stem, Response.Fields(listOf(Field("1", unit, FieldKind.DECIMAL))), value?.let { AnswerKey.Fields(mapOf("1" to listOf(it))) }, emptyMap())
             }
             "Select all that apply" -> {
                 val at = lines.indexOfFirst { it.chars.any { c -> c.u == BOX } }

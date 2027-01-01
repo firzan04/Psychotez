@@ -65,6 +65,8 @@ import kotlin.math.roundToInt
 
 @Composable
 internal fun CellsArea(r: Response.Cells, answer: Answer.Cells, open: Boolean, key: AnswerKey.Cells?, onAnswer: (Answer) -> Unit) {
+    // With tiles that nobody can tell apart, an answer can be right without all the cells that the key names first.
+    val counted = key != null && answer.ids.size == key.ids.size && answer.ids.all { it in key.ids || it in key.also }
     var tooMany by remember(r) { mutableStateOf(false) }
     val count = r.exactly?.let { tr(R.string.choose_exactly, answer.ids.size, it) } ?: trCount(R.plurals.cells_marked, answer.ids.size)
     if (tooMany) StatusLine(R.drawable.ic_warning, count, App.colors.warn) else Muted(count)
@@ -75,7 +77,7 @@ internal fun CellsArea(r: Response.Cells, answer: Answer.Cells, open: Boolean, k
             for (row in 1..r.rows) Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 for (col in 1..r.cols) {
                     val at = (row - 1) * r.cols + col - 1; val id = "r${row}c$col"; val label = r.labels.getOrNull(at).orEmpty(); val asset = r.assets.getOrNull(at)
-                    val chosen = id in answer.ids; val mark = Mark.of(chosen, key?.let { id in it.ids }); val word = mark.word?.let { tr(it).toString() }
+                    val chosen = id in answer.ids; val mark = Mark.of(chosen, key?.let { if (chosen) id in it.ids || id in it.also else id in it.ids && !counted }); val word = mark.word?.let { tr(it).toString() }
                     val name = label.ifBlank { tr(R.string.cell_place, row, col).toString() }; val shape = RoundedCornerShape(8.dp)
                     Box(
                         Modifier.size(side, if (wide) 52.dp else side).clip(shape).background(if (mark == Mark.CHOSEN) App.colors.accent.copy(alpha = if (asset == null) 1f else 0.2f) else App.colors.surface)

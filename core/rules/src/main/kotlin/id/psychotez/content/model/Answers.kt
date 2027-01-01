@@ -91,7 +91,7 @@ fun score(body: ItemBody, key: AnswerKey, answer: Answer): Double {
     fun part(right: Int, all: Int) = if (all == 0) 0.0 else right.toDouble() / all
     if (answer.isEmpty() && !(key is AnswerKey.Cells && key.ids.isEmpty())) return 0.0
     return when (key) {
-        is AnswerKey.Choice -> if ((answer as? Answer.Choice)?.ids?.toSet() == key.ids.toSet()) 1.0 else 0.0
+        is AnswerKey.Choice -> if (answer is Answer.Choice && key.accepts(answer.ids)) 1.0 else 0.0
         is AnswerKey.Fields -> {
             val typed = (answer as? Answer.Fields)?.values.orEmpty(); val fields = (body.response as? Response.Fields)?.fields.orEmpty().associateBy { it.id }
             part(key.values.count { (id, accepted) -> matches(typed[id], accepted, fields[id]?.kind ?: FieldKind.WORDS, key.tolerance) }, key.values.size)
@@ -112,8 +112,8 @@ fun score(body: ItemBody, key: AnswerKey, answer: Answer): Double {
             }
         }
         is AnswerKey.Cells -> {
-            val taps = (answer as? Answer.Cells)?.ids.orEmpty().toSet(); val hits = taps.count { it in key.ids }
-            if (key.ids.isEmpty()) (if (taps.isEmpty()) 1.0 else 0.0) else part((hits - (taps.size - hits)).coerceAtLeast(0), key.ids.toSet().size)
+            val taps = (answer as? Answer.Cells)?.ids.orEmpty().toSet(); val hits = taps.count { it in key.ids || it in key.also }; val all = key.ids.toSet().size
+            if (key.ids.isEmpty()) (if (taps.isEmpty()) 1.0 else 0.0) else part((hits.coerceAtMost(all) - (taps.size - hits)).coerceAtLeast(0), all)
         }
         is AnswerKey.Pairs -> { val right = key.pairs.map { it.toSet() }.toSet(); part((answer as? Answer.Pairs)?.pairs.orEmpty().map { it.toSet() }.toSet().count { it in right }, right.size) }
         is AnswerKey.Order -> { val ids = (answer as? Answer.Order)?.ids.orEmpty(); (listOf(key.ids) + key.also).maxOf { right -> part(right.withIndex().count { (i, id) -> ids.getOrNull(i) == id }, right.size) } }
@@ -147,6 +147,13 @@ private fun matches(typed: String?, accepted: List<String>, kind: FieldKind, tol
 fun numberOf(text: String?): BigDecimal? = text?.trim()?.replace('\u2212', '-')?.replace(',', '.')?.toBigDecimalOrNull()
 
 private fun simple(text: String) = Normalizer.normalize(text, Normalizer.Form.NFKC).lowercase().trim().replace(Regex("\\s+"), " ")
+
+/** Whether the answer that [other] asks for is right by this key too. */
+fun AnswerKey.allows(other: AnswerKey): Boolean = when {
+    this is AnswerKey.Choice && other is AnswerKey.Choice -> accepts(other.ids)
+    this is AnswerKey.Cells && other is AnswerKey.Cells -> ids.toSet() == other.ids.toSet()
+    else -> this == other
+}
 
 /** The answer that the user names as the right one. Null for answers that no key can hold, or that are not finished. */
 fun Answer.asKey(response: Response): AnswerKey? = if (!response.isComplete(this)) null else when (this) {

@@ -1,10 +1,12 @@
 package id.psychotez.content
 
+import id.psychotez.content.imports.CheckRules
 import id.psychotez.content.imports.Corrections
 import id.psychotez.content.imports.Draft
 import id.psychotez.content.imports.Equation
 import id.psychotez.content.imports.Identity
 import id.psychotez.content.imports.NearRepeats
+import id.psychotez.content.imports.check
 import id.psychotez.content.imports.corrected
 import id.psychotez.content.imports.plainText
 import id.psychotez.content.imports.sameShape
@@ -15,8 +17,11 @@ import id.psychotez.content.model.Correction
 import id.psychotez.content.model.CorrectionPack
 import id.psychotez.content.model.ItemBody
 import id.psychotez.content.model.ItemDraft
+import id.psychotez.content.model.ItemStatus
 import id.psychotez.content.model.Option
+import id.psychotez.content.model.PairNote
 import id.psychotez.content.model.Response
+import id.psychotez.content.model.Usage
 import kotlin.math.cos
 import kotlin.math.sin
 import org.junit.Assert.assertEquals
@@ -80,6 +85,25 @@ class SameQuestionTest {
         assertEquals(1, corrections.size); assertEquals(3, (now.item.body.response as Response.Cells).exactly); assertEquals("Cari yang sama.", now.item.body.stem.plainText())
         assertEquals(AnswerKey.Cells(listOf("r1c1", "r1c2", "r2c2")), now.computed); assertTrue(now.item.explanation.isEmpty()); assertEquals(listOf("look_alike"), now.item.tags)
         assertEquals(draft, draft.corrected(null))
+    }
+
+    @Test fun aCorrectionMendsADamagedText() {
+        val source = "0123456789abcdef"; val figure = Block.Figure("f1", "chart")
+        val draft = Draft(ItemDraft("7", "1", lang = "en", body = ItemBody(stem = listOf(figure) + words("How nnany ships?"), response = Response.Choice(options("one", "tw0"))), key = AnswerKey.Choice(listOf("A")), keyOrigin = "HIGHLIGHT", explanation = words("nnany of them"), page = 1), emptyMap())
+        val old = CorrectionPack(1, listOf(Correction(source, "7", status = "NEEDS_REVIEW", why = "TEXT_DAMAGED")))
+        val new = CorrectionPack(2, listOf(Correction(source, "7", AnswerKey.Choice(listOf("B")), status = Correction.CHECKED, text = "How many ships\nare in the harbour?", add = "Count them all.", explain = "There are two.\nLook again.", why = "TEXT_MENDED"), Correction(source, "s1", text = "A new text.", why = "TEXT_MENDED")),
+            listOf(PairNote("x:1", "x:2", true)), mapOf(source to mapOf("nnany" to "many", "tw0" to "two"), "other" to mapOf("one" to "1")))
+        val corrections = Corrections(listOf(new, old), source + "00"); val now = corrections.mend(draft).corrected(corrections["7"])
+        assertEquals(listOf(figure) + words("How many ships") + words("are in the harbour?") + words("Count them all."), now.item.body.stem)
+        assertEquals(listOf("one", "two"), (now.item.body.response as Response.Choice).options.map { it.blocks.plainText() }); assertEquals(words("There are two.") + words("Look again."), now.item.explanation)
+        assertEquals("a shared text", words("A new text.") + figure, corrections.shared("s1", words("An 0ld text.") + figure)); assertEquals(words("so many"), corrections.shared("s2", words("so nnany")))
+        assertEquals("only whole words", words("nnanyone"), corrections.mend(words("nnanyone"))); assertEquals(1, corrections.pairs.size)
+        assertNotEquals("the file is read again", corrections.fingerprint, Corrections(listOf(new.copy(words = emptyMap())), source + "00").fingerprint)
+
+        // Somebody has looked at it, so nothing waits any more: neither the other key in the file nor the first import.
+        val rules = CheckRules(2..5, firstReview = true); fun status(d: Draft, c: Correction?) = check(d, Usage.PRACTICE, rules, c?.status, c?.why).status
+        assertEquals(ItemStatus.ACTIVE, status(now, corrections["7"])); assertEquals(ItemStatus.NEEDS_REVIEW, status(draft, null)); assertEquals(ItemStatus.NEEDS_REVIEW, status(draft, old.corrections[0]))
+        assertEquals("a key that is no option still waits", ItemStatus.NEEDS_REVIEW, status(draft.corrected(Correction(source, "7", AnswerKey.Choice(listOf("D")), status = Correction.CHECKED, why = "X")), Correction(source, "7", status = Correction.CHECKED, why = "X")))
     }
 
     @Test fun speedPairs() { assertEquals("A", speedPairKey("K7Q ", "K7Q")); assertEquals("B", speedPairKey("K7Q", "KQ7")) }

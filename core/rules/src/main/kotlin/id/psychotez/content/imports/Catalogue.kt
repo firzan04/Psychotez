@@ -5,6 +5,7 @@ import id.psychotez.content.model.Block
 import id.psychotez.content.model.Correction
 import id.psychotez.content.model.CorrectionPack
 import id.psychotez.content.model.Domain
+import id.psychotez.content.model.PairNote
 import id.psychotez.content.model.Response
 import id.psychotez.content.model.Run
 import id.psychotez.content.model.TranslationPolicy
@@ -42,19 +43,38 @@ fun reviewedExactly(skill: String) = skill in WORD_LISTS
 
 /** Corrections of one file, by printed number. */
 class Corrections(packs: List<CorrectionPack>, sha256: String) {
-    private val byId: Map<String, Correction> = packs.flatMap { it.corrections }.filter { sha256.startsWith(it.source) }.associateBy { it.id }
+    private val sorted = packs.sortedBy { it.v }
+    private val byId: Map<String, Correction> = sorted.flatMap { it.corrections }.filter { sha256.startsWith(it.source) }.associateBy { it.id }
+    private val words: Map<String, String> = sorted.flatMap { it.words.entries }.filter { sha256.startsWith(it.key) }.flatMap { it.value.entries }.associate { it.key to it.value }
+    private val damaged: Regex? = if (words.isEmpty()) null else Regex(words.keys.sortedByDescending { it.length }.joinToString("|", "(?<![\\p{L}\\p{N}])(?:", ")(?![\\p{L}\\p{N}])") { Regex.escape(it) })
+    /** Likenesses that somebody has judged, in all files. */
+    val pairs: List<PairNote> = sorted.flatMap { it.pairs }
     val size get() = byId.size
     /** Changes when a new pack corrects this file differently. The file is then read again. */
-    val fingerprint: String = sha256(byId.entries.sortedBy { it.key }.joinToString("\n") { it.value.toString() }).take(16)
+    val fingerprint: String = sha256((byId.entries.sortedBy { it.key }.map { it.value.toString() } + words.entries.sortedBy { it.key }.map { it.toString() }).joinToString("\n")).take(16)
     operator fun get(printedId: String): Correction? = byId[printedId]
+
+    /** A text that several questions share: a correction with its number may hold its words. */
+    fun shared(id: String, blocks: List<Block>): List<Block> = mend(byId[id]?.text?.let { t -> paragraphs(t) + blocks.filter { it !is Block.Text } } ?: blocks)
+    /** The same text with its damaged words whole. */
+    fun mend(blocks: List<Block>): List<Block> = if (damaged == null) blocks else blocks.map { b -> if (b !is Block.Text) b else Block.Text(b.runs.map { r -> r.copy(t = damaged.replace(r.t) { words.getValue(it.value) }) }) }
+    fun mend(draft: Draft): Draft {
+        if (damaged == null) return draft
+        val item = draft.item; val r = item.body.response
+        val response = if (r is Response.Choice) r.copy(options = r.options.map { it.copy(blocks = mend(it.blocks)) }) else r
+        return Draft(item.copy(body = item.body.copy(stem = mend(item.body.stem), response = response), explanation = mend(item.explanation)), draft.figures, draft.issues, draft.computed, draft.retired)
+    }
 }
 
 private val HOW_MANY = Regex("\\s*Sebutkan \\d+ nomornya\\.?\\s*$")
 
-/** Puts a corrected answer beside the printed one. A sentence that asks for the wrong number of tiles goes. */
+private fun paragraphs(text: String): List<Block> = text.split('\n').map { Block.Text(listOf(Run(it))) }
+
+/** Puts a corrected answer beside the printed one, and mends the text. A sentence that asks for the wrong number of tiles goes. */
 fun Draft.corrected(correction: Correction?): Draft {
     if (correction == null) return this
-    var body = item.body
+    var body = item.body.copy(stem = (correction.text?.let { t -> item.body.stem.filter { it !is Block.Text } + paragraphs(t) } ?: item.body.stem) + correction.add?.let(::paragraphs).orEmpty())
+    val explanation = correction.explain?.let(::paragraphs) ?: if (correction.hideExplanation) emptyList() else item.explanation
     val key = correction.key
     val cells = body.response
     if (key is AnswerKey.Cells && cells is Response.Cells && cells.exactly != null && cells.exactly != key.ids.size) {
@@ -65,7 +85,7 @@ fun Draft.corrected(correction: Correction?): Draft {
         })
     }
     return Draft(
-        item.copy(body = body, tags = item.tags + correction.tags, explanation = if (correction.hideExplanation) emptyList() else item.explanation),
+        item.copy(body = body, tags = item.tags + correction.tags, explanation = explanation),
         figures, issues, key ?: computed, retired,
     )
 }

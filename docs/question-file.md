@@ -37,6 +37,7 @@ A question file brings questions that are ready to use, and the tests made of th
 | `stays` | `true` when the questions may not be passed on. Then only the model on the phone may explain them |
 | `skill` | One of the skills in `core/importer/src/main/assets/catalogue.json`. A section with several skills leaves it out, and each question has a tag such as `"tags": ["skill:num.table"]` |
 | `body`, `key` | The same shapes as in the app, see `Models.kt`: one or several options, numbers, cells, pairs, an order, a matrix, gaps |
+| `also` in a `key` | Other answers that count. For one or several options a list of answers, such as `{"k": "choice", "ids": ["B"], "also": [["C"]]}`. For cells the tiles that look like a right one |
 | `drawings` | Line drawings by the SHA-256 of their JSON, for `{"k": "fig", "asset": "<hash>", "alt": "…"}` |
 | `pictures` | The size of each picture in points: `{"<hash>": {"w": 320, "h": 180}}` |
 | `tests` | Packs, as in `core/session/src/main/assets/practice/packs.json`. In a source, `"@1"` is section 1 of this file, and the bank `"@"` is the whole file. Other banks and skills work too |
@@ -46,3 +47,29 @@ The tests stand at the top of Practise, under the title of the file. When the ba
 ## When a file is refused
 
 The app checks everything before it saves anything: ids that come twice, a key that is no option, a skill or section that does not exist, a drawing that does not match its name. It then says that the file is damaged, and the log names the part, never a question. A picture that is missing does not stop the import. Its question waits under "To review" until the file is added again with the picture.
+
+## Correction packs
+
+A correction pack changes what the app reads from a PDF book. The one in `core/importer/src/main/assets/corrections.json` holds numbers and letters only. A pack with texts of a book is private: add it in the library, and never put it here.
+
+```json
+{
+  "v": 2,
+  "corrections": [{"source": "0123456789abcdef", "id": "1.05", "key": {"k": "choice", "ids": ["C"]}, "status": "CHECKED", "text": "The whole question.", "explain": "Why it is C.", "why": "TEXT_MENDED"}],
+  "pairs": [{"a": "bank:1.05", "b": "bank:2.11", "same": true}],
+  "words": {"0123456789abcdef": {"nnany": "many"}}
+}
+```
+
+| Part | Meaning |
+| --- | --- |
+| `v` | Where two packs speak of one question, the higher number wins |
+| `source` | The first 16 characters of the SHA-256 of the book |
+| `id` | The printed number of a question, or of a text that several questions share |
+| `status` | `CHECKED`: somebody has solved it, so it does not wait under "To review". `RETIRED`: it stays out of practice. `NEEDS_REVIEW`: it waits |
+| `text`, `add` | The words of the question anew, or a lost sentence for its end. Drawings stay. A new line starts a paragraph |
+| `explain`, `hideExplanation` | Another explanation, or none |
+| `pairs` | Two questions that look alike, compared by somebody. With `same`, the id that comes first stays |
+| `words` | Whole words that the file shows damaged, and how they should read |
+
+A book that is already in the app is read again when a pack changes it. What you answered and decided stays.

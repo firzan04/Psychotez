@@ -62,16 +62,16 @@ suspend fun loadPicture(file: File, width: Float, height: Float): LoadedFigure? 
 
 /**
  * Shows a figure as large as [largest] allows. One point becomes at least one dp, so that small print stays readable.
- * @param grow how many dp a point may take
+ * @param grow how many dp a point may take. Without it a small drawing grows more than a large one, which would fill the screen
  */
 @Composable
-fun FigureView(sha256: String, description: String, modifier: Modifier = Modifier, largest: Dp = 420.dp, grow: Float = 1.6f) {
+fun FigureView(sha256: String, description: String, modifier: Modifier = Modifier, largest: Dp = 420.dp, grow: Float? = null) {
     val source = LocalFigures.current
     val loaded by produceState<LoadedFigure?>(null, sha256, source) { value = source.figure(sha256) }
     val figure = loaded
     BoxWithConstraints(modifier) {
         if (figure == null) { Box(Modifier.width(48.dp).aspectRatio(1f)); return@BoxWithConstraints }
-        val width = min(min(maxWidth, largest), (figure.width * grow).dp)
+        val width = min(min(maxWidth, largest), (figure.width * (grow ?: (HIGHEST / figure.height).coerceIn(1.6f, 2.4f))).dp)
         val place = Modifier.width(width).aspectRatio((figure.width / figure.height).coerceIn(0.05f, 20f)).semantics { contentDescription = description }
         when (figure) {
             is LoadedFigure.Picture -> Image(figure.image, contentDescription = null, place, contentScale = ContentScale.Fit)
@@ -79,6 +79,8 @@ fun FigureView(sha256: String, description: String, modifier: Modifier = Modifie
         }
     }
 }
+
+private const val HIGHEST = 260f
 
 /** Black becomes the text colour and white the ground, so that a drawing also works at night. Other colours stay. */
 @Composable

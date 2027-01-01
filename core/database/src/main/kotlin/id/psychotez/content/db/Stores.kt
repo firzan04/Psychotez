@@ -2,6 +2,7 @@ package id.psychotez.content.db
 
 import androidx.room3.withWriteTransaction
 import id.psychotez.backup.DecisionKind
+import id.psychotez.content.model.allows
 import id.psychotez.content.model.AnswerKey
 import id.psychotez.content.model.Block
 import id.psychotez.content.model.ContentJson
@@ -10,6 +11,7 @@ import id.psychotez.content.model.ItemStatus
 import id.psychotez.content.model.KeyOrigin
 import id.psychotez.content.model.Lang
 import id.psychotez.content.model.PairDecision
+import id.psychotez.content.model.PairNote
 import id.psychotez.content.model.Usage
 import id.psychotez.pack.Question
 import id.psychotez.pack.QuestionRef
@@ -38,7 +40,7 @@ class StoredQuestion(val item: ItemEntity, val body: ItemBody, val lang: Lang, v
     /** What the source says and what the app works out, when they differ. */
     val conflict: Pair<AnswerKey, AnswerKey>? get() {
         val printed = keys[KeyOrigin.PRINTED] ?: return null; val computed = keys[KeyOrigin.COMPUTED] ?: return null
-        return if (printed == computed || KeyOrigin.USER in keys) null else printed to computed
+        return if (computed.allows(printed) || KeyOrigin.USER in keys) null else printed to computed
     }
 }
 
@@ -111,7 +113,7 @@ class ReviewStore(private val db: ContentDatabase, private val decisions: Decisi
         else { val others = before.find { it.itemId == pair.itemB && it.kind == DecisionKind.DIFFERENT }?.others().orEmpty() + pair.itemA; write(listOf(DecisionRow(pair.itemB, DecisionKind.DIFFERENT, ContentJson.encodeToString(IDS, others.distinct()), now()))) }
         mutableChanges.tryEmit(setOf(pair.itemA, pair.itemB)); return undo
     }
-    private suspend fun merge(second: ItemEntity, into: String) { db.imports().moveRefs(second.id, into); db.items().setStatus(second.id, ItemStatus.RETIRED, "$MERGED$into", null, now()) }
+    private suspend fun merge(second: ItemEntity, into: String) = db.merge(second, into, now())
 
     suspend fun undo(undo: Undo) {
         db.withWriteTransaction {
@@ -190,9 +192,24 @@ class ReviewStore(private val db: ContentDatabase, private val decisions: Decisi
     private fun DecisionRow.others(): List<String> = ContentJson.decodeFromString(IDS, valueJson)
 
     private companion object {
-        const val NO_QUESTION = "NOT_A_QUESTION"; const val MERGED = "MERGED_INTO:"; const val BANK_REMOVED = "BANK_REMOVED"; const val NOTHING = "null"; const val MANY = 500
+        const val NO_QUESTION = "NOT_A_QUESTION"; const val BANK_REMOVED = "BANK_REMOVED"; const val NOTHING = "null"; const val MANY = 500
         /** A key that waits for a yes, and a question that the user has reported, are not about the text. */
         val STAYS = setOf("CONFIRM_KEY", "REPORTED")
         val IDS = ListSerializer(String.serializer()); val ABOUT_FILES = DecisionKind.entries - DecisionKind.OWN_QUESTION
+    }
+}
+
+private const val MERGED = "MERGED_INTO:"
+private suspend fun ContentDatabase.merge(second: ItemEntity, into: String, now: Long) { imports().moveRefs(second.id, into); items().setStatus(second.id, ItemStatus.RETIRED, "$MERGED$into", null, now) }
+
+/** Likenesses that a pack of corrections has judged, so that nobody is asked about them. Where the user has said something else, that stays. */
+suspend fun ContentDatabase.settlePairs(notes: List<PairNote>, now: Long) = withWriteTransaction {
+    for (n in notes) {
+        val (a, b) = if (n.a < n.b) n.a to n.b else n.b to n.a
+        val first = items().item(a) ?: continue; val second = items().item(b) ?: continue
+        val said = if (n.same) PairDecision.SAME else PairDecision.DIFFERENT
+        val known = library().pairOf(a, b)
+        if (known == null) imports().putPairs(listOf(DuplicatePairEntity(a, b, 1f, said))) else if (known.decision == PairDecision.PENDING) library().decide(a, b, said) else if (known.decision != said) continue
+        if (n.same && second.status != ItemStatus.RETIRED && first.status == ItemStatus.ACTIVE) merge(second, a, now)
     }
 }
