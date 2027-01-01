@@ -106,9 +106,9 @@ class LookBackScreensTest {
         tapButton("7 days"); waitFor(hasContentDescription("of 7 bars", substring = true)); picture("trends-week"); tapButton("90 days"); waitFor("Minutes per week"); picture("trends-quarter")
     }
 
-    @Test fun aSkill() = walk.through { tapButton("Results"); tap("Kinds of questions"); waitFor("still new"); app.onAllNodes(hasText("Kept up", substring = true) or hasText("Practising", substring = true)).onFirst().performClick(); waitFor("Your trick"); waitFor("How it went"); picture("skill") }
+    @Test fun aSkill() = walk.through { tapButton("Results"); tap("Kinds of questions"); waitFor("still new"); press(hasText("Kept up", substring = true) or hasText("Practising", substring = true)); waitFor("Your trick"); waitFor("How it went"); picture("skill") }
 
-    @Test fun theDailySitting() = walk.through { tapButton("Results"); tap("All practice, tests and Checks"); tapButton("Daily practice"); app.onAllNodes(hasText("Daily practice") and hasText("questions", substring = true)).onFirst().performClick(); waitFor("Practise the wrong ones again"); picture("sitting"); tapButton("Practise the wrong ones again"); waitFor("Start"); tapButton("Start"); waitFor("1/"); picture("again") }
+    @Test fun theDailySitting() = walk.through { tapButton("Results"); tap("All practice, tests and Checks"); tapButton("Daily practice"); press(hasText("Daily practice") and hasText("questions", substring = true)); waitFor("Practise the wrong ones again"); picture("sitting"); tapButton("Practise the wrong ones again"); waitFor("Start"); tapButton("Start"); waitFor("1/"); picture("again") }
 }
 
 @RunWith(AndroidJUnit4::class)

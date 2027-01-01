@@ -51,9 +51,19 @@ class Walker<A : ComponentActivity>(private val app: AppRule<A>, private val pre
     fun waitFor(what: SemanticsMatcher, millis: Long = 20_000) = app.waitUntil(what.description, millis) {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         if (app.onAllNodes(what).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()) return@waitUntil true
+        tapAgain()
         // Lists build only what is visible, so look further down as well.
         val lists = app.onAllNodes(hasScrollToNodeAction()); val dialog = app.onAllNodes(isRoot()).fetchSemanticsNodes().size > 1
         runCatching { (if (dialog) lists.onLast() else lists.onFirst()).performScrollToNode(what) }.isSuccess
+    }
+
+    private var tapped: Pair<SemanticsMatcher, Long>? = null
+    /** On a busy computer a row can move away under a tap. Who sees nothing happen taps once more, and the test report tells. */
+    private fun tapAgain() {
+        val (what, at) = tapped ?: return
+        if (System.nanoTime() - at < 8_000_000_000) return
+        tapped = null; System.err.println("${name()}: nothing came after a tap on ${what.description}, so it is tapped once more")
+        runCatching { app.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(what) }; runCatching { touch(what) }
     }
 
     /** Waits for something that is not a text on the screen. */
@@ -65,8 +75,11 @@ class Walker<A : ComponentActivity>(private val app: AppRule<A>, private val pre
     fun tap(text: String) = press(hasText(text, substring = true))
     /** A button with exactly this text, where the same word may stand elsewhere too. */
     fun tapButton(text: String) = press(hasText(text) and hasClickAction() and isEnabled())
-    private fun press(what: SemanticsMatcher) {
-        waitFor(what); val node = app.onAllNodes(what).onFirst(); runCatching { node.performScrollTo() }
+    fun press(what: SemanticsMatcher) {
+        tapped = null; waitFor(what); touch(what); tapped = what to System.nanoTime()
+    }
+    private fun touch(what: SemanticsMatcher) {
+        val node = app.onAllNodes(what).onFirst(); runCatching { node.performScrollTo() }
         // A list also holds rows that are ready but not on the screen yet.
         if (runCatching { node.assertIsDisplayed() }.isFailure) runCatching { app.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(what) }
         node.performClick(); app.waitForIdle()
