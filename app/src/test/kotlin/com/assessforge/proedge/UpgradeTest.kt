@@ -37,7 +37,7 @@ class UpgradeTest {
     }
 
     @Test fun everyOlderFile() = runBlocking {
-        open<ProgressDatabase>("id.psychotez.progress.ProgressDatabase", atLeast = 3) { assertTrue(it.personality().attempts().first().isEmpty()) }
+        open<ProgressDatabase>("id.psychotez.progress.ProgressDatabase", atLeast = 5) { assertTrue(it.personality().attempts().first().isEmpty()) }
         open<DeviceDatabase>("com.assessforge.proedge.core.database.DeviceDatabase", atLeast = 3) { assertTrue(it.assetPacks().all().isEmpty() && it.ai().refs().isEmpty()) }
     }
     private suspend inline fun <reified D : RoomDatabase> open(name: String, atLeast: Int, look: suspend (D) -> Unit) {

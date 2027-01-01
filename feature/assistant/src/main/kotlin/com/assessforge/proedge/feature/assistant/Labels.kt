@@ -3,7 +3,6 @@ package com.assessforge.proedge.feature.assistant
 import id.psychotez.ai.AiFailure
 import id.psychotez.ai.AiPlace
 import id.psychotez.ai.AiTask
-import id.psychotez.ai.Cause
 import id.psychotez.ai.WrittenPart
 
 internal val AiPlace.label: Int get() = when (this) { AiPlace.PHONE -> R.string.ai_place_phone; AiPlace.HOME -> R.string.ai_place_home; AiPlace.CLAUDE -> R.string.ai_place_claude; AiPlace.GEMINI -> R.string.ai_place_gemini }
@@ -24,10 +23,6 @@ internal val AiFailure.text: Int get() = when (this) {
     AiFailure.FAILED_CHECKS -> R.string.ai_fail_checks; AiFailure.NOTHING_EASIER -> R.string.ai_fail_same; AiFailure.STOPPED -> R.string.ai_fail_stopped
 }
 internal val WrittenPart.label: Int get() = when (this) { WrittenPart.READING -> R.string.ai_part_reading; WrittenPart.STEPS -> R.string.ai_part_steps; WrittenPart.RIGHT -> R.string.ai_part_right; WrittenPart.WRONG -> R.string.ai_part_wrong; WrittenPart.POINT, WrittenPart.TEXT -> R.string.ai_part_text }
-internal val Cause.label: Int get() = when (this) {
-    Cause.EARLY_DOMINO_CARRYOVER -> R.string.ai_cause_domino; Cause.WRONG_ROW_OR_YEAR -> R.string.ai_cause_row; Cause.IGNORED_FIRST_MATCH_RULE -> R.string.ai_cause_first; Cause.FALSE_VS_CANNOT_SAY -> R.string.ai_cause_false; Cause.MIRROR_VS_ROTATION -> R.string.ai_cause_mirror; Cause.PAPER_FOLD_AXIS_ERROR -> R.string.ai_cause_fold
-    Cause.DIARY_OVERLAP_MISS -> R.string.ai_cause_diary; Cause.REVERSE_ITEM_MISREAD -> R.string.ai_cause_reverse; Cause.ARITHMETIC_SLIP -> R.string.ai_cause_slip; Cause.LOGIC_CONVERSE_FALLACY -> R.string.ai_cause_converse; Cause.OTHER -> R.string.ai_cause_other
-}
 /** Advice for the weakest point, for a model that gives none of its own. */
 internal fun pointTip(name: String): Int = when (name) {
     "situation" -> R.string.ai_tip_situation; "own_role" -> R.string.ai_tip_role; "action" -> R.string.ai_tip_action; "result" -> R.string.ai_tip_result; "correct_idea" -> R.string.ai_tip_idea; "reason" -> R.string.ai_tip_reason; "limits" -> R.string.ai_tip_limits; "example" -> R.string.ai_tip_example

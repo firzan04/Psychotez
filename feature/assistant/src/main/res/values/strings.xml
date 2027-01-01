@@ -171,17 +171,6 @@
     <string name="ai_cause">Probably: %1$s</string>
     <string name="ai_next">Next: %1$s</string>
     <string name="ai_doubts">The model doubts this key. Open the question in the library if you want to check it.</string>
-    <string name="ai_cause_domino">an early mistake was carried on</string>
-    <string name="ai_cause_row">the wrong row, column or year</string>
-    <string name="ai_cause_first">the first rule that fits was missed</string>
-    <string name="ai_cause_false">False and Cannot say were mixed up</string>
-    <string name="ai_cause_mirror">a mirror image was taken for a turn</string>
-    <string name="ai_cause_fold">the paper was unfolded over the wrong line</string>
-    <string name="ai_cause_diary">an overlap in the diary was missed</string>
-    <string name="ai_cause_reverse">a NOT or EXCEPT was missed</string>
-    <string name="ai_cause_slip">a slip in the calculation</string>
-    <string name="ai_cause_converse">an if-then was turned around</string>
-    <string name="ai_cause_other">something else</string>
     <string name="ai_point">%1$s: %2$d of 5</string>
     <string name="ai_point_none">%1$s: no mark</string>
     <string name="ai_no_proof">No proof found in your answer for what the model wrote.</string>

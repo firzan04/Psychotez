@@ -94,8 +94,6 @@ class Models : ExternalResource() {
     }
     override fun after() { AiStandIns.clear(); server.close() }
 
-    /** Long work starts at once instead of waiting for Android. */
-    private fun worksAtOnce() { val app = ApplicationProvider.getApplicationContext<Application>(); val theirs = (app as Configuration.Provider).workManagerConfiguration; WorkManagerTestInitHelper.initializeTestWorkManager(app, Configuration.Builder().setWorkerFactory(theirs.workerFactory).setExecutor(Dispatchers.IO.asExecutor()).setTaskExecutor(Dispatchers.IO.asExecutor()).build()) }
 
     /** Puts a file of the right name where a finished download would be. */
     suspend fun install(parts: TestParts, id: String = "llm-qwen3.5-2b") {
@@ -133,3 +131,6 @@ class Models : ExternalResource() {
         }.toString()
     }
 }
+
+/** A fresh WorkManager for each test, which works at once. */
+internal fun worksAtOnce() { val app = ApplicationProvider.getApplicationContext<Application>(); val theirs = (app as Configuration.Provider).workManagerConfiguration; WorkManagerTestInitHelper.initializeTestWorkManager(app, Configuration.Builder().setWorkerFactory(theirs.workerFactory).setExecutor(Dispatchers.IO.asExecutor()).setTaskExecutor(Dispatchers.IO.asExecutor()).build()) }

@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -31,16 +32,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.assessforge.proedge.core.importer.ContentPictures
+import com.assessforge.proedge.core.session.MistakeBook
+import com.assessforge.proedge.core.session.Place
 import com.assessforge.proedge.core.session.QuestionResult
 import com.assessforge.proedge.core.session.RunResult
 import com.assessforge.proedge.core.session.RunStore
+import com.assessforge.proedge.ui.AfterAnswer
 import com.assessforge.proedge.ui.App
 import com.assessforge.proedge.ui.AwayCard
 import com.assessforge.proedge.ui.CardList
 import com.assessforge.proedge.ui.CardTitle
+import com.assessforge.proedge.ui.CompareCard
 import com.assessforge.proedge.ui.InfoCard
 import com.assessforge.proedge.ui.LocalFigures
+import com.assessforge.proedge.ui.LocalModelHelp
 import com.assessforge.proedge.ui.MainButton
+import com.assessforge.proedge.ui.MistakesCard
 import com.assessforge.proedge.ui.Muted
 import com.assessforge.proedge.ui.NoScreenshots
 import com.assessforge.proedge.ui.NoteCard
@@ -48,58 +55,101 @@ import com.assessforge.proedge.ui.R as UiR
 import com.assessforge.proedge.ui.ResultCard
 import com.assessforge.proedge.ui.RunButtons
 import com.assessforge.proedge.ui.RunFacts
-import com.assessforge.proedge.ui.LocalModelHelp
 import com.assessforge.proedge.ui.ScreenFrame
 import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.StatusLine
+import com.assessforge.proedge.ui.TimeCard
 import com.assessforge.proedge.ui.Words
+import com.assessforge.proedge.ui.WrongAgainCard
 import com.assessforge.proedge.ui.clockText
+import com.assessforge.proedge.ui.dotted
 import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.question.BoardView
 import com.assessforge.proedge.ui.question.LocalBoards
 import com.assessforge.proedge.ui.question.QuestionPane
 import com.assessforge.proedge.ui.question.RenderMode
 import com.assessforge.proedge.ui.question.Why
+import com.assessforge.proedge.ui.runName
 import com.assessforge.proedge.ui.tabular
 import com.assessforge.proedge.ui.tr
+import com.assessforge.proedge.ui.trCount
 import dagger.hilt.android.lifecycle.HiltViewModel
+import id.psychotez.ai.Cause
 import id.psychotez.ai.askWhy
+import id.psychotez.content.db.ReviewStore
+import id.psychotez.content.model.Lang
 import id.psychotez.content.model.emptyAnswer
+import id.psychotez.pack.Both
+import id.psychotez.pack.QuestionRef
 import id.psychotez.pack.Score
 import id.psychotez.progress.EndState
+import id.psychotez.review.Change
+import id.psychotez.review.Mistake
+import id.psychotez.review.Share
+import id.psychotez.review.Tag
+import id.psychotez.review.compare
 import java.text.NumberFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @HiltViewModel
-class ResultModel @Inject constructor(saved: SavedStateHandle, private val store: RunStore, val pictures: ContentPictures, views: Set<@JvmSuppressWildcards BoardView>) : ViewModel() {
+class ResultModel @Inject constructor(saved: SavedStateHandle, private val store: RunStore, private val book: MistakeBook, private val reviews: ReviewStore, val pictures: ContentPictures, views: Set<@JvmSuppressWildcards BoardView>) : ViewModel() {
+    /** @property at when the run before this one was */
+    class Before(val at: Long, val number: Int, val change: Change, val now: Share)
     private val runId: String = checkNotNull(saved["run"]); val boards = views.associateBy { it.kind }
     private val mutableResult = MutableStateFlow<RunResult?>(null); val result: StateFlow<RunResult?> = mutableResult.asStateFlow()
-    init { viewModelScope.launch { mutableResult.value = withContext(Dispatchers.Default) { store.result(runId) } } }
+    private val mutableBefore = MutableStateFlow<Before?>(null); val before: StateFlow<Before?> = mutableBefore.asStateFlow()
+    private val mutableReported = MutableStateFlow(emptySet<String>()); val reported: StateFlow<Set<String>> = mutableReported.asStateFlow()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val tags: StateFlow<Map<Place, List<Tag>>> = mutableResult.filterNotNull().flatMapLatest { r -> book.tags(r.questions.map(r::session).distinct()) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+    init { viewModelScope.launch(Dispatchers.Default) {
+        val r = store.result(runId); mutableResult.value = r
+        if (r != null) { book.look(r.run.startedAt); store.before(r)?.let { old -> compare(old.share, r.share, old.pace, r.pace)?.let { mutableBefore.value = Before(old.run.startedAt, old.run.runNo, it, r.share) } } }
+    } }
     fun note(text: String) { viewModelScope.launch { store.saveNote(runId, text) } }
+    fun tap(at: Place, code: Mistake) { viewModelScope.launch { book.tap(at, code) } }
+    fun suggest(at: Place, cause: Cause) { viewModelScope.launch { book.suggest(at, cause) } }
+    fun report(id: String) { viewModelScope.launch { reviews.report(id); mutableReported.update { it + id } } }
+    /** Questions of this run once more, without a clock. */
+    fun again(wrongOnly: Boolean, lang: Lang, onRun: (String) -> Unit) { viewModelScope.launch {
+        val r = mutableResult.value ?: return@launch; val refs = if (wrongOnly) r.missed else r.questions.filter { it.question != null }.map { it.ref }; val t = r.pack.title
+        if (refs.isNotEmpty()) onRun(store.again(r.pack.id, if (r.loose) t else Both("Ulangan: ${t.id}", "Again: ${t.en}"), refs, lang))
+    } }
 }
+/** No pack stands behind this run, so there is no page to start it from. */
+private val RunResult.loose get() = pack.id.startsWith(RunStore.AGAIN) || pack.id == RunStore.DRILLS
 
+/** @param onAgain opens the page of a pack. @param onRun opens a run that has just begun. @param onTrick opens the notes about a kind of question, with the answer that they are about */
 @Composable
-fun ResultScreen(onBack: () -> Unit, onAgain: (String) -> Unit, model: ResultModel = hiltViewModel()) {
+fun ResultScreen(onBack: () -> Unit, onAgain: (String) -> Unit, onRun: (String) -> Unit, onTrick: (skill: String, session: String, position: Int) -> Unit, model: ResultModel = hiltViewModel()) {
     val result by model.result.collectAsStateWithLifecycle(); var open by rememberSaveable { mutableStateOf<Int?>(null) }; val r = result
     if (r == null) { ScreenFrame("", onBack) { CircularProgressIndicator(it.padding(32.dp)) }; return }
     CompositionLocalProvider(LocalFigures provides model.pictures, LocalBoards provides model.boards) {
         val at = open
-        if (at != null && at in r.questions.indices) Review(r, at, { open = it }) { open = null }
-        else Summary(r, onBack, onAgain, { open = it }, model::note)
+        if (at != null && at in r.questions.indices) Review(r, at, model, onTrick, { open = it }) { open = null }
+        else Summary(r, model, onBack, { if (r.loose) model.again(false, r.lang, onRun) else onAgain(r.pack.id) }, { model.again(true, r.lang, onRun) }) { open = it }
     }
 }
 
 @Composable
-internal fun Summary(r: RunResult, onBack: () -> Unit, onAgain: (String) -> Unit, onOpen: (Int) -> Unit, onNote: (String) -> Unit) = ScreenFrame(r.pack.title.of(langOf()), onBack, bottom = {
-    RunButtons { SideButton(tr(UiR.string.result_again), Modifier.weight(1f)) { onAgain(r.pack.id) }; MainButton(tr(UiR.string.close), Modifier.weight(1f), onClick = onBack) }
+private fun Summary(r: RunResult, model: ResultModel, onBack: () -> Unit, onAgain: () -> Unit, onWrongAgain: () -> Unit, onOpen: (Int) -> Unit) = ScreenFrame(runName(r.pack.title.of(langOf()), r.run.runNo), onBack, bottom = {
+    RunButtons { SideButton(tr(UiR.string.result_again), Modifier.weight(1f), onClick = onAgain); MainButton(tr(UiR.string.close), Modifier.weight(1f), onClick = onBack) }
 }) { modifier ->
-    val format = remember { NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 } }; val lang = langOf(); val total = r.total
+    val format = remember { NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 } }; val lang = langOf(); val total = r.total; val before by model.before.collectAsStateWithLifecycle(); val tags by model.tags.collectAsStateWithLifecycle()
     CardList(modifier) {
         item(key = "total") {
             ResultCard {
@@ -111,12 +161,17 @@ internal fun Summary(r: RunResult, onBack: () -> Unit, onAgain: (String) -> Unit
                 }
                 if (total.unscored > 0) Words(tr(R.string.result_unscored, total.unscored))
                 val seen = r.questions.count { it.slot.seen }; if (seen > 0) Muted(tr(R.string.result_time, clockText(total.activeMs / 1000), clockText(total.activeMs / 1000 / seen)))
+                if (r.remarked > 0) StatusLine(UiR.drawable.ic_edit, trCount(UiR.plurals.result_remarked, r.remarked), App.colors.accent)
             }
         }
+        if (r.missed.isNotEmpty()) item(key = "wrong") { WrongAgainCard(onWrongAgain) }
+        before?.let { b -> item(key = "before") { CompareCard(b.change, b.now, listOf(tr(UiR.string.run_name, r.pack.title.of(lang), b.number), dayText(b.at)).dotted()) } }
         if (r.pack.sections.size > 1) item(key = "parts") { InfoCard { CardTitle(tr(R.string.result_parts)); r.pack.sections.forEachIndexed { i, s -> val score = r.score(i); Column { Words(s.title.of(lang), weight = FontWeight.Medium); if (score.all > 0) Counts(score); if (score.unscored > 0) Muted(tr(R.string.result_unscored, score.unscored)) } } } }
+        item(key = "time") { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { TimeCard(r.timed, onOpen) } }
+        if (tags.isNotEmpty()) item(key = "mistakes") { MistakesCard(tags.values.flatten()) }
         if (r.away.isNotEmpty()) item(key = "away") { AwayCard(r.away.map { it.position + 1 to it.ms }) }
         item(key = "prepare") { remember(r, lang) { r.questions.mapNotNull { q -> q.question?.askWhy(q.answer, lang) } }.let { LocalModelHelp.current?.Prepare(it) } }
-        item(key = "note") { NoteCard(r.run.note.orEmpty(), onNote) }
+        item(key = "note") { NoteCard(r.run.note.orEmpty(), model::note) }
         item(key = "list") {
             InfoCard {
                 CardTitle(tr(R.string.result_list)); Muted(tr(R.string.result_questions_text))
@@ -125,6 +180,8 @@ internal fun Summary(r: RunResult, onBack: () -> Unit, onAgain: (String) -> Unit
         }
     }
 }
+@Composable
+private fun dayText(at: Long) = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(LocalConfiguration.current.locales[0]))
 
 @Composable
 private fun Counts(s: Score) = Muted(tr(R.string.result_counts, s.right, s.wrong, s.empty))
@@ -150,8 +207,9 @@ private fun look(q: QuestionResult) = when {
 }
 
 @Composable
-private fun Review(r: RunResult, at: Int, onOpen: (Int) -> Unit, onClose: () -> Unit) {
-    val q = r.questions[at]; BackHandler(onBack = onClose); NoScreenshots(q.question?.imported == true)
+private fun Review(r: RunResult, at: Int, model: ResultModel, onTrick: (String, String, Int) -> Unit, onOpen: (Int) -> Unit, onClose: () -> Unit) {
+    val tags by model.tags.collectAsStateWithLifecycle(); val reported by model.reported.collectAsStateWithLifecycle()
+    val q = r.questions[at]; val place = Place(r.session(q), q.position); BackHandler(onBack = onClose); NoScreenshots(q.question?.imported == true)
     ScreenFrame(tr(R.string.practice_place, at + 1, r.questions.size), onClose, bottom = { RunButtons { SideButton(tr(R.string.run_previous), Modifier.weight(1f), enabled = at > 0) { onOpen(at - 1) }; MainButton(tr(UiR.string.answer_next), Modifier.weight(1f), enabled = at < r.questions.lastIndex) { onOpen(at + 1) } } }) { modifier ->
         androidx.compose.runtime.key(at) { CardList(modifier) {
             item(key = "q$at") {
@@ -159,7 +217,9 @@ private fun Review(r: RunResult, at: Int, onOpen: (Int) -> Unit, onClose: () -> 
                 if (question == null) InfoCard { Words(tr(R.string.run_book_gone)) } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     val (icon, word, color) = look(q); StatusLine(icon, tr(word).toString() + " · " + clockText(q.mark.activeMs / 1000) + if (q.slot.timedOut) " · " + tr(R.string.result_timed_out) else "", color)
                     QuestionPane(question.shared, question.body, question.type, q.answer ?: question.body.response.emptyAnswer(), mode = RenderMode.REVIEW, key = question.key, task = question.task)
-                    Why(question, q.answer)
+                    Why(question, q.answer) { model.suggest(place, it) }
+                    val id = (q.ref as? QuestionRef.Book)?.id
+                    AfterAnswer(q.mark.fraction != null && !q.mark.right, tags[place].orEmpty(), { model.tap(place, it) }, { onTrick(q.ref.skill, place.session, place.position) }, id in reported, id?.let { { model.report(it) } })
                 }
             }
         } }

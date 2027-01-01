@@ -141,4 +141,86 @@
         <item quantity="other">%1$d words</item>
     </plurals>
     <string name="got_it">Got it</string>
+    <string name="chart_table">Show as table</string>
+    <string name="chart_hide">Hide the table</string>
+    <string name="mistake_early">Early mistake carried on</string>
+    <string name="mistake_row">Wrong row or year</string>
+    <string name="mistake_first">Missed the first rule that fits</string>
+    <string name="mistake_false">Mixed up False and Cannot say</string>
+    <string name="mistake_mirror">Mirror image taken for a turn</string>
+    <string name="mistake_fold">Unfolded over the wrong line</string>
+    <string name="mistake_diary">Missed an overlap in the diary</string>
+    <string name="mistake_reverse">Missed a NOT or EXCEPT</string>
+    <string name="mistake_slip">Slip in the calculation</string>
+    <string name="mistake_converse">Turned an if-then around</string>
+    <string name="mistake_timeout">Time ran out</string>
+    <string name="mistake_guess">Quick guess that cost points</string>
+    <string name="mistake_other">Something else</string>
+    <string name="mistake_what">What went wrong?</string>
+    <string name="mistake_none">Nobody can see it from the answer alone. Say it yourself, and your most frequent mistakes show up in Results.</string>
+    <string name="mistake_more">Add a kind of mistake</string>
+    <string name="mistake_less">Close the list</string>
+    <string name="mistake_suggested">Suggested</string>
+    <string name="mistake_suggested_text">A suggestion is only a guess. Tap it if it is true.</string>
+    <string name="mistakes_title">Kinds of mistakes</string>
+    <string name="mistakes_guessed">%1$d of them only suggested</string>
+    <string name="compare_title">Compared with last time</string>
+    <plurals name="compare_better">
+        <item quantity="one">Better by %1$d point</item>
+        <item quantity="other">Better by %1$d points</item>
+    </plurals>
+    <plurals name="compare_worse">
+        <item quantity="one">Lower by %1$d point</item>
+        <item quantity="other">Lower by %1$d points</item>
+    </plurals>
+    <string name="compare_same">The same share was right</string>
+    <string name="compare_clear">This is more than chance would usually do.</string>
+    <plurals name="compare_chance">
+        <item quantity="one">With %1$d question this can still be chance.</item>
+        <item quantity="other">With %1$d questions this can still be chance.</item>
+    </plurals>
+    <plurals name="compare_faster">
+        <item quantity="one">%1$d second less for each question</item>
+        <item quantity="other">%1$d seconds less for each question</item>
+    </plurals>
+    <plurals name="compare_slower">
+        <item quantity="one">%1$d second more for each question</item>
+        <item quantity="other">%1$d seconds more for each question</item>
+    </plurals>
+    <string name="compare_time_same">The same time for each question</string>
+    <string name="time_title">Time for each question</string>
+    <string name="time_text">Each bar is your time compared with the time the question should take.</string>
+    <string name="time_limit">target</string>
+    <string name="time_one">Question %1$d: %2$s of %3$s</string>
+    <string name="time_question">Question</string>
+    <string name="time_used">Your time</string>
+    <string name="time_target">Target</string>
+    <string name="time_sinks">These took at least twice as long as they should:</string>
+    <string name="time_spoken_none">Bars for the time of each question. None took twice as long as it should.</string>
+    <plurals name="time_spoken">
+        <item quantity="one">Bars for the time of each question. %1$d question took at least twice as long as it should.</item>
+        <item quantity="other">Bars for the time of each question. %1$d questions took at least twice as long as they should.</item>
+    </plurals>
+    <string name="time_open">Open question %1$d</string>
+    <string name="pace_secure">Secure</string>
+    <string name="pace_slow">Right, but slow</string>
+    <string name="pace_hasty">Hasty</string>
+    <string name="pace_not_yet">Not learned yet</string>
+    <string name="pace_secure_text">Right and within the time.</string>
+    <string name="pace_slow_text">Right, but over the time. The method is there, the speed is not.</string>
+    <string name="pace_hasty_text">Wrong although there was time left. Read once more before you answer.</string>
+    <string name="pace_not_yet_text">Wrong and over the time. Learn the method first.</string>
+    <string name="run_name">%1$s · test %2$d</string>
+    <string name="report">Report a problem</string>
+    <string name="report_ask">Is something wrong with this question?</string>
+    <string name="report_text">It will not count, and it goes to the review list in the Library.</string>
+    <string name="report_yes">Report it</string>
+    <string name="result_wrong_again">Practise the wrong ones again</string>
+    <string name="result_wrong_text">Repeats earn practice time, but they change no estimate.</string>
+    <plurals name="result_remarked">
+        <item quantity="one">%1$d answer was marked again, because its right answer was corrected since then.</item>
+        <item quantity="other">%1$d answers were marked again, because their right answers were corrected since then.</item>
+    </plurals>
+    <string name="trick_write">Write down the trick</string>
+    <string name="report_done">Reported. It no longer counts.</string>
 </resources>

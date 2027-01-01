@@ -28,3 +28,11 @@ internal object EngineModule {
     @Provides fun listener(engine: EngineStore): RunListener = engine
     @Provides fun freePractice(engine: EngineStore): FreePractice = engine
 }
+
+/** The widget, as far as the Today page has to know it. The feature with the widgets fills this in. */
+interface HomeWidget {
+    /** One of the widgets is on the home screen. */
+    fun placed(): Boolean
+    /** Asks the launcher to offer the widget. False when it cannot. Some launchers say yes and then do nothing. */
+    fun pin(): Boolean
+}

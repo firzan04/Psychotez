@@ -24,13 +24,19 @@ sealed interface LogEvent { val seq: Long
     data class CheckEnds(override val seq: Long, val checkId: String, val reason: Stop, val at: Long) : LogEvent
     data class Aim(override val seq: Long, val bar: Double?) : LogEvent
 }
-/** Works through the log in its order. The result equals the state that live use had. */
-fun replay(library: Library, log: Collection<LogEvent>): EngineMemory = EngineMemory(library).also { m ->
-    for (e in log.sortedBy { it.seq }) when (e) {
-        is LogEvent.Row -> m.apply(e.row)
-        is LogEvent.CheckBegins -> m.startCheck(e.start)
-        is LogEvent.CheckEnds -> if (m.check?.start?.id == e.checkId) m.endCheck(e.reason, e.at)
-        is LogEvent.Aim -> m.aim(e.bar)
+/**
+ * Works through the log in its order. The result equals the state that live use had.
+ * @param before sees the state as it was just before each event
+ */
+fun replay(library: Library, log: Collection<LogEvent>, before: (LogEvent, EngineMemory) -> Unit = { _, _ -> }): EngineMemory = EngineMemory(library).also { m ->
+    for (e in log.sortedBy { it.seq }) {
+        before(e, m)
+        when (e) {
+            is LogEvent.Row -> m.apply(e.row)
+            is LogEvent.CheckBegins -> m.startCheck(e.start)
+            is LogEvent.CheckEnds -> if (m.check?.start?.id == e.checkId) m.endCheck(e.reason, e.at)
+            is LogEvent.Aim -> m.aim(e.bar)
+        }
     }
 }
 

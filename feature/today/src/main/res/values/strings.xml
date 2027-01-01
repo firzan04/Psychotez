@@ -58,10 +58,6 @@
     <string name="exam_start_part">Open this part</string>
     <string name="exam_no_parts">No parts yet. Tap to add some.</string>
     <string name="daily_title">Daily practice</string>
-    <string name="report">Report a problem</string>
-    <string name="report_ask">Is something wrong with this question?</string>
-    <string name="report_text">It will not count, and it goes to the review list in the Library.</string>
-    <string name="report_yes">Report it</string>
     <string name="ask_review">Review: %1$s</string>
     <string name="ask_practice">%1$s</string>
     <string name="ask_stretch">A harder one: %1$s</string>
@@ -217,4 +213,13 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <string name="own_notes">Your own trick</string>
+    <string name="widget_offer_title">Today on your home screen</string>
+    <string name="widget_offer_text">A widget shows your days in a row and starts a session with one tap. It never shows a result.</string>
+    <string name="widget_offer_add">Add the widget</string>
+    <string name="widget_offer_no">No, thanks</string>
+    <string name="widget_steps_title">Did your phone not ask anything?</string>
+    <string name="widget_step_1">Touch and hold an empty spot on the home screen.</string>
+    <string name="widget_step_2">Tap Widgets and look for AssessForge Pro Edge.</string>
+    <string name="widget_step_3">Drag one of the three to its place.</string>
 </resources>

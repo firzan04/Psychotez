@@ -34,10 +34,11 @@ sealed interface QuestionRef {
  * A question that is ready for the screen.
  * @property mixed the options do not stand in the order of the book, so their letters come from their place
  * @property tab which of the tabs belongs to the question, if it stands under several texts
+ * @property seconds the time that such a question usually takes
  */
 class Question(
     val ref: QuestionRef, val body: ItemBody, val type: ItemType, val shared: List<Block>, val key: AnswerKey?, val why: List<Block>, val task: String?, val hint: String?,
-    val mixed: Boolean = false, val tab: Int? = null,
+    val mixed: Boolean = false, val tab: Int? = null, val seconds: Int? = null,
 ) {
     val imported get() = ref is QuestionRef.Book
     /** From 0 to 1, or null when nothing can be right or wrong. */

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_streak">Days in a row</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_week">This week</string>
+    <string name="widget_streak_description">Your days in a row, and whether today is done</string>
+    <string name="widget_today_description">Your days in a row, how much of today is done, and a button for each tier</string>
+    <string name="widget_week_description">Your minutes of the last seven days and what comes next</string>
+    <plurals name="widget_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="widget_not_yet">not yet today</string>
+    <string name="widget_done">done</string>
+    <string name="widget_rest">rest day</string>
+    <string name="widget_start">Start with 10 minutes</string>
+    <string name="widget_start_short">10 minutes</string>
+    <string name="widget_old">Open to update</string>
+    <string name="widget_old_short">Open</string>
+    <plurals name="widget_exam">
+        <item quantity="one">Opens in %1$d day</item>
+        <item quantity="other">Opens in %1$d days</item>
+    </plurals>
+    <string name="widget_exam_today">Opens today</string>
+    <string name="widget_next">Worth your time: %1$s</string>
+    <plurals name="widget_due">
+        <item quantity="one">%1$d review due</item>
+        <item quantity="other">%1$d reviews due</item>
+    </plurals>
+    <string name="widget_reached">%1$s finished today</string>
+    <plurals name="widget_credit">
+        <item quantity="one">%1$d minute today</item>
+        <item quantity="other">%1$d minutes today</item>
+    </plurals>
+    <string name="widget_minutes">Minutes per day: %1$s</string>
+    <string name="widget_tier">Practise %1$s today</string>
+    <string name="widget_continue">Continue</string>
+    <string name="widget_start_button">Start</string>
+    <string name="widget_more">Practise more</string>
+</resources>

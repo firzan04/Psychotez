@@ -167,17 +167,6 @@
     <string name="ai_cause">Kemungkinan: %1$s</string>
     <string name="ai_next">Berikutnya: %1$s</string>
     <string name="ai_doubts">Modelnya ragu dengan kunci ini. Buka soalnya di perpustakaan kalau mau mengecek.</string>
-    <string name="ai_cause_domino">salah di awal terbawa sampai akhir</string>
-    <string name="ai_cause_row">salah baris, kolom, atau tahun</string>
-    <string name="ai_cause_first">aturan pertama yang cocok terlewat</string>
-    <string name="ai_cause_false">ketukar antara Salah dan Tidak dapat disimpulkan</string>
-    <string name="ai_cause_mirror">gambar cermin dikira putaran</string>
-    <string name="ai_cause_fold">kertasnya dibuka di garis yang salah</string>
-    <string name="ai_cause_diary">bentrok jadwal terlewat</string>
-    <string name="ai_cause_reverse">kata BUKAN atau KECUALI terlewat</string>
-    <string name="ai_cause_slip">salah hitung sedikit</string>
-    <string name="ai_cause_converse">logika jika-maka kebalik</string>
-    <string name="ai_cause_other">hal lain</string>
     <string name="ai_point">%1$s: %2$d dari 5</string>
     <string name="ai_point_none">%1$s: tanpa nilai</string>
     <string name="ai_no_proof">Nggak ada bukti di jawabanmu untuk yang ditulis model.</string>

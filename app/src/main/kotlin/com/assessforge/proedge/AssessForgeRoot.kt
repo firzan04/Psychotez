@@ -58,11 +58,6 @@ import com.assessforge.proedge.feature.games.sheet.NumberSheetResultScreen
 import com.assessforge.proedge.feature.games.sheet.NumberSheetScreen
 import com.assessforge.proedge.feature.games.style.GamesResultScreen
 import com.assessforge.proedge.feature.games.style.GamesScreen
-import com.assessforge.proedge.feature.library.BankScreen
-import com.assessforge.proedge.feature.library.BookPageScreen
-import com.assessforge.proedge.feature.library.LibraryNavigation
-import com.assessforge.proedge.feature.library.LibraryScreen
-import com.assessforge.proedge.feature.library.QuestionScreen
 import com.assessforge.proedge.feature.interview.CompareScreen
 import com.assessforge.proedge.feature.interview.InterviewBriefScreen
 import com.assessforge.proedge.feature.interview.InterviewHubScreen
@@ -77,6 +72,11 @@ import com.assessforge.proedge.feature.interview.StudioScreen
 import com.assessforge.proedge.feature.interview.TakeScreen
 import com.assessforge.proedge.feature.interview.VideoScreen
 import com.assessforge.proedge.feature.interview.VoiceScreen
+import com.assessforge.proedge.feature.library.BankScreen
+import com.assessforge.proedge.feature.library.BookPageScreen
+import com.assessforge.proedge.feature.library.LibraryNavigation
+import com.assessforge.proedge.feature.library.LibraryScreen
+import com.assessforge.proedge.feature.library.QuestionScreen
 import com.assessforge.proedge.feature.library.ReviewGroup
 import com.assessforge.proedge.feature.library.ReviewScreen
 import com.assessforge.proedge.feature.personality.AnswerScreen
@@ -101,11 +101,14 @@ import com.assessforge.proedge.feature.results.CheckScreen
 import com.assessforge.proedge.feature.results.EngineScreen
 import com.assessforge.proedge.feature.results.HistoryScreen
 import com.assessforge.proedge.feature.results.LayoutScreen
+import com.assessforge.proedge.feature.results.MistakesScreen
 import com.assessforge.proedge.feature.results.PositionScreen
 import com.assessforge.proedge.feature.results.ResultsNavigation
 import com.assessforge.proedge.feature.results.ResultsScreen
 import com.assessforge.proedge.feature.results.SittingScreen
+import com.assessforge.proedge.feature.results.SkillScreen
 import com.assessforge.proedge.feature.results.SkillsScreen
+import com.assessforge.proedge.feature.results.TrendsScreen
 import com.assessforge.proedge.feature.tapgrid.TapGridResultScreen
 import com.assessforge.proedge.feature.tapgrid.TapGridScreen
 import com.assessforge.proedge.feature.today.CalendarScreen
@@ -151,7 +154,9 @@ object Routes {
     fun pack(id: String, slot: String? = null, skill: String? = null) = "pack/${Uri.encode(id)}" + query("slot" to slot, "skill" to skill)
     fun check(domain: AbilityDomain?, placement: Boolean, slot: String? = null, check: String? = null) = "check" + query("domain" to domain?.name, "placement" to "$placement", "slot" to slot, "check" to check)
     fun checked(id: String) = "checked/$id"
-    fun sitting(id: String) = "sitting/$id"
+    fun sitting(id: String, at: Int? = null) = "sitting/$id" + query("at" to at?.toString())
+    const val TRENDS = "trends"; const val MISTAKES = "mistakes"
+    fun skill(id: String, session: String? = null, at: Int? = null) = "skill/${Uri.encode(id)}" + query("session" to session, "at" to at?.toString())
     fun history(day: LocalDate?) = "history" + query("day" to day?.toString())
     fun skills(domain: AbilityDomain?) = "skills" + query("domain" to domain?.name)
     private fun query(vararg all: Pair<String, String?>) = all.filter { it.second != null }.joinToString("&") { (k, v) -> "$k=${Uri.encode(v)}" }.let { if (it.isEmpty()) "" else "?$it" }
@@ -179,6 +184,8 @@ enum class Tab(val route: String, val icon: Int, val label: Int) { TODAY(Routes.
 
 /** Places without tabs: sessions, and forms with a bar of their own at the bottom. */
 private val ALONE = setOf(Routes.START, Routes.DAILY, Routes.EXAM, Routes.LAYOUT, "check", "checked", "run", "pack", "edit", "sitting", "form", "cv", "practise", "page", "question", "review", "answer", "format", "studio", "voice", Routes.MIRROR, Routes.READY)
+/** Where somebody is in the middle of something. A tap on a widget leaves these as they are. */
+private val BUSY = setOf(Routes.START, Routes.DAILY, Routes.EXAM, Routes.LAYOUT, "check", "run", "edit", "form", "cv", "practise", "answer", "studio", "voice")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -190,6 +197,10 @@ fun AssessForgeRoot(root: RootViewModel = hiltViewModel()) {
         val tabs = place != null && place !in ALONE && !WindowInsets.isImeVisible
         val help = remember(nav) { AssistantHelp({ nav.navigate(Routes.ASSISTANT) }, { nav.navigate(Routes.aiKey(it)) }) }
         Box(Modifier.weight(1f).then(if (tabs) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) { CompositionLocalProvider(LocalSkills provides root.skills, LocalModelHelp provides help) { Places(nav, if (first) Routes.TODAY else Routes.START, snackbar) } }
+        val tap by root.tap.collectAsStateWithLifecycle(); val goal by root.goal.collectAsStateWithLifecycle(); var busy by remember { mutableStateOf(false) }
+        LaunchedEffect(tap, place == null) { val t = tap; if (t != null && place != null) root.answer(t, busy = place in BUSY) }
+        LaunchedEffect(goal) { goal?.let { nav.follow(it); root.arrived() } }
+        LaunchedEffect(place) { val now = place in BUSY; if (busy && !now) root.sessionOver(); busy = now }
         // Kept here, because the bar itself goes away while a session fills the screen.
         var last by rememberSaveable { mutableStateOf(Tab.TODAY) }; val root = Tab.entries.find { it.route == place }; LaunchedEffect(root) { root?.let { last = it } }
         if (tabs) Tabs(nav, root ?: last) { last = it }
@@ -206,6 +217,9 @@ private fun NavHostController.open(tab: Tab, now: Tab) {
     if (tab == now || tab == Tab.TODAY) { popBackStack(tab.route, inclusive = false, saveState = tab != now) }
     else navigate(tab.route) { popUpTo(Routes.TODAY) { saveState = true }; launchSingleTop = true; restoreState = true }
 }
+
+/** From a widget. Back leads to the Today page. */
+private fun NavHostController.follow(route: String) { if (route == Routes.TODAY) popBackStack(route, inclusive = false) else navigate(route) { popUpTo(Routes.TODAY); launchSingleTop = true } }
 
 @Composable
 private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHostState, home: HomeViewModel = hiltViewModel()) {
@@ -265,8 +279,14 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
             override fun checkResult(checkId: String) = nav.navigate(Routes.checked(checkId))
             override fun skills(domain: AbilityDomain?) = nav.navigate(Routes.skills(domain))
             override fun history(day: LocalDate?) = nav.navigate(Routes.history(day))
-            override fun sitting(id: String) = nav.navigate(Routes.sitting(id))
+            override fun sitting(id: String, at: Int?) = nav.navigate(Routes.sitting(id, at))
             override fun result(runner: Runner, runId: String) = nav.navigate(Routes.result(runner, runId))
+            override fun run(runner: Runner, runId: String) = nav.navigate(Routes.run(runner, runId))
+            override fun daily() = nav.navigate(Routes.DAILY) { launchSingleTop = true }
+            override fun trends() = nav.navigate(Routes.TRENDS)
+            override fun mistakes() = nav.navigate(Routes.MISTAKES)
+            override fun skill(id: String, session: String?, at: Int?) = nav.navigate(Routes.skill(id, session, at))
+            override fun practise(skill: String) = nav.navigate(Routes.pack(SKILLS, skill = skill))
             override fun position() = nav.navigate(Routes.POSITION)
             override fun layout() = nav.navigate(Routes.LAYOUT)
             override fun exam() = nav.navigate(Routes.EXAM)
@@ -330,9 +350,12 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
         composable(Routes.TRAINING) { TrainingScreen(today) }
         composable(Routes.EXAM) { ExamScreen(today) }
         composable(Routes.RESULTS) { ResultsScreen(results, language, snackbar) }
-        composable("skills?domain={domain}", listOf(maybe("domain"))) { SkillsScreen(results, { nav.navigate(Routes.pack(SKILLS, skill = it)) }) }
+        composable("skills?domain={domain}", listOf(maybe("domain"))) { SkillsScreen(results) }
         composable("history?day={day}", listOf(maybe("day"))) { HistoryScreen(results) }
-        composable("sitting/{sitting}", listOf(text("sitting"))) { SittingScreen(results) }
+        composable("sitting/{sitting}?at={at}", listOf(text("sitting"), maybe("at"))) { SittingScreen(results) }
+        composable(Routes.TRENDS) { TrendsScreen(results) }
+        composable(Routes.MISTAKES) { MistakesScreen(results) }
+        composable("skill/{skill}?session={session}&at={at}", listOf(text("skill"), maybe("session"), maybe("at"))) { SkillScreen(results) }
         composable(Routes.POSITION) { PositionScreen(results) }
         composable(Routes.LAYOUT) { LayoutScreen(results) }
         composable(Routes.ENGINE) { EngineScreen(results) }
@@ -380,7 +403,7 @@ private fun Places(nav: NavHostController, start: String, snackbar: SnackbarHost
             when (runner) { Runner.QUESTIONS -> RunScreen(back, done); Runner.TAP_GRID -> TapGridScreen(back, done); Runner.NUMBER_SHEET -> NumberSheetScreen(back, done); Runner.ETRAY -> EtrayScreen(back, done); Runner.GAMES -> GamesScreen(back, done) }
         }
         composable("result/{runner}/{run}", listOf(text("runner"), text("run"))) { entry ->
-            when (Runner.valueOf(checkNotNull(entry.arguments?.getString("runner")))) { Runner.QUESTIONS -> ResultScreen(back, toPack); Runner.TAP_GRID -> TapGridResultScreen(back, toPack); Runner.NUMBER_SHEET -> NumberSheetResultScreen(back, toPack); Runner.ETRAY -> EtrayResultScreen(back, toPack); Runner.GAMES -> GamesResultScreen(back, toPack) }
+            when (Runner.valueOf(checkNotNull(entry.arguments?.getString("runner")))) { Runner.QUESTIONS -> ResultScreen(back, toPack, { nav.navigate(Routes.run(Runner.QUESTIONS, it)) { popUpTo("result/{runner}/{run}") { inclusive = true } } }, results::skill); Runner.TAP_GRID -> TapGridResultScreen(back, toPack); Runner.NUMBER_SHEET -> NumberSheetResultScreen(back, toPack); Runner.ETRAY -> EtrayResultScreen(back, toPack); Runner.GAMES -> GamesResultScreen(back, toPack) }
         }
         composable(Routes.FORMS) { FormsListScreen(back, { id, kept -> nav.navigate(Routes.form(id, kept)) }, { nav.navigate(Routes.cv()) }) }
         composable("form/{form}?kept={kept}", listOf(text("form"), navArgument("kept") { type = NavType.BoolType; defaultValue = false })) { FormScreen(back, { nav.navigate(Routes.cv(it)) }) }

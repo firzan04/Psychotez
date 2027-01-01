@@ -74,6 +74,8 @@ data class OwnQuestion(
 data class SectionStock(val ref: String, val n: Int)
 
 /** What the library, the search and the review screen show and change. */
+data class PatternCount(val code: String, val n: Int)
+
 @Dao
 interface LibraryDao {
     @Query("""SELECT b.id, b.title_id, b.title_en, b.enabled, COUNT(*) AS total,
@@ -90,6 +92,10 @@ interface LibraryDao {
 
     @Query("SELECT COUNT(*) FROM item WHERE bank_id = :bankId AND status <> 'RETIRED'")
     suspend fun liveItems(bankId: String): Int
+
+    /** The codes that a book prints beside its patterns, for one kind of question. */
+    @Query("""SELECT substr(t.tag, 9) AS code, COUNT(*) AS n FROM item_tag t JOIN item i ON i.id = t.item_id WHERE i.skill_id = :skillId AND i.status <> 'RETIRED' AND t.tag LIKE 'pattern:%' GROUP BY t.tag ORDER BY t.tag""")
+    suspend fun patterns(skillId: String): List<PatternCount>
 
     /** What a section can offer for practice, without puzzles that nobody can solve fairly. */
     @Query("""SELECT id FROM item WHERE bank_id = :bankId AND (:sectionId IS NULL OR section_id = :sectionId) AND usage = 'PRACTICE' AND status = 'ACTIVE'

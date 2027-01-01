@@ -44,6 +44,7 @@ import com.assessforge.proedge.ui.SideButton
 import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.WarningLine
 import com.assessforge.proedge.ui.Words
+import com.assessforge.proedge.ui.label
 import com.assessforge.proedge.ui.tr
 import com.assessforge.proedge.ui.trCount
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -54,6 +55,7 @@ import id.psychotez.ai.AiResult
 import id.psychotez.ai.AiTask
 import id.psychotez.ai.Prompts
 import id.psychotez.ai.WrittenPart
+import id.psychotez.review.Mistake
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -152,7 +154,7 @@ private fun Written(ask: AiAsk, a: AiAnswer, onWrong: () -> Unit) = InfoCard {
         is AiResult.Explanation -> {
             r.rule?.let { Words(starred(it), weight = FontWeight.SemiBold) }; r.steps.forEachIndexed { i, s -> Words(starred("${i + 1}. $s")) }
             for ((why, text) in listOf(R.string.ai_why_right to r.right, R.string.ai_why_wrong to r.wrong)) Column { Words(tr(why), weight = FontWeight.SemiBold); Words(starred(text)) }
-            r.cause?.let { Muted(tr(R.string.ai_cause, tr(it.label))) }; r.drill?.let { Muted(starred(tr(R.string.ai_next, it).toString())) }
+            r.cause?.let { Muted(tr(R.string.ai_cause, tr(Mistake.of(it).label))) }; r.drill?.let { Muted(starred(tr(R.string.ai_next, it).toString())) }
             if (r.doubtsKey) StatusLine(UiR.drawable.ic_warning, tr(R.string.ai_doubts), App.colors.warn)
         }
         is AiResult.Simple -> Words(starred(r.text))

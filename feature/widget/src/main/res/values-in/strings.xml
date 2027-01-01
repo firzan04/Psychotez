@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_streak">Hari beruntun</string>
+    <string name="widget_today">Hari ini</string>
+    <string name="widget_week">Minggu ini</string>
+    <string name="widget_streak_description">Berapa hari berturut-turut kamu latihan, dan hari ini sudah beres atau belum</string>
+    <string name="widget_today_description">Hari beruntun, seberapa jauh latihan hari ini, dan tombol untuk tiap paket</string>
+    <string name="widget_week_description">Menit latihan tujuh hari terakhir dan apa berikutnya</string>
+    <plurals name="widget_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+    <string name="widget_not_yet">hari ini belum</string>
+    <string name="widget_done">beres</string>
+    <string name="widget_rest">hari libur</string>
+    <string name="widget_start">Mulai dari 10 menit</string>
+    <string name="widget_start_short">10 menit</string>
+    <string name="widget_old">Buka buat memperbarui</string>
+    <string name="widget_old_short">Buka</string>
+    <plurals name="widget_exam">
+        <item quantity="other">Dibuka %1$d hari lagi</item>
+    </plurals>
+    <string name="widget_exam_today">Dibuka hari ini</string>
+    <string name="widget_next">Paling berguna: %1$s</string>
+    <plurals name="widget_due">
+        <item quantity="other">%1$d ulangan menunggu</item>
+    </plurals>
+    <string name="widget_reached">%1$s beres hari ini</string>
+    <plurals name="widget_credit">
+        <item quantity="other">%1$d menit hari ini</item>
+    </plurals>
+    <string name="widget_minutes">Menit per hari: %1$s</string>
+    <string name="widget_tier">Latihan %1$s hari ini</string>
+    <string name="widget_continue">Lanjutkan</string>
+    <string name="widget_start_button">Mulai</string>
+    <string name="widget_more">Latihan lagi</string>
+</resources>

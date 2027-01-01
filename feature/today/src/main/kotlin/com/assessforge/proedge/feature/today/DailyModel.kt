@@ -8,6 +8,7 @@ import com.assessforge.proedge.core.engine.Feedback
 import com.assessforge.proedge.core.engine.Today
 import com.assessforge.proedge.core.engine.Work
 import com.assessforge.proedge.core.importer.ContentPictures
+import com.assessforge.proedge.core.session.MistakeBook
 import com.assessforge.proedge.core.session.PracticeContent
 import com.assessforge.proedge.core.session.RunStore
 import com.assessforge.proedge.core.session.SessionClock
@@ -24,6 +25,7 @@ import id.psychotez.content.model.isComplete
 import id.psychotez.content.model.isRight
 import id.psychotez.content.model.score
 import id.psychotez.pack.BlockPicks
+import id.psychotez.engine.Kind
 import id.psychotez.pack.Pack
 import id.psychotez.pack.Question
 import id.psychotez.pack.QuestionRef
@@ -44,13 +46,13 @@ import kotlinx.coroutines.launch
  */
 @HiltViewModel
 class DailyModel @Inject constructor(
-    private val saved: SavedStateHandle, private val engine: EngineStore, private val runs: RunStore, private val content: PracticeContent, private val review: ReviewStore, private val clock: SessionClock,
+    private val saved: SavedStateHandle, private val engine: EngineStore, private val runs: RunStore, private val content: PracticeContent, private val review: ReviewStore, private val book: MistakeBook, private val clock: SessionClock,
     val pictures: ContentPictures, views: Set<@JvmSuppressWildcards BoardView>,
 ) : ViewModel() {
     val boards: Map<String, BoardView> = views.associateBy { it.kind }
 
-    /** A question with what the person did to it. @property feedback set once it has been checked */
-    data class Shown(val question: Question, val number: Int, val total: Int, val answer: Answer, val guessed: Boolean = false, val aided: Boolean = false, val feedback: Feedback? = null)
+    /** A question with what the person did to it. @property feedback set once it has been checked. @property notes the user's own words about this kind of question, only after the answer to a review */
+    data class Shown(val question: Question, val number: Int, val total: Int, val answer: Answer, val guessed: Boolean = false, val aided: Boolean = false, val feedback: Feedback? = null, val notes: List<String> = emptyList())
     /** @property made the question on the screen, or null before the drill begins and while it is paused */
     data class Drill(val made: Made?, val answer: Answer?, val begun: Boolean, val right: Int, val wrong: Int, val seconds: Int)
     /** Exactly one of the parts is set when [loaded]. All are null when the plan is finished. */
@@ -94,8 +96,9 @@ class DailyModel @Inject constructor(
     /** A checked question stays on the screen when Android ended the app in the meantime. */
     private suspend fun restored(lang: Lang): Boolean {
         val checked = saved.get<String>("checked") ?: return false; val q = engine.question(QuestionRef.read(saved.get<String>("ref")!!), lang) ?: return false
-        mutableState.value = State(true, null, Shown(q, saved["number"]!!, saved["total"]!!, answer() ?: q.body.response.emptyAnswer(), feedback = ContentJson.decodeFromString(Feedback.serializer(), checked))); return true
+        mutableState.value = State(true, null, Shown(q, saved["number"]!!, saved["total"]!!, answer() ?: q.body.response.emptyAnswer(), feedback = ContentJson.decodeFromString(Feedback.serializer(), checked), notes = if (saved["review"] ?: false) notes(q) else emptyList())); return true
     }
+    private suspend fun notes(q: Question) = book.notes(q.ref.skill).first().map { it.text }
     private fun answer(): Answer? = saved.get<String>("answer")?.let { ContentJson.decodeFromString(Answer.serializer(), it) }
 
     private suspend fun next() {
@@ -132,8 +135,9 @@ class DailyModel @Inject constructor(
         val w = state.value.work as? Work.Ask ?: return@act; val s = state.value.shown?.takeIf { it.feedback == null } ?: return@act
         val given = s.answer.takeIf { !unknown && w.question.body.response.isComplete(it) }
         val f = engine.answer(w, given, millis(), s.guessed, s.aided, false, lang!!, saved["id"]!!) ?: return@act next()
-        saved["number"] = s.number; saved["total"] = s.total; if (given == null) saved.remove<String>("answer"); saved["checked"] = ContentJson.encodeToString(Feedback.serializer(), f)
-        mutableState.update { it.copy(shown = s.copy(answer = given ?: w.question.body.response.emptyAnswer(), feedback = f)) }
+        saved["number"] = s.number; saved["total"] = s.total; if (given == null) saved.remove<String>("answer"); saved["checked"] = ContentJson.encodeToString(Feedback.serializer(), f); val again = w.slot.kind == Kind.REVIEW; saved["review"] = again
+        val notes = if (again) notes(w.question) else emptyList()
+        mutableState.update { it.copy(shown = s.copy(answer = given ?: w.question.body.response.emptyAnswer(), feedback = f, notes = notes)) }
     }
     fun report() = act {
         val s = state.value.shown ?: return@act; val w = state.value.work as? Work.Ask; val ref = s.question.ref as? QuestionRef.Book ?: return@act

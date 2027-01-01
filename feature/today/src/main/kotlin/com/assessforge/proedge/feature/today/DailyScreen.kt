@@ -43,7 +43,6 @@ import com.assessforge.proedge.core.engine.Feedback
 import com.assessforge.proedge.core.engine.Today
 import com.assessforge.proedge.core.engine.Work
 import com.assessforge.proedge.ui.App
-import com.assessforge.proedge.ui.AskDialog
 import com.assessforge.proedge.ui.CardTitle
 import com.assessforge.proedge.ui.IconAction
 import com.assessforge.proedge.ui.InfoCard
@@ -54,6 +53,7 @@ import com.assessforge.proedge.ui.Muted
 import com.assessforge.proedge.ui.NoScreenshots
 import com.assessforge.proedge.ui.PausedPanel
 import com.assessforge.proedge.ui.R as UiR
+import com.assessforge.proedge.ui.ReportDialog
 import com.assessforge.proedge.ui.Ring
 import com.assessforge.proedge.ui.RunBar
 import com.assessforge.proedge.ui.RunButtons
@@ -106,8 +106,8 @@ private fun Cards(modifier: Modifier, content: @Composable androidx.compose.foun
 @Composable
 private fun Report(onReport: () -> Unit) {
     var ask by rememberSaveable { mutableStateOf(false) }
-    IconAction(UiR.drawable.ic_flag, tr(R.string.report)) { ask = true }
-    if (ask) AskDialog(tr(R.string.report_ask), tr(R.string.report_text), tr(R.string.report_yes), onDismiss = { ask = false }) { ask = false; onReport() }
+    IconAction(UiR.drawable.ic_flag, tr(UiR.string.report)) { ask = true }
+    if (ask) ReportDialog({ ask = false }, onReport)
 }
 
 @Composable
@@ -116,7 +116,7 @@ private fun Ask(s: DailyModel.Shown, w: Work.Ask?, model: DailyModel, modifier: 
     Column(modifier) {
         if (w != null && f == null) Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Muted(tr(if (w.second) R.string.ask_second else when (w.slot.kind) { Kind.REVIEW -> R.string.ask_review; Kind.STRETCH -> R.string.ask_stretch; else -> R.string.ask_practice }, skillLabel(w.ref.skill))) }
         if (f != null) After(f)
-        Box(Modifier.weight(1f)) { QuestionBody(s.question, s.answer, f != null, scroll, onAnswer = model::onAnswer) }
+        Box(Modifier.weight(1f)) { QuestionBody(s.question, s.answer, f != null, scroll, above = { if (s.notes.isNotEmpty()) InfoCard(border = App.colors.accent) { CardTitle(tr(R.string.own_notes)); for (n in s.notes) Words(n) } }, onAnswer = model::onAnswer) }
         if (f == null && s.aided) s.question.hint?.let { Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { InfoCard { Words(it); Muted(tr(R.string.hint_counts)) } } }
     }
     RunButtons {

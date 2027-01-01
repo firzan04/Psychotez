@@ -13,6 +13,7 @@ import com.assessforge.proedge.core.audio.AudioHealthRegistry
 import com.assessforge.proedge.core.audio.UnifiedAudioEngine
 import com.assessforge.proedge.core.importer.DemoSet
 import com.assessforge.proedge.core.importer.LibraryRepository
+import com.assessforge.proedge.feature.widget.Widgets
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import id.psychotez.content.db.ContentDatabase
@@ -36,6 +37,7 @@ class AssessForgeApp : Application(), Configuration.Provider {
     @Inject lateinit var model: Lazy<PhoneModel>
     @Inject lateinit var desk: Lazy<AiDesk>
     @Inject lateinit var content: Lazy<ContentDatabase>
+    @Inject lateinit var widgets: Lazy<Widgets>
 
     /** Housekeeping must never take the app down. */
     private val scope = CoroutineScope(
@@ -54,6 +56,7 @@ class AssessForgeApp : Application(), Configuration.Provider {
             desk.get().tidy { content.get().items().item(it) == null }
         }
         scope.launch { models.get().load() }
+        scope.launch { widgets.get().keep() }
         scope.launch {
             // First finish what the last run left behind, then look at the voices again whenever a pack comes or goes.
             packs.get().selfHeal(deep = false)

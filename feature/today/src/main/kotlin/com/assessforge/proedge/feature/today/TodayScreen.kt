@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.assessforge.proedge.core.engine.EngineStore
+import com.assessforge.proedge.core.engine.HomeWidget
 import com.assessforge.proedge.core.engine.Today
 import com.assessforge.proedge.core.session.RunStore
 import com.assessforge.proedge.core.session.SessionClock
@@ -76,9 +77,11 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -104,18 +107,23 @@ interface TodayNavigation {
 }
 
 @HiltViewModel
-class TodayModel @Inject constructor(private val engine: EngineStore, private val runs: RunStore, private val exams: Exams, content: ContentDatabase, private val clock: SessionClock) : ViewModel() {
+class TodayModel @Inject constructor(private val engine: EngineStore, private val runs: RunStore, private val exams: Exams, content: ContentDatabase, private val widget: HomeWidget, private val clock: SessionClock) : ViewModel() {
     /** @property leftMs the time that is left, if the clock of this pack keeps running */
     data class Open(val runId: String, val pack: Pack, val leftMs: Long?)
-    data class State(val today: Today, val open: Open?, val books: Int, val exam: ExamNow?)
+    data class State(val today: Today, val open: Open?, val books: Int, val exam: ExamNow?, val offer: Boolean)
 
     /** Null until everything is there, so that no card jumps away under the finger. */
     val state = combine(engine.today, runs.openRun, content.library().books(), engine.exams) { today, run, books, _ ->
         State(today, run?.let { r ->
             val pack = PackJson.decodeFromString(Pack.serializer(), r.packJson); val live = if (pack.runner == Runner.QUESTIONS) runs.open(r.runId) else null
             if (pack.runner == Runner.QUESTIONS && live == null) null else Open(r.runId, pack, live?.remaining()?.takeIf { live.state.value.mode == RunMode.SIMULATION })
-        }, books.size, exams.now())
+        }, books.size, exams.now(), offer = today.tiers.values.count { it != null } >= WIDGET_AFTER && !engine.settings.now().widgetOffered && !widget.placed())
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The offer was taken. Some launchers say yes and do nothing, so the steps by hand follow in any case. */
+    val steps = MutableStateFlow(false)
+    fun widget(add: Boolean) = act { engine.settings.widgetOffered(); if (add) widget.pin(); steps.value = add; engine.refresh() }
+    fun stepsSeen() { steps.value = false }
 
     fun refresh() { viewModelScope.launch { engine.opened() }; engine.refresh() }
     fun tier(tier: Tier) = act { engine.chooseTier(tier) }
@@ -134,7 +142,7 @@ class TodayModel @Inject constructor(private val engine: EngineStore, private va
 
 @Composable
 fun TodayScreen(go: TodayNavigation, language: @Composable RowScope.() -> Unit, snackbar: SnackbarHostState, model: TodayModel = hiltViewModel()) {
-    val loaded by model.state.collectAsStateWithLifecycle()
+    val loaded by model.state.collectAsStateWithLifecycle(); val steps by model.steps.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) { model.refresh(); onPauseOrDispose { } }
     ScreenFrame(tr(R.string.today_title), actions = { IconAction(UiR.drawable.ic_settings, tr(R.string.training_title), onClick = go::training); language() }, snackbar = snackbar) { modifier ->
         val s = loaded ?: return@ScreenFrame Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -163,12 +171,19 @@ fun TodayScreen(go: TodayNavigation, language: @Composable RowScope.() -> Unit, 
                 SideButton(tr(R.string.check_not_today), Modifier.fillMaxWidth()) { model.checkLater() }
             } } }
             t.best?.let { d -> item(key = "best") { InfoCard { CardTitle(tr(R.string.best_title, tr(d.label))); Muted(tr(R.string.best_text)); SideButton(tr(R.string.best_open), Modifier.fillMaxWidth()) { go.skills(d) } } } }
+            if (steps) item(key = "widget-steps") { InfoCard(border = App.colors.accent) {
+                CardTitle(tr(R.string.widget_steps_title)); for ((i, step) in listOf(R.string.widget_step_1, R.string.widget_step_2, R.string.widget_step_3).withIndex()) Words("${i + 1}. ${tr(step)}"); SideButton(tr(UiR.string.got_it), onClick = model::stepsSeen)
+            } } else if (s.offer) item(key = "widget") { InfoCard {
+                CardTitle(tr(R.string.widget_offer_title)); Muted(tr(R.string.widget_offer_text)); MainButton(tr(R.string.widget_offer_add), Modifier.fillMaxWidth()) { model.widget(true) }; SideButton(tr(R.string.widget_offer_no), Modifier.fillMaxWidth()) { model.widget(false) }
+            } }
             if (s.books == 0) item(key = "books") { InfoCard { CardTitle(tr(R.string.books_card_title)); Muted(tr(R.string.no_books)); MainButton(tr(R.string.books_add), Modifier.fillMaxWidth(), onClick = go::library) } }
         }
     }
 }
 
 private const val PLACEMENT_MINUTES = 5
+/** Finished days before the widget is offered, once. */
+private const val WIDGET_AFTER = 3
 
 @Composable
 private fun OpenCard(run: TodayModel.Open, go: TodayNavigation, model: TodayModel) = InfoCard(border = App.colors.accent) {

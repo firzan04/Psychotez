@@ -23,6 +23,14 @@ import id.psychotez.pack.QuestionRef
 import id.psychotez.pack.RunMode
 import id.psychotez.pack.Runner
 import id.psychotez.progress.*
+import id.psychotez.review.Minutes
+import id.psychotez.review.Span
+import id.psychotez.review.Speed
+import id.psychotez.review.Trends
+import id.psychotez.review.WeekCount
+import id.psychotez.review.WeekShare
+import id.psychotez.review.week
+import id.psychotez.widget.WidgetState
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -71,11 +79,16 @@ sealed interface CheckWork {
 }
 
 enum class HistoryKind { PACK, DAILY, CHECK, FREE }
-/** @property pack set for a pack, and [check] for a Check */
-data class HistoryLine(val id: String, val kind: HistoryKind, val at: Long, val pack: Pack?, val check: CheckRow?, val questions: Int, val points: Double?, val max: Double, val seconds: Int, val interrupted: Boolean)
+/** @property pack set for a pack, and [check] for a Check. @property number of the run among all runs of its pack */
+data class HistoryLine(val id: String, val kind: HistoryKind, val at: Long, val pack: Pack?, val check: CheckRow?, val questions: Int, val points: Double?, val max: Double, val seconds: Int, val interrupted: Boolean, val number: Int = 0)
 
-/** One question of a sitting. @property right null when it did not count */
-class PastAnswer(val ref: QuestionRef, val answer: Given?, val right: Boolean?, val millis: Long)
+/** One question of a sitting. @property right null when it did not count. @property position its place in the saved session. @property there the question can still be shown */
+class PastAnswer(val ref: QuestionRef, val answer: Given?, val right: Boolean?, val millis: Long, val position: Int, val target: Int?, val timedOut: Boolean, val there: Boolean)
+/** @property screen one of [EngineStore.DAILY], [EngineStore.CHECK] and [EngineStore.FREE], or null when nothing is left of it. @property remarked answers whose key was corrected later */
+class Sitting(val screen: String?, val at: Long, val answers: List<PastAnswer>, val remarked: Int)
+
+/** What the page of trends draws. @property checks the results that count, oldest first. @property due reviews that wait today. @property best the field in which practice brings most for the chosen position */
+class TrendData(val day: LocalDate, val minutes: List<Minutes>, val checks: List<CheckRow>, val learned: List<WeekCount>, val success: List<WeekShare>, val speed: List<Speed>, val due: Int, val best: AbilityDomain?)
 
 /** Everything that the Today screen shows, apart from the exam. */
 data class Today(
@@ -115,7 +128,7 @@ class EngineStore(
     private val newId = { UUID.randomUUID().toString() }
     private var sitting = newId(); private var place = 0
 
-    private class Held(val coach: Coach, val mark: String, var rules: List<Pair<LocalDate, TrainingRule>>, var checks: List<CheckRow>) {
+    private class Held(val coach: Coach, val mark: String, val ownKeys: Set<String>, var rules: List<Pair<LocalDate, TrainingRule>>, var checks: List<CheckRow>) {
         val memory get() = coach.memory; val p get() = coach.memory.p
         val saved = HashMap<String, PlanSlot>()
         /** The plan was changed while everything was read, and is not saved yet. */
@@ -139,15 +152,10 @@ class EngineStore(
         val newest = EngineParams.current; val stored = dao.params()
         val p = if (stored == null || stored.engineVersion < newest.version) newest.also { dao.saveParams(ParamsRow(it.version, it.write())) } else EngineParams.read(stored.json)
         val mark = content.items().libraryMark().first(); val rows = content.items().forEngine(); val library = Library(rows.map { it.item() }, p); val ownKeys = rows.filter { it.ownKey }.mapTo(HashSet()) { it.id }
-        val checks = dao.checks(); val targets = dao.targets()
-        val log = ArrayList<LogEvent>()
-        dao.attempts().mapTo(log) { LogEvent.Row(it.attempt(if (it.itemId in ownKeys) again(it) ?: it.correct else it.correct)) }
-        for (c in checks) { log += LogEvent.CheckBegins(c.startSeq, c.start()); if (c.endSeq != null) log += LogEvent.CheckEnds(c.endSeq!!, c.checkId, c.stopReason ?: Stop.EXPIRED, c.endedAt ?: 0) }
-        targets.mapTo(log) { t -> LogEvent.Aim(t.seq, t.target().let { if (it.domainWeights() == null) null else p.pos.bars.getValue(it.bar) }) }
-        val memory = replay(library, log); val coach = Coach(memory, dao.lastSeq() ?: 0, newId); coach.target = targets.lastOrNull()?.target()
+        val checks = dao.checks(); val targets = dao.targets(); val memory = replay(library, events(p, checks, targets, ownKeys)); val coach = Coach(memory, dao.lastSeq() ?: 0, newId); coach.target = targets.lastOrNull()?.target()
         val results = memory.results.associateBy { it.start.id }; memory.results.clear()
         val fresh = checks.map { c -> results[c.checkId]?.let(c::with) ?: c }
-        val h = Held(coach, mark, dao.rules().map { LocalDate.parse(it.effectiveFrom) to it.rule() }, fresh)
+        val h = Held(coach, mark, ownKeys, dao.rules().map { LocalDate.parse(it.effectiveFrom) to it.rule() }, fresh)
         val derived = "${p.version}|$mark"
         if (settings.now().derived != derived) { rewrite(h, results.values, fresh); settings.derived(derived) }
         memory.touched.clear()
@@ -155,6 +163,14 @@ class EngineStore(
         // Runs that ended just before the app was closed, or before this version of the app.
         for (run in dao.uncounted()) h.countRun(run)
         return h
+    }
+    /** Everything that ever happened, in the order of the log. */
+    private suspend fun events(p: EngineParams, checks: List<CheckRow>, targets: List<TargetRow>, ownKeys: Set<String>): List<LogEvent> {
+        val log = ArrayList<LogEvent>()
+        dao.attempts().mapTo(log) { LogEvent.Row(it.attempt(if (it.itemId in ownKeys) again(it) ?: it.correct else it.correct)) }
+        for (c in checks) { log += LogEvent.CheckBegins(c.startSeq, c.start()); if (c.endSeq != null) log += LogEvent.CheckEnds(c.endSeq!!, c.checkId, c.stopReason ?: Stop.EXPIRED, c.endedAt ?: 0) }
+        targets.mapTo(log) { t -> LogEvent.Aim(t.seq, t.target().let { if (it.domainWeights() == null) null else p.pos.bars.getValue(it.bar) }) }
+        return log
     }
     /** An answer under the right answer that the person chose later. Null when the answer itself was not saved. */
     private suspend fun again(row: AttemptRow): Boolean? {
@@ -192,9 +208,9 @@ class EngineStore(
         return SnapshotRow(day.toString(), s.current, s.freezeHalves, tier, memory.days[day]?.credit ?: 0, p.tier(tier).finish, coach.planner.due(day).size, s.days[day] ?: if (isRest(day)) DayState.REST else DayState.PENDING)
     }
     /** The sitting in which today's answers are saved. It looks like any other session, so the history can show it. */
-    private fun Held.keep(ref: QuestionRef, answer: Given?, millis: Long, right: Boolean?, screen: String, lang: Lang, session: String = sitting, place: Int = this@EngineStore.place): suspend () -> Unit = {
+    private fun Held.keep(ref: QuestionRef, answer: Given?, millis: Long, right: Boolean?, screen: String, lang: Lang, session: String = sitting, place: Int = this@EngineStore.place, timedOut: Boolean = false): suspend () -> Unit = {
         if (progress.session(session) == null) progress.addSession(SessionRow(session, screen, (if (screen == CHECK) RunMode.SIMULATION else RunMode.TRAINING).name, lang.name, null, null, null, clock.wall(), clock.elapsed(), clock.bootCount, EndState.FINISHED, RunStore.RULES))
-        progress.saveItems(listOf(ItemRow(session, place, ref.name, ref.skill, ref.level, ref.write(), answer?.let { ContentJson.encodeToString(Given.serializer(), it) }, 0, millis, millis, submitted = true, points = right?.let { if (it) 1.0 else 0.0 })))
+        progress.saveItems(listOf(ItemRow(session, place, ref.name, ref.skill, ref.level, ref.write(), answer?.let { ContentJson.encodeToString(Given.serializer(), it) }, 0, millis, millis, submitted = true, timedOut = timedOut, points = right?.let { if (it) 1.0 else 0.0 })))
     }
 
     // ---------- today ----------
@@ -273,7 +289,7 @@ class EngineStore(
         if (dao.hasAttempt(id)) return@use null
         val right = w.question.right(given); val before = memory.skills[w.ref.skill]?.stage; val was = coach.reached(coach.day(clock.wall()))
         val step = coach.answer(w.slot.id, Answer(right, millis, guessed, aided, broken), clock.wall(), id) ?: return@use null; val at = sitting to place
-        save(step.rows, at, keep(w.ref, given, millis, right.takeIf { !broken }, DAILY, lang)); place++
+        save(step.rows, at, keep(w.ref, given, millis, right.takeIf { !broken }, DAILY, lang, timedOut = w.closesAfterMs?.let { millis >= it } == true)); place++
         val row = step.rows.single()
         Feedback(right, row.cls, step.second, step.closed, before, memory.skills[w.ref.skill]?.stage, right && row.cls == AnswerClass.SCORED && row.millis > p.bkt.slow * row.seconds * 1000, step.reached, step.reached != was)
     }
@@ -339,7 +355,7 @@ class EngineStore(
         if (memory.check?.start?.id != w.checkId || dao.hasAttempt(id)) return@use
         val n = memory.check!!.shown.size; val right = w.question.right(given); val step = coach.answerCheck(w.ref.id, Answer(right, millis, broken = left), clock.wall(), slotOf(w.checkId), id) ?: return@use
         val row = checks.first { it.checkId == w.checkId }.copy(leftAt = null); put(row)
-        save(step.rows, w.checkId to n) { keep(w.ref, given, millis, right.takeIf { !left }, CHECK, lang, w.checkId, n)(); dao.saveCheck(row) }
+        save(step.rows, w.checkId to n) { keep(w.ref, given, millis, right.takeIf { !left }, CHECK, lang, w.checkId, n, timedOut = millis >= w.closesAfterMs)(); dao.saveCheck(row) }
     }
     suspend fun checkLeft(checkId: String) = use { val c = checks.find { it.checkId == checkId && it.endSeq == null } ?: return@use; val row = c.copy(leftAt = clock.wall()); put(row); dao.saveCheck(row) }
     /** @return true when the person was away so long that the question on the screen has to be replaced */
@@ -408,12 +424,57 @@ class EngineStore(
     /** What was done on a day, or ever, newest first. */
     suspend fun history(day: LocalDate? = null): List<HistoryLine> = withContext(Dispatchers.Default) {
         val p = EngineParams.current; val from = day?.let { trainingEnd(it.minusDays(1), p).toEpochMilli() } ?: 0; val to = day?.let { trainingEnd(it, p).toEpochMilli() } ?: Long.MAX_VALUE; val checks = dao.checks().associateBy { it.checkId }
-        val runs = progress.runsBetween(from, to).map { r -> val pack = PackJson.decodeFromString(Pack.serializer(), r.packJson); HistoryLine(r.runId, HistoryKind.PACK, r.startedAt, pack, null, r.n, r.points, r.max, (r.activeMs / 1000).toInt(), r.endState == EndState.INTERRUPTED) }
+        val runs = progress.runsBetween(from, to).map { r -> val pack = PackJson.decodeFromString(Pack.serializer(), r.packJson); HistoryLine(r.runId, HistoryKind.PACK, r.startedAt, pack, null, r.n, r.points, r.max, (r.activeMs / 1000).toInt(), r.endState == EndState.INTERRUPTED, r.runNo) }
         val rest = progress.sittings(from, to).map { s -> HistoryLine(s.id, when (s.screen) { CHECK -> HistoryKind.CHECK; DAILY -> HistoryKind.DAILY; else -> HistoryKind.FREE }, s.startedAt, null, checks[s.id], s.n, s.points, s.max, (s.activeMs / 1000).toInt(), false) }
         (runs + rest).sortedByDescending { it.at }
     }
-    /** The questions of one sitting with the answers that were given, also after their book was removed. */
-    suspend fun sitting(id: String): List<PastAnswer> = progress.items(id).map { i -> PastAnswer(QuestionRef.read(i.contentJson), i.answerJson?.let { ContentJson.decodeFromString(Given.serializer(), it) }, i.points?.let { it == i.maxPoints }, i.activeMs) }
+    /** The questions of one sitting with the answers that were given, also after their book was removed. Right and wrong follow the key of today. */
+    suspend fun sitting(id: String): Sitting = withContext(Dispatchers.Default) {
+        val session = progress.session(id)
+        val answers = progress.items(id).map { i ->
+            val ref = QuestionRef.read(i.contentJson); val given = i.answerJson?.let { ContentJson.decodeFromString(Given.serializer(), it) }; val q = loader.load(ref, Lang.EN)
+            val was = i.points?.let { it == i.maxPoints }; val now = if (was == null || q?.key == null) was else q.right(given)
+            if (now != was) { progress.savePoints(id, i.position, if (now == true) i.maxPoints else 0.0); progress.addEvents(listOf(EventRow(sessionId = id, position = i.position, atMs = i.closedMs, name = RunStore.REMARKED))); db.review().examined(id, i.position, 0) }
+            PastAnswer(ref, given, now, i.activeMs, i.position, q?.seconds, i.timedOut, q != null)
+        }
+        Sitting(session?.screen, session?.startedAtWall ?: 0, answers, progress.events(id).filter { it.name == RunStore.REMARKED }.distinctBy { it.position }.size)
+    }
+
+    // ---------- looking back ----------
+    private var learned: Pair<String, List<WeekCount>>? = null
+    /** Everything for the charts, worked out from the log. */
+    suspend fun trends(span: Span): TrendData {
+        class Base(val day: LocalDate, val minutes: List<Minutes>, val speed: List<Speed>, val due: Int, val best: AbilityDomain?, val library: Library, val ownKeys: Set<String>, val stamp: String, val checks: List<CheckRow>)
+        val b = use {
+            val day = coach.day(clock.wall())
+            Base(day, Trends.minutes(memory.days, coach::reached, day, span), Trends.speed(memory.skills.values, p::domainOf, p.speed.minCount), coach.planner.due(day).size, coach.meter.bestNext(coach.target), memory.library, ownKeys, "${coach.seq}|$mark|${day.week()}", checks.toList())
+        }
+        return withContext(Dispatchers.Default) {
+            val from = span.from(b.day)
+            val weeks = learned?.takeIf { it.first == b.stamp }?.second ?: Trends.learned(b.library, events(b.library.p, b.checks, dao.targets(), b.ownKeys), b.day).also { learned = b.stamp to it }
+            val checks = b.checks.filter { it.used && it.endSeq != null && it.mean != null && it.se != null && LocalDate.parse(it.dayKey) >= from }.sortedBy { it.endSeq }
+            TrendData(b.day, b.minutes, checks, weeks.filter { it.monday >= from.week() }, Trends.success(dao.shares(from.week().toString()).map { Triple(LocalDate.parse(it.dayKey), it.good, it.n) }), b.speed, b.due, b.best)
+        }
+    }
+    /** The rating of a skill at the end of each day of practice. The log holds it from before each answer, so a day ends with what the next one began with. */
+    suspend fun ratings(skill: String): List<Pair<LocalDate, Double>> {
+        val now = use { memory.skills[skill]?.rating } ?: return emptyList(); val days = dao.ratings(skill)
+        return days.mapIndexed { i, d -> LocalDate.parse(d.dayKey) to (days.getOrNull(i + 1)?.rating ?: now) }
+    }
+
+    /** What the widgets may show. Nothing in it says how good anybody is. */
+    suspend fun widget(language: String): WidgetState {
+        val running = progress.openRuns().isNotEmpty(); val exams = dao.exams().first()
+        return use {
+            val now = clock.wall(); val day = coach.day(now); val s = streak(day); val plan = coach.plan?.takeIf { it.day == day }; val tier = plan?.tier ?: rule(day).tier; val log = memory.days[day]; val reached = coach.reached(day)
+            val seven = (6L downTo 0L).map(day::minusDays); val states = seven.map { d -> (s.days[d] ?: if (d == day) (if (isRest(day)) DayState.REST else DayState.PENDING) else null)?.name.orEmpty() }
+            WidgetState(
+                dayKey = day.toString(), language = language, streak = s.current, freezes = s.freezeHalves / 2, tier = reached?.name, creditSeconds = log?.credit ?: 0, goalSeconds = p.tier(tier).finish, dueReviews = coach.planner.due(day).size,
+                lastSeven = states, minutes = seven.map { (memory.days[it]?.credit ?: 0) / 60 }, nextDomain = coach.meter.bestNext(coach.target)?.name, examOpensAt = exams.map { it.opensAt }.filter { it > now }.minOrNull(),
+                canResume = running || memory.check != null || ((log?.credit ?: 0) > 0 && plan?.open?.isNotEmpty() == true), open = plan == null || plan.open.isNotEmpty(), done = reached != null && reached >= tier,
+            )
+        }
+    }
     /** The log without any question text, one line for each answer. */
     suspend fun log(): String = dao.attempts().joinToString("\n", "seq,day,kind,class,skill,item,correct,ms,target_s,credit_s,predicted\n") { a -> listOf(a.seq, a.dayKey, a.kind, a.cls, a.skillId.orEmpty(), a.itemId.orEmpty(), a.correct ?: "", a.activeMillis, a.targetSeconds, a.credit, a.predictedP?.let { "%.4f".format(java.util.Locale.ROOT, it) }.orEmpty()).joinToString(",") }
     /** When each pack was last started. */
@@ -437,7 +498,6 @@ class EngineStore(
     /** How much was right in the finished runs of a pack, newest first. */
     suspend fun shares(packId: String): List<Double> = progress.runs(packId).first().filter { it.endState == EndState.FINISHED && it.max > 0 }.map { (it.points ?: 0.0) / it.max }
 
-    private fun trainingEnd(day: LocalDate, p: EngineParams): Instant = day.plusDays(1).atStartOfDay(ZoneId.of(p.day.zone)).toInstant()
 
     companion object { const val DAILY = "DAILY"; const val CHECK = "CHECK"; const val FREE = "FREE"; private const val QUIET = 1_500L; private const val PLACEMENT_FROM = 3; private const val TAG = "Engine" }
 }

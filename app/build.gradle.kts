@@ -151,6 +151,7 @@ dependencies {
     implementation(project(":feature:interview"))
     implementation(project(":feature:code"))
     implementation(project(":feature:assistant"))
+    implementation(project(":feature:widget"))
 
     implementation(libs.androidx.core)
     implementation(libs.androidx.appcompat)
@@ -178,6 +179,7 @@ dependencies {
     testImplementation(libs.sqlite.bundled.jvm)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.androidx.work.testing)
+    testImplementation(libs.androidx.glance.appwidget)
 
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.runner)

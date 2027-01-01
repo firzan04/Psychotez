@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -49,10 +50,12 @@ import com.assessforge.proedge.ui.Muted
 import com.assessforge.proedge.ui.R
 import com.assessforge.proedge.ui.StatusLine
 import com.assessforge.proedge.ui.Words
+import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.question.QuestionPane
 import com.assessforge.proedge.ui.question.RenderMode
-import com.assessforge.proedge.ui.langOf
 import com.assessforge.proedge.ui.tr
+import id.psychotez.ai.AiResult
+import id.psychotez.ai.Cause
 import id.psychotez.ai.askEasy
 import id.psychotez.ai.askRating
 import id.psychotez.ai.askWhy
@@ -70,13 +73,15 @@ fun ExampleBody(q: Question, scroll: ScrollState) = QuestionBody(q, q.body.respo
 /**
  * A whole question: its material on top or on the left, the question and its answers below or on the right.
  * @param help a model may say the question again in easy words. Never in a test
+ * @param onCause gets what a model thinks went wrong. @param above and [below] stand before the question and after the explanation
  */
 @Composable
-fun QuestionBody(q: Question, answer: Answer, checked: Boolean, scroll: ScrollState, example: Boolean = false, help: Boolean = false, onAnswer: (Answer) -> Unit) {
+fun QuestionBody(q: Question, answer: Answer, checked: Boolean, scroll: ScrollState, example: Boolean = false, help: Boolean = false, onCause: ((Cause) -> Unit)? = null, above: @Composable () -> Unit = {}, below: @Composable () -> Unit = {}, onAnswer: (Answer) -> Unit) {
     val split = q.shared.isNotEmpty() && q.shared.none { it is Block.Speech }; val wide = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp && it.screenWidthDp >= 600 }
     @Composable fun ask(modifier: Modifier) = Column(modifier.verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        above()
         QuestionPane(if (split) emptyList() else q.shared, q.body, q.type, answer, mode = if (checked) RenderMode.REVIEW else RenderMode.ANSWER, key = q.key.takeIf { checked }, task = q.task, onAnswer = onAnswer)
-        if (checked) Why(q, answer, example) else if (help) EasyWords(q)
+        if (checked) { Why(q, answer, example, onCause); below() } else if (help) EasyWords(q)
     }
     if (!split) ask(Modifier.fillMaxSize())
     else if (wide) Row(Modifier.fillMaxSize()) { Material(q, Modifier.weight(1f).fillMaxHeight()); ask(Modifier.weight(1f).fillMaxHeight()) }
@@ -100,9 +105,9 @@ private fun Material(q: Question, modifier: Modifier, scroll: ScrollState = reme
     Box(modifier.background(App.colors.surface).transformable(fingers, canPan = { false }).verticalScroll(scroll).padding(16.dp)) { CompositionLocalProvider(LocalDensity provides Density(density.density * (1 + (zoom - 1) / 2), density.fontScale * (1 + (zoom - 1) / 2))) { BlockView(q.shared) } }
 }
 
-/** Whether the answer was right, and why. */
+/** Whether the answer was right, and why. @param onCause gets what a model thinks went wrong */
 @Composable
-fun Why(q: Question, answer: Answer?, example: Boolean = false) {
+fun Why(q: Question, answer: Answer?, example: Boolean = false, onCause: ((Cause) -> Unit)? = null) {
     val part = q.fraction(answer); val key = q.key
     InfoCard {
         if (part == null || key == null) Muted(tr(R.string.answer_no_key)) else if (!example) {
@@ -113,7 +118,7 @@ fun Why(q: Question, answer: Answer?, example: Boolean = false) {
         q.hint?.let { Words(tr(R.string.answer_hint), weight = FontWeight.SemiBold); Words(it) }
         if (key != null && (q.type == ItemType.RATING || q.type == ItemType.FORCED_CHOICE)) Muted(tr(R.string.answer_workplace))
     }
-    val lang = langOf(); if (!example) { remember(q, answer, lang) { q.askWhy(answer, lang) }?.let { AskModel(it) }; remember(q, answer, lang) { q.askRating(answer, lang) }?.let { AskModel(it) } }
+    val lang = langOf(); if (!example) { remember(q, answer, lang) { q.askWhy(answer, lang) }?.let { AskModel(it) { r -> if (onCause != null) (r as? AiResult.Explanation)?.cause?.let { LaunchedEffect(r) { onCause(it) } } } }; remember(q, answer, lang) { q.askRating(answer, lang) }?.let { AskModel(it) } }
 }
 
 @Composable

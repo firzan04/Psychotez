@@ -24,7 +24,7 @@ enum class EndState { FINISHED, INTERRUPTED }
  * @property timeFactor null means no limit at all
  * @property startedAtElapsed the time since the phone was started. It only makes sense together with [bootCount]
  */
-@Entity(tableName = "session")
+@Entity(tableName = "session", indices = [Index("startedAtWall")])
 data class SessionRow(
     @PrimaryKey val id: String,
     val screen: String, val mode: String, val language: String, val level: Int?,
@@ -38,6 +38,7 @@ data class SessionRow(
  * One question of a session with the last saved answer. Points can always be worked out again.
  * @property ref the id of a question from a book, or the name of the maker
  * @property contentJson a question that the app made is saved whole. A question from a book leaves only its id here
+ * @property examined the version of the rules that looked for kinds of mistakes here, or 0
  */
 @Entity(
     tableName = "item", primaryKeys = ["sessionId", "position"], indices = [Index("ref")],
@@ -50,6 +51,7 @@ data class ItemRow(
     val openedMs: Long = -1, val closedMs: Long = -1, val activeMs: Long = 0,
     val submitted: Boolean = false, val timedOut: Boolean = false, val flagged: Boolean = false,
     val points: Double? = null, val maxPoints: Double = 1.0,
+    @ColumnInfo(defaultValue = "0") val examined: Int = 0,
 )
 
 /** Something that happened, for the review. Never the text of a question. */
@@ -95,7 +97,7 @@ data class RunCard(
     val points: Double?, @ColumnInfo(name = "max") val max: Double, val answered: Int,
 )
 data class SeenRow(val ref: String, val at: Long)
-data class PastRun(val runId: String, val packJson: String, val startedAt: Long, val endState: EndState?, val n: Int, val points: Double?, @ColumnInfo(name = "max") val max: Double, val activeMs: Long)
+data class PastRun(val runId: String, val packJson: String, val runNo: Int, val startedAt: Long, val endState: EndState?, val n: Int, val points: Double?, @ColumnInfo(name = "max") val max: Double, val activeMs: Long)
 data class PastSitting(val id: String, val screen: String, val startedAt: Long, val n: Int, val points: Double?, @ColumnInfo(name = "max") val max: Double, val activeMs: Long)
 
 @Dao
@@ -135,7 +137,7 @@ interface ProgressDao {
               FROM pack_run r LEFT JOIN pack_part p ON p.runId = r.runId LEFT JOIN item i ON i.sessionId = p.sessionId
               WHERE r.packId = :packId AND r.endState IS NOT NULL GROUP BY r.runId ORDER BY r.runNo DESC""")
     fun runs(packId: String): Flow<List<RunCard>>
-    @Query("""SELECT r.runId, r.packJson, r.startedAt, r.endState, COALESCE(SUM(i.submitted), 0) AS n, SUM(i.points) AS points, COALESCE(SUM(CASE WHEN i.points IS NULL THEN 0 ELSE i.maxPoints END), 0) AS max, COALESCE(SUM(i.activeMs), 0) AS activeMs
+    @Query("""SELECT r.runId, r.packJson, r.runNo, r.startedAt, r.endState, COALESCE(SUM(i.submitted), 0) AS n, SUM(i.points) AS points, COALESCE(SUM(CASE WHEN i.points IS NULL THEN 0 ELSE i.maxPoints END), 0) AS max, COALESCE(SUM(i.activeMs), 0) AS activeMs
               FROM pack_run r LEFT JOIN pack_part p ON p.runId = r.runId LEFT JOIN item i ON i.sessionId = p.sessionId
               WHERE r.endState IS NOT NULL AND r.startedAt >= :from AND r.startedAt < :to GROUP BY r.runId ORDER BY r.startedAt DESC LIMIT 500""")
     suspend fun runsBetween(from: Long, to: Long): List<PastRun>
@@ -161,13 +163,15 @@ interface ProgressDao {
         AttemptRow::class, LadderRow::class, SkillStateRow::class, AbilityRow::class, CheckRow::class, CheckItemRow::class, CardRow::class, DayPlanRow::class, SlotRow::class, DayLogRow::class,
         RuleRow::class, TargetRow::class, RealResultRow::class, ShiftRow::class, ParamsRow::class, SnapshotRow::class, ExamPlanRow::class, ExamPartRow::class,
         PersonalityRow::class, FormatRow::class,
-        InterviewRunRow::class, InterviewTakeRow::class, InterviewRatingRow::class, InterviewWordRow::class, InterviewFormatRow::class],
-    version = 4, exportSchema = true, autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4)],
+        InterviewRunRow::class, InterviewTakeRow::class, InterviewRatingRow::class, InterviewWordRow::class, InterviewFormatRow::class,
+        MistakeRow::class, NoteRow::class],
+    version = 5, exportSchema = true, autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4), AutoMigration(4, 5)],
 )
 abstract class ProgressDatabase : RoomDatabase() {
     abstract fun progress(): ProgressDao
     abstract fun engine(): EngineDao
     abstract fun personality(): PersonalityDao
     abstract fun interview(): InterviewDao
+    abstract fun review(): ReviewDao
     companion object { const val FILE = "progress.db" }
 }

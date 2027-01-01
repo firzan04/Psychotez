@@ -26,13 +26,14 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
      * @property checkLater the day on which the offer of a Check was put off
      * @property suggested the last day on which another tier was suggested
      * @property toldFreeze the last missed day that the person was told about
+     * @property widgetOffered the offer of a widget was answered, whatever the answer
      * @property placementLater the person does not want the first measurement now
      */
     data class Values(
-        val started: Boolean, val reminder: Int?, val checkLater: String?, val suggested: String?, val toldFreeze: String?, val placementLater: Boolean, internal val derived: String?, val lastOpened: String?,
+        val started: Boolean, val reminder: Int?, val checkLater: String?, val suggested: String?, val toldFreeze: String?, val placementLater: Boolean, internal val derived: String?, val lastOpened: String?, val widgetOffered: Boolean,
     )
     val values: Flow<Values> = store.data.map { p ->
-        Values(p[STARTED] == true, p[REMINDER]?.takeIf { it >= 0 }, p[CHECK_LATER], p[SUGGESTED], p[TOLD_FREEZE], p[PLACEMENT_LATER] == true, p[DERIVED], p[LAST_OPENED])
+        Values(p[STARTED] == true, p[REMINDER]?.takeIf { it >= 0 }, p[CHECK_LATER], p[SUGGESTED], p[TOLD_FREEZE], p[PLACEMENT_LATER] == true, p[DERIVED], p[LAST_OPENED], p[WIDGET_OFFERED] == true)
     }.distinctUntilChanged()
     suspend fun now() = values.first()
 
@@ -43,6 +44,7 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
     suspend fun toldFreeze(day: String) { store.edit { it[TOLD_FREEZE] = day } }
     suspend fun placementLater(later: Boolean) { store.edit { it[PLACEMENT_LATER] = later } }
     suspend fun opened(day: String) { if (now().lastOpened != day) store.edit { it[LAST_OPENED] = day } }
+    suspend fun widgetOffered() { store.edit { it[WIDGET_OFFERED] = true } }
     internal suspend fun derived(mark: String) { store.edit { it[DERIVED] = mark } }
     /** Everything that follows from the log is worked out again at the next start, for example after a backup was read. */
     suspend fun forgetDerived() { store.edit { it.remove(DERIVED) } }
@@ -50,5 +52,6 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
     private companion object {
         val STARTED = booleanPreferencesKey("started"); val REMINDER = intPreferencesKey("reminder"); val CHECK_LATER = stringPreferencesKey("check_later"); val SUGGESTED = stringPreferencesKey("suggested")
         val TOLD_FREEZE = stringPreferencesKey("told_freeze"); val PLACEMENT_LATER = booleanPreferencesKey("placement_later"); val DERIVED = stringPreferencesKey("derived"); val LAST_OPENED = stringPreferencesKey("last_opened")
+        val WIDGET_OFFERED = booleanPreferencesKey("widget_offered")
     }
 }

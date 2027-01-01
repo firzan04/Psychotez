@@ -124,6 +124,8 @@ class Fsrs(private val p: EngineParams = std) {
 
 // ---------- training day and streak ----------
 fun trainingDay(at: Instant, p: EngineParams = std): LocalDate = at.atZone(ZoneId.of(p.day.zone)).toLocalDate()
+/** When that day is over. */
+fun trainingEnd(day: LocalDate, p: EngineParams = std): Instant = day.plusDays(1).atStartOfDay(ZoneId.of(p.day.zone)).toInstant()
 
 /** The day before the newest day in the log still counts as that day. An older one means that the clock was ahead. */
 data class ResolvedDay(val day: LocalDate, val redateLaterRows: Boolean)

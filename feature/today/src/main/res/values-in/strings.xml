@@ -58,10 +58,6 @@
     <string name="exam_start_part">Buka bagian ini</string>
     <string name="exam_no_parts">Belum ada bagian. Ketuk untuk menambah.</string>
     <string name="daily_title">Latihan harian</string>
-    <string name="report">Laporkan soal</string>
-    <string name="report_ask">Ada yang salah dengan soal ini?</string>
-    <string name="report_text">Soal ini nggak dihitung dan masuk daftar periksa di Perpustakaan.</string>
-    <string name="report_yes">Laporkan</string>
     <string name="ask_review">Ulangan: %1$s</string>
     <string name="ask_practice">%1$s</string>
     <string name="ask_stretch">Lebih sulit: %1$s</string>
@@ -207,4 +203,13 @@
     <plurals name="days">
         <item quantity="other">%1$d hari</item>
     </plurals>
+    <string name="own_notes">Trik kamu sendiri</string>
+    <string name="widget_offer_title">Latihan hari ini di layar utama</string>
+    <string name="widget_offer_text"><i>Widget</i> nunjukin hari beruntun kamu dan bisa langsung mulai latihan. Hasilmu nggak pernah ditampilkan.</string>
+    <string name="widget_offer_add">Pasang <i>widget</i></string>
+    <string name="widget_offer_no">Nggak usah</string>
+    <string name="widget_steps_title">HP kamu nggak nanya apa-apa?</string>
+    <string name="widget_step_1">Tekan lama bagian kosong di layar utama.</string>
+    <string name="widget_step_2">Ketuk <i>Widget</i>, lalu cari AssessForge Pro Edge.</string>
+    <string name="widget_step_3">Seret salah satu dari tiga pilihan ke tempatnya.</string>
 </resources>

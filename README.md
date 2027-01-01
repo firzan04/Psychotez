@@ -3,14 +3,18 @@
 An Android app for practising psychometric tests, assessments and interviews, in Indonesian and English. It works
 offline and is tuned for the POCO M4 Pro 4G. The app is called **AssessForge Pro Edge**.
 
-These are phases 1 to 7 of 9: the foundation, the question library, the practice packs, the daily plan, the personality
-tests, the interviews and the help from AI models:
+These are phases 1 to 8 of 9: the foundation, the question library, the practice packs, the daily plan, the personality
+tests, the interviews, the help from AI models, and the widgets with the look back:
 
 - **Today** makes a plan of 10, 30 or 60 minutes that adapts to the answers: new kinds of questions with a solved
   example, questions at the right level, reviews just before they are forgotten, speed drills and short tests. A streak
   with rest days and freezes counts the days, and a plan for a real test shows the latest time to start it.
 - **Results** shows each ability with its range on a scale of this app, measured by short Checks, the state of every
-  kind of question, the history of all answers, and how well the predictions of the app hold.
+  kind of question, and how well the predictions of the app hold. Every test can be opened again: what changed since the
+  last time and whether that can still be chance, time for each question, kinds of mistakes, and a button to practise
+  the wrong ones once more. Trends over 7, 30 and 90 days are charts and tables. Your own tricks go into a notebook.
+- **Widgets** in three sizes show the days in a row, today's ring and the minutes of the week, and start a session with
+  one tap. They never show a result, a company or the name of a test.
 - **Library** turns PDF question books that you own into questions to practise: it reads the text, the tables and the
   drawings, checks the answer keys, and finds repeats. Scanned books become searchable, and questions of your own come
   in from an Excel file. 40 demo questions are already there.
@@ -67,6 +71,7 @@ only, `./build_apk.sh --stub debug` leaves the native AI out. For your own signi
 | `feature/personality` | Ten questionnaires with their results, career fields, two formats to practise |
 | `feature/interview` | Camera studio, voice interview, recordings with their text and facts, scenes |
 | `feature/assistant` | The pages for models, keys and costs, and the button that asks a model |
+| `feature/widget` | Three widgets for the home screen, and the small file they read |
 | `feature/tapgrid`, `feature/etray`, `feature/code` | Tap grid, email inbox, SQL and JavaScript |
 | `core/session` | Starting, saving and ending a run. Packs, dialogues, code tasks and forms are JSON files in its assets |
 | `core/engine` | What the plan of a day needs from the databases, the log of all answers, and the reminder. The numbers behind it are in `core/rules`, in `engine/params-1.json` |

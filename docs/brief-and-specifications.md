@@ -106,3 +106,15 @@ the specification in each case, because it is newer and more detailed. Nothing h
 | A question after an interview answer | No limits on its content | Questions about family, health, religion, origin and politics are not shown |
 | Cognitive Abilities 1 | Its content never leaves the phone | Questions of this file are never offered to a computer at home or to a cloud model |
 | Saved texts and costs | Not placed | In `device.db`, which no backup holds |
+
+## Decided in phase 8
+
+| Topic | Specifications | In the code |
+| --- | --- | --- |
+| Start of a day on the widgets | 03:00, with the worker at 03:05 | Midnight in Jakarta, with the worker five minutes later. This is the day of the daily plan, so that the widget and the app never disagree |
+| Goal on the widgets | Credit of the day | Minutes and the ring. The small widget has no number for the goal, because the tiers can change during the day |
+| Buttons of the widgets | A running session stays and nothing changes | The same. A page with unsaved text stays open too. "Practise more" opens the Practise tab while the plan is open, and asks for more work after it is done |
+| Xiaomi's permission for the home screen | Recognised, and steps are shown if it is missing | It can only be read with methods that Android does not offer. So the three steps always appear after a tap on "Add the widget" |
+| Old data | "Open to update" | Also when the clock was set back, or when the file cannot be read |
+| Kinds of mistakes found by code | Twelve | Ten. Imported tables do not say which row a question is about, and no generator builds a converse on purpose, so "wrong row or year" and "if-then turned around" are chosen by the user or suggested by a model |
+| Letters of the smallest widgets at 200% | Hidden in a fixed order | Measured with the letters of the phone first, then the longest version that fits is shown. The number of days is the last thing to go |

@@ -75,6 +75,13 @@ class Feeder(private val content: ContentDatabase, private val practice: Practic
     suspend fun next(pack: Pack, part: Int, done: List<Pair<QuestionRef, Boolean>>, seed: Long, lang: Lang): QuestionRef? =
         withContext(Dispatchers.Default) { next(pack, part, done, seed, lang, done.mapTo(HashSet()) { it.first.name }, Books())?.let { mixed(it, seed + done.size) } }
 
+    /** One part with questions of these kinds in turn: from the books, and where they have none, made by the app. Null when there are none at all. */
+    suspend fun drill(skills: List<String>, count: Int): PackSection? = withContext(Dispatchers.Default) {
+        val books = Books().of(Usage.PRACTICE).mapTo(HashSet()) { it.skillId }
+        val sources = skills.mapNotNull { s -> if (s in books) Source(skills = listOf(s)) else Makers.all.values.firstOrNull { it.skill == s }?.let { Source(generator = it.id) } }
+        if (sources.isEmpty()) null else PackSection(Both("Latihan singkat", "Short drill"), count = count, mix = true, source = sources)
+    }
+
     /** One question by its id, with its options in an order that belongs to [seed]. */
     suspend fun single(itemId: String, seed: Long): QuestionRef.Book? = withContext(Dispatchers.Default) {
         val i = content.items().item(itemId) ?: return@withContext null

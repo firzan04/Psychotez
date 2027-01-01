@@ -139,4 +139,79 @@
         <item quantity="other">%1$d kata</item>
     </plurals>
     <string name="got_it">Oke</string>
+    <string name="chart_table">Tampilkan sebagai tabel</string>
+    <string name="chart_hide">Sembunyikan tabel</string>
+    <string name="mistake_early">Salah di awal kebawa terus</string>
+    <string name="mistake_row">Salah baris atau tahun</string>
+    <string name="mistake_first">Aturan pertama yang cocok terlewat</string>
+    <string name="mistake_false">Ketukar antara <i>False</i> dan <i>Cannot say</i></string>
+    <string name="mistake_mirror">Gambar cermin dikira putaran</string>
+    <string name="mistake_fold">Dibuka di garis lipatan yang salah</string>
+    <string name="mistake_diary">Jadwal bentrok terlewat</string>
+    <string name="mistake_reverse">Kata BUKAN atau KECUALI terlewat</string>
+    <string name="mistake_slip">Salah hitung sedikit</string>
+    <string name="mistake_converse">Logika jika-maka kebalik</string>
+    <string name="mistake_timeout">Waktunya habis</string>
+    <string name="mistake_guess">Nebak cepat dan poin berkurang</string>
+    <string name="mistake_other">Hal lain</string>
+    <string name="mistake_what">Salahnya di mana?</string>
+    <string name="mistake_none">Nggak kelihatan dari jawabannya saja. Tandai sendiri, nanti kesalahan yang paling sering muncul di Hasil.</string>
+    <string name="mistake_more">Tambah jenis kesalahan</string>
+    <string name="mistake_less">Tutup daftarnya</string>
+    <string name="mistake_suggested">Dugaan</string>
+    <string name="mistake_suggested_text">Dugaan belum tentu benar. Ketuk kalau memang itu salahnya.</string>
+    <string name="mistakes_title">Jenis kesalahan</string>
+    <string name="mistakes_guessed">%1$d di antaranya baru dugaan</string>
+    <string name="compare_title">Dibanding terakhir kali</string>
+    <plurals name="compare_better">
+        <item quantity="other">Naik %1$d poin</item>
+    </plurals>
+    <plurals name="compare_worse">
+        <item quantity="other">Turun %1$d poin</item>
+    </plurals>
+    <string name="compare_same">Persentase benarnya sama</string>
+    <string name="compare_clear">Ini lebih besar dari perubahan yang biasanya cuma kebetulan.</string>
+    <plurals name="compare_chance">
+        <item quantity="other">Dengan %1$d soal, ini masih bisa kebetulan.</item>
+    </plurals>
+    <plurals name="compare_faster">
+        <item quantity="other">Lebih cepat %1$d detik per soal</item>
+    </plurals>
+    <plurals name="compare_slower">
+        <item quantity="other">Lebih lama %1$d detik per soal</item>
+    </plurals>
+    <string name="compare_time_same">Waktu per soalnya sama</string>
+    <string name="time_title">Waktu per soal</string>
+    <string name="time_text">Tiap batang membandingkan waktumu dengan waktu yang seharusnya.</string>
+    <string name="time_limit">target</string>
+    <string name="time_one">Soal %1$d: %2$s dari %3$s</string>
+    <string name="time_question">Soal</string>
+    <string name="time_used">Waktumu</string>
+    <string name="time_target">Target</string>
+    <string name="time_sinks">Ini makan waktu minimal dua kali lipat dari seharusnya:</string>
+    <string name="time_spoken_none">Batang untuk waktu tiap soal. Nggak ada yang makan waktu dua kali lipat.</string>
+    <plurals name="time_spoken">
+        <item quantity="other">Batang untuk waktu tiap soal. %1$d soal makan waktu minimal dua kali lipat.</item>
+    </plurals>
+    <string name="time_open">Buka soal %1$d</string>
+    <string name="pace_secure">Aman</string>
+    <string name="pace_slow">Benar, tapi lambat</string>
+    <string name="pace_hasty">Buru-buru</string>
+    <string name="pace_not_yet">Belum dikuasai</string>
+    <string name="pace_secure_text">Benar dan masih dalam waktunya.</string>
+    <string name="pace_slow_text">Benar, tapi lewat waktunya. Caranya sudah bisa, tinggal kecepatannya.</string>
+    <string name="pace_hasty_text">Salah padahal waktunya masih ada. Baca sekali lagi sebelum menjawab.</string>
+    <string name="pace_not_yet_text">Salah dan lewat waktunya. Pelajari dulu caranya.</string>
+    <string name="run_name">%1$s · tes %2$d</string>
+    <string name="report">Laporkan soal</string>
+    <string name="report_ask">Ada yang salah dengan soal ini?</string>
+    <string name="report_text">Soal ini nggak dihitung dan masuk daftar periksa di Perpustakaan.</string>
+    <string name="report_yes">Laporkan</string>
+    <string name="result_wrong_again">Ulangi yang salah</string>
+    <string name="result_wrong_text">Soal ulangan menambah waktu latihan, tapi nggak mengubah perkiraan.</string>
+    <plurals name="result_remarked">
+        <item quantity="other">%1$d jawaban dinilai ulang karena kuncinya sudah diperbaiki.</item>
+    </plurals>
+    <string name="trick_write">Catat triknya</string>
+    <string name="report_done">Sudah dilaporkan. Soal ini nggak dihitung lagi.</string>
 </resources>

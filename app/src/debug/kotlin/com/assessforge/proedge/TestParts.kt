@@ -35,6 +35,7 @@ import com.assessforge.proedge.feature.personality.PersonalityStore
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import com.assessforge.proedge.feature.widget.Widgets
 import id.psychotez.content.db.ContentDatabase
 import id.psychotez.content.db.QuestionStore
 import id.psychotez.content.db.ReviewStore
@@ -66,6 +67,7 @@ interface TestParts {
     fun runs(): RunStore
     fun engine(): EngineStore
     fun settings(): AppSettings
+    fun widgets(): Widgets
     fun personality(): PersonalityStore
     fun interviews(): InterviewStore
     fun transcripts(): Transcripts

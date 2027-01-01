@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.Flow
  * @property seq one counter for attempts, Checks and target positions, so that their order is never in doubt
  * @property sessionId and [position] lead to the saved answer in `item`
  */
-@Entity(tableName = "attempt", indices = [Index("seq", unique = true), Index("dayKey"), Index("itemId"), Index("slotId"), Index("checkId")])
+@Entity(tableName = "attempt", indices = [Index("seq", unique = true), Index("dayKey"), Index("skillId"), Index("itemId"), Index("slotId"), Index("checkId")])
 data class AttemptRow(
     @PrimaryKey val attemptId: String, val seq: Long,
     val itemId: String?, val skillId: String?, val cardId: String?, val slotId: String?, val checkId: String?,
@@ -83,6 +83,9 @@ data class SnapshotRow(val dayKey: String, val streak: Int, val freezeHalves: In
 @Entity(tableName = "exam_part", primaryKeys = ["planId", "position"], foreignKeys = [ForeignKey(entity = ExamPlanRow::class, parentColumns = ["planId"], childColumns = ["planId"], onDelete = ForeignKey.CASCADE)])
 data class ExamPartRow(val planId: String, val position: Int, val packId: String, val packJson: String?, val minutes: Int)
 
+/** Answers in practice on one day. */
+data class DayShare(val dayKey: String, val good: Int, val n: Int)
+data class RatingPoint(val dayKey: String, val rating: Double)
 data class PredictionRow(val predictedP: Double, val correct: Boolean)
 data class DayKind(val dayKey: String, val kind: Kind, val n: Int, val good: Int, val seconds: Int)
 data class SlowSkill(val skillId: String, val n: Int)
@@ -98,6 +101,10 @@ interface EngineDao {
     @Query("SELECT dayKey, kind, SUM(itemId IS NOT NULL OR kind = 'SPEED') AS n, COALESCE(SUM(correct), 0) AS good, SUM(activeMillis) / 1000 AS seconds FROM attempt WHERE dayKey >= :from AND class NOT IN ('VOID') GROUP BY dayKey, kind ORDER BY dayKey") suspend fun kindsSince(from: String): List<DayKind>
     /** Right answers that were too slow to count, by skill. */
     @Query("SELECT skillId, COUNT(*) AS n FROM attempt WHERE class = 'SCORED' AND correct = 1 AND targetSeconds > 0 AND activeMillis > :factor * targetSeconds * 1000 AND skillId IS NOT NULL AND dayKey >= :from GROUP BY skillId") suspend fun slowSince(from: String, factor: Double): List<SlowSkill>
+    /** The share of right answers by day, without Checks, repeats and answers that were only guesses. */
+    @Query("SELECT dayKey, COALESCE(SUM(correct), 0) AS good, COUNT(correct) AS n FROM attempt WHERE dayKey >= :from AND class = 'SCORED' AND kind IN ('PRACTICE', 'STRETCH', 'REVIEW') GROUP BY dayKey ORDER BY dayKey") suspend fun shares(from: String): List<DayShare>
+    /** The rating of a skill before the first answer of each day. */
+    @Query("SELECT dayKey, ratingBefore AS rating FROM attempt a WHERE skillId = :skillId AND ratingBefore IS NOT NULL AND seq = (SELECT MIN(seq) FROM attempt b WHERE b.skillId = a.skillId AND b.dayKey = a.dayKey AND b.ratingBefore IS NOT NULL) ORDER BY seq") suspend fun ratings(skillId: String): List<RatingPoint>
     /** Wrong although the engine was nearly sure that it would be right. */
     @Query("SELECT * FROM attempt WHERE class = 'SCORED' AND correct = 0 AND predictedP >= :p AND activeMillis >= :share * targetSeconds * 1000 AND itemId IS NOT NULL ORDER BY seq DESC") suspend fun suspects(p: Double, share: Double): List<AttemptRow>
 

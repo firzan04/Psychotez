@@ -96,12 +96,14 @@ fun ResultsScreen(go: ResultsNavigation, language: @Composable RowScope.() -> Un
                 CardTitle(tr(R.string.skills_title)); val n = s.skills.groupingBy { it.state?.stage ?: Stage.NEW }.eachCount()
                 Words(if (s.skills.all { it.state == null }) tr(R.string.skills_none) else Stage.entries.reversed().filter { (n[it] ?: 0) > 0 }.map { "${tr(it.label)}: ${n[it]}" }.dotted())
             } }
+            item(key = "trends") { InfoCard(onClick = go::trends) { CardTitle(tr(R.string.trends_title)); Muted(tr(R.string.trends_text)) } }
+            item(key = "mistakes") { InfoCard(onClick = go::mistakes) { CardTitle(tr(UiR.string.mistakes_title)); Muted(tr(R.string.mistakes_text)) } }
+            item(key = "history") { InfoCard(onClick = { go.history(null) }) { CardTitle(tr(R.string.history_title)); Muted(tr(R.string.history_text)) } }
             item(key = "real") { InfoCard {
                 CardTitle(tr(R.string.real_title)); Muted(tr(R.string.real_text))
                 for (r in s.standing.results) Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Words(r.testName, weight = FontWeight.Medium); Muted(listOf(tr(r.band.label), LocalDate.parse(r.takenOn).shown()).dotted()) }; IconAction(UiR.drawable.ic_clear, tr(R.string.real_drop, r.testName)) { dropping = r.resultId } }
                 SideButton(tr(R.string.real_add), Modifier.fillMaxWidth(), enabled = s.standing.target != null) { adding = true }; if (s.standing.target == null) Muted(tr(R.string.real_needs_target))
             } }
-            item(key = "history") { InfoCard(onClick = { go.history(null) }) { CardTitle(tr(R.string.history_title)); Muted(tr(R.string.history_text)) } }
             item(key = "engine") { InfoCard(onClick = go::engine) { CardTitle(tr(R.string.engine_title)); Muted(tr(R.string.engine_text)) } }
         }
         if (adding) AddResult(s.day, { adding = false }) { test, day, band -> adding = false; model.add(test, day, band) }
