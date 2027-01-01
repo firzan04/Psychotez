@@ -38,8 +38,9 @@ def screen():
 
 def read_screen():
     for _ in range(5):
-        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
-        text = adb("exec-out", "cat", "/sdcard/ui.xml")
+        # Not on the shared storage: there the file dialog would list this file first, and every dump would move the rows.
+        adb("shell", "uiautomator", "dump", "/data/local/tmp/ui.xml")
+        text = adb("exec-out", "cat", "/data/local/tmp/ui.xml")
         try:
             nodes = ElementTree.fromstring(text[text.index("<?xml"):]).iter("node")
         except (ValueError, ElementTree.ParseError):
@@ -229,7 +230,12 @@ def give(path):
         picture("file-dialog")
         raise SystemExit(f"FAILED: Android does not offer {name}: {[item[0] for item in screen()]}")
     # Next to the name stands a button "Preview the file …", which opens another app.
-    tap(next(item for item in screen() if item[0] == name))
+    for _ in range(3):
+        row = next((item for item in screen() if item[0] == name), None)
+        if row is None or not find("Show roots"):
+            return  # the dialog is closed
+        tap(row)
+        time.sleep(2)
 
 
 def wait_for(text, seconds, look=False):
