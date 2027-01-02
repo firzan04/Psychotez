@@ -1,7 +1,7 @@
 # Psychotez
 
 An Android app for practising psychometric tests, assessments and interviews, in Indonesian and English. It works
-offline and is tuned for the POCO M4 Pro 4G. In the code it still has its first name, AssessForge Pro Edge: the
+offline and is tuned for the Android. In the code it still has its first name, AssessForge Pro Edge: the
 application ID stays `com.assessforge.proedge`, so that an update keeps your data.
 
 It has nine parts: the foundation, the question library, the practice packs, the daily plan, the personality tests,
