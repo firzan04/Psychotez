@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spa_reference">Gambar acuan</string>
+    <string name="spa_tile">Gambar %1$d</string>
+    <string name="spa_selected">%1$d dari %2$d dipilih</string>
+    <string name="spa_clear_one">%1$d dari %2$d dipilih. Batalkan satu dulu.</string>
+    <string name="spa_tap_to_compare">Ketuk gambar buat lihat bedanya sama acuan.</string>
+    <string name="spa_is_mirror">bayangan cermin dari acuan</string>
+    <string name="spa_is_turn">acuan yang diputar</string>
+    <string name="spa_slip_mirrored">yang ini tercermin</string>
+    <string name="spa_slip_turned">yang ini cuma diputar</string>
+    <string name="spa_slip_other">ini gambar lain</string>
+    <string name="spa_fold_right_over_left">Kanan ke kiri</string>
+    <string name="spa_fold_left_over_right">Kiri ke kanan</string>
+    <string name="spa_fold_top_over_bottom">Atas ke bawah</string>
+    <string name="spa_fold_bottom_over_top">Bawah ke atas</string>
+    <string name="spa_punch">Dilubangi</string>
+    <string name="spa_fold_spoken">Lipatan %1$d: %2$s</string>
+    <string name="spa_punch_spoken">Dilubangi di %1$s</string>
+    <string name="spa_replay">Ulangi lipatannya</string>
+    <string name="spa_cell_hole">%1$s, lubang</string>
+    <string name="spa_cell_empty">%1$s, kosong</string>
+    <string name="spa_next_step">Langkah berikutnya</string>
+    <string name="spa_first_step">Dari awal lagi</string>
+    <string name="spa_still_folded">Masih terlipat</string>
+    <string name="spa_undone">Lipatan %1$s dibuka</string>
+    <string name="spa_sheet_spoken">Kertas %1$s, lubang di %2$s</string>
+    <string name="spa_slip_fold_left">Ada satu lipatan yang belum dibuka.</string>
+    <string name="spa_slip_fold_line">Garis lipatan yang dipakai keliru.</string>
+    <string name="spa_face">%1$s, baris %2$d, kolom %3$d</string>
+    <string name="spa_face_pair">pasangan %1$s</string>
+    <string name="spa_face_given">sisi yang ditanyakan</string>
+    <string name="spa_pairs">%1$d dari 3 pasangan</string>
+    <string name="spa_remove">Hapus pasangan %1$d</string>
+    <string name="spa_slip_neighbours">Dua sisi ini bersebelahan, bukan berhadapan.</string>
+    <string name="spa_slip_cube_order">Ketiga sisinya benar, tapi urutannya terbalik.</string>
+    <string name="spa_slip_opposite">Kubus ini menunjukkan dua sisi yang seharusnya berhadapan.</string>
+    <string name="spa_cube_spoken">Kubus %1$s: atas %2$s, kiri %3$s, kanan %4$s</string>
+    <string name="spa_cube_alt">Jaring yang melipat jadi kubus</string>
+    <string name="spa_turn_left">Putar ke kiri</string>
+    <string name="spa_turn_right">Putar ke kanan</string>
+    <string name="spa_turn_up">Putar ke atas</string>
+    <string name="spa_turn_down">Putar ke bawah</string>
+    <string name="spa_folded">Terlipat %1$d%%</string>
+    <plurals name="spa_cells_marked">
+        <item quantity="other">%1$d petak ditandai</item>
+    </plurals>
+</resources>

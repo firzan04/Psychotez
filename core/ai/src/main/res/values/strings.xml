@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_channel">Model at work</string>
+    <string name="ai_job_try">Trying out the model</string>
+    <string name="ai_job_rater">Checking whether the model can rate</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assets_channel_progress">Download progress</string>
+    <string name="assets_channel_done">Pack ready</string>
+    <string name="assets_downloading">Downloading %1$s</string>
+    <string name="assets_importing">Copying your file</string>
+    <string name="assets_cancel">Cancel</string>
+    <string name="assets_bytes_of">%1$s of %2$s</string>
+    <string name="assets_per_second">%1$s/s</string>
+    <string name="assets_step_connecting">Connecting…</string>
+    <string name="assets_step_verifying">Checking that every byte is right…</string>
+    <string name="assets_step_unpacking">Unpacking…</string>
+    <string name="assets_step_checking">Last check…</string>
+    <string name="assets_done_title">%1$s is ready</string>
+    <string name="assets_done_text">All done! Pack %1$s is downloaded, checked and ready to use offline.</string>
+    <string name="assets_failed_title">%1$s is not finished</string>
+    <string name="assets_failed_text">Open the app to see why and to continue.</string>
+</resources>

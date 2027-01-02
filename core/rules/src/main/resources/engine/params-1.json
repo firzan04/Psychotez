@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "irt": {"D": 1.702, "a0": 1.15},
+  "diff": {
+    "ladders": [
+      {"bank": "b51", "skill": "num.custom_operator", "b": [-1.0, 0.0, 2.0], "bySteps": true},
+      {"bank": "adu", "b": [-1.0, -0.25, 0.5, 1.25, 2.0]},
+      {"bank": "demo", "b": [-1.0, -0.25, 0.5, 1.25, 2.0]},
+      {"bank": "made:*", "b": [-1.0, -0.25, 0.5, 1.25, 2.0]},
+      {"bank": "iqs", "b": [0.5, 1.0, 1.5, 2.0, 2.5]}
+    ],
+    "flat": [
+      {"bank": "ugb", "skills": ["log.new_system", "log.causal_loop", "num.expected_value", "log.synthesis", "log.proof"], "b": 1.5, "noCheck": true},
+      {"bank": "ugb", "b": 0.5}
+    ],
+    "other": 0.0,
+    "varItem": 0.16, "varItemUnknown": 0.41, "varBank": 0.16, "varSkill": 0.09,
+    "suspectP": 0.90, "suspectTime": 0.5
+  },
+  "answers": {"rapidShare": 0.10, "rapidFloorMs": 2000, "maxReplacements": 3, "repeatAfterDays": 60},
+  "rating": {"startOffset": -0.25, "startVar": 1.0, "addedVar": 0.25, "stepVar": 0.01, "driftVar": 0.002, "maxVar": 1.0},
+  "check": {
+    "priorMean": 0.0, "priorVar": 1.0, "gridFrom": -4.0, "gridStep": 0.1, "gridPoints": 81,
+    "stopSe": 0.45, "min": 10, "max": 20, "lowInfo": 0.10, "topCells": 5, "maxPerGroup": 2, "placement": 6,
+    "everyDays": 7, "domainGapDays": 14, "minPool": 40, "minSkills": 3, "poolPerTemplate": 2, "driftVar": 0.004,
+    "itemTimeout": 3.0, "awayVoidMs": 30000, "resumeMs": 1800000, "lowEffort": 3, "displayBase": 50.0, "displayFactor": 20.0
+  },
+  "bkt": {
+    "L0": 0.20, "T": 0.10, "slip": 0.10, "guessFloor": 0.10, "low": 0.02, "high": 0.98, "mastery": 0.95, "gate": 0.30,
+    "minEvidence": 5, "minDays": 2, "thinTemplates": 12, "thinMin": 2, "lapse": 0.80, "bandBelow": 0.25, "bandAbove": 1.0,
+    "target": 0.50, "targetFrom": 0.0, "targetTo": 1.0, "learnRight": 3, "learnOf": 4, "slow": 2.0, "perTemplate": 1
+  },
+  "speed": {"weight": 0.2, "clamp": 1.5, "minCount": 5, "sd": 0.35, "drillSeconds": 60},
+  "domains": {
+    "exact": {
+      "num.custom_operator": "IND", "log.figure_rule": "IND", "log.figure_matrix": "IND", "log.figure_series": "IND", "log.figure_odd": "IND",
+      "log.figure_analogy": "IND", "log.moving_dot": "IND", "log.letter_pattern": "IND", "log.symbol_square": "IND",
+      "num.cryptarithm": "DED", "num.timetable": "DED", "num.knapsack": "DED", "sit.inbox": "DED", "log.rule_state": "MEM"
+    },
+    "prefix": {"spa.": "SPA", "num.": "NUM", "log.": "DED", "ver.": "VER", "mem.": "MEM", "spd.": "SPEED", "tec.": "TECH", "eng.": "ENG"}
+  },
+  "fsrs": {
+    "w": [0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796, 1.4835, 0.0614, 0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542],
+    "retention": 0.90, "maxInterval": 365
+  },
+  "review": {"hard": 1.5, "easy": 0.6, "repeatGapDays": 21},
+  "tiers": [
+    {"tier": "LIGHT", "budget": 600, "finish": 300, "blocks": [], "speed": 60, "skills": 2, "openCap": 4, "newPerDay": 1, "targetP": 0.80},
+    {"tier": "MEDIUM", "budget": 1800, "finish": 1620, "blocks": [{"ref": "sprint", "seconds": 420}], "speed": 120, "skills": 3, "openCap": 6, "newPerDay": 1, "targetP": 0.75},
+    {"tier": "BOLD", "budget": 3600, "finish": 3240, "blocks": [{"ref": "mini-mock", "seconds": 1200}, {"ref": "lab", "seconds": 600}], "speed": 240, "skills": 4, "openCap": 8, "newPerDay": 2, "targetP": 0.70}
+  ],
+  "plan": {
+    "reviewShare": 0.25, "reviewFrom": 0.05, "reviewTo": 0.50, "stretchShare": 0.10, "stretchTo": 0.20, "shareStep": 0.05,
+    "learnP": 0.85, "reviewP": 0.85, "stretchP": 0.55, "costFactor": 1.2, "costFixed": 15, "exampleCost": 60, "drillCost": 60, "checkCost": 900,
+    "learnWeight": 1.2, "practiseWeight": 1.0, "maintainWeight": 0.2, "gapBase": 0.2, "gapMax": 2.0, "yesterday": 0.5,
+    "minActive": 4, "runUpDays": 14, "newSkillQuestions": 2, "stretchEvery": 3, "boldTimeout": 3.0, "finishedPlan": 0.75, "moreSeconds": 300,
+    "suggestDays": 7, "suggestLower": 3, "suggestHigher": 6, "suggestSuccess": 0.75
+  },
+  "day": {"zone": "Asia/Jakarta", "clockBackDays": 1},
+  "streak": {"freezeMaxHalves": 6, "autoFreeze": true, "restDaysMax": 2},
+  "credit": {"questionFactor": 3.0, "questionSeconds": 180},
+  "pos": {
+    "bars": {"CUT": -0.25, "ABOVE": 0.55, "TOP": 0.82}, "accuracyWeight": 0.75, "speedWeight": 0.25, "speedClamp": 2.0, "speedCountMax": 9,
+    "shiftVar": 0.25, "resultSd": 0.35, "bands": {"FAR_BELOW": -1.60, "BELOW": -0.82, "AVERAGE": 0.01, "ABOVE": 0.86, "FAR_ABOVE": 1.64},
+    "labelLow": 0.25, "labelHigh": 0.75, "maxAgeDays": 60, "minWeight": 0.15, "resultWindowDays": 30,
+    "gapMargin": 0.30, "focusLow": 0.5, "focusHigh": 1.5, "focusSlope": 2.5, "otherFocus": 0.5, "shareTolerance": 0.005
+  },
+  "mon": {"window": 200, "bins": 10, "alarm": 0.10}
+}

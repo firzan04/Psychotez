@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Servers for models at home rarely speak https. Every client of the app therefore says itself what it accepts:
+     only the one for the computer at home speaks plain http, and that one refuses every address outside the home. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

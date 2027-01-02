@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_name">%1$s_tes %2$d</string>
+    <string name="file_test">Tes %1$d</string>
+    <string name="file_part">Bagian</string>
+    <string name="file_parts">Bagian</string>
+    <string name="file_no">No.</string>
+    <string name="file_id">Soal</string>
+    <string name="file_skill">Jenis</string>
+    <string name="file_type">Bentuk</string>
+    <string name="file_answer">Jawaban</string>
+    <string name="file_key">Kunci</string>
+    <string name="file_result">Hasil</string>
+    <string name="file_seconds">Detik</string>
+    <string name="file_target">Target detik</string>
+    <string name="file_tags">Jenis kesalahan</string>
+    <string name="file_right">benar</string>
+    <string name="file_wrong">salah</string>
+    <string name="file_partly">benar sebagian</string>
+    <string name="file_empty">kosong</string>
+    <string name="file_answered">dijawab</string>
+    <string name="file_counts">%1$d benar, %2$d salah, %3$d kosong</string>
+    <string name="file_date">Mulai</string>
+    <string name="file_mode">Mode</string>
+    <string name="file_training">Latihan dengan pembahasan</string>
+    <string name="file_simulation">Simulasi</string>
+    <string name="file_end">Selesai</string>
+    <string name="file_interrupted">Berhenti lebih awal</string>
+    <string name="file_time">Waktu</string>
+    <string name="file_no_limit">Tanpa batas</string>
+    <string name="file_normal">Seperti di tes</string>
+    <string name="file_factor">%1$s kali lebih lama</string>
+    <string name="file_score">Skor</string>
+    <string name="file_points">Poin</string>
+    <string name="file_pace">Kecepatan</string>
+    <string name="file_pace_text">%1$s detik per soal</string>
+    <string name="file_away">Di luar aplikasi</string>
+    <string name="file_away_text">%2$s detik (%1$d×)</string>
+    <string name="file_note">Catatanmu</string>
+    <string name="file_ids">Soal dari buku cuma ditulis dengan id-nya.</string>
+    <string name="file_missed_only">Cuma soal yang belum benar yang ditulis di sini.</string>
+    <string name="file_more">%1$d lagi ada di file tabel.</string>
+    <string name="backup_was_number">Ini tes %1$d di HP yang lain.</string>
+</resources>

@@ -1,0 +1,267 @@
+{
+  "packs": [
+    {
+      "id": "llm-qwen3.5-0.8b",
+      "name": "Qwen3.5 0.8B",
+      "category": "LLM",
+      "version": "q4_k_m",
+      "url": "https://huggingface.co/lmstudio-community/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf",
+      "sha256": "f5b14da98939b60bbe1019a964eba656407e1e0b64f1fe3003ff6d650e93bfec",
+      "bytes": 527502816,
+      "format": "SINGLE_FILE",
+      "license": "Apache-2.0",
+      "minRamGb": 4
+    },
+    {
+      "id": "llm-qwen3.5-2b",
+      "name": "Qwen3.5 2B",
+      "category": "LLM",
+      "version": "q4_k_m",
+      "url": "https://huggingface.co/lmstudio-community/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf",
+      "sha256": "0bfe35afc9f05b7fac3fa04925e051ac7939a42a8a17ea11afc99701bea826cc",
+      "bytes": 1270808032,
+      "format": "SINGLE_FILE",
+      "license": "Apache-2.0",
+      "minRamGb": 6,
+      "recommended": true
+    },
+    {
+      "id": "llm-qwen2.5-1.5b",
+      "name": "Qwen2.5 1.5B",
+      "category": "LLM",
+      "version": "q4_k_m",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "bytes": 1117320736,
+      "format": "SINGLE_FILE",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "llm-smollm2-360m",
+      "name": "SmolLM2 360M",
+      "category": "LLM",
+      "version": "q8_0",
+      "url": "https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct-GGUF/resolve/main/smollm2-360m-instruct-q8_0.gguf",
+      "sha256": "48ab3034d0dd401fbc721eb1df3217902fee7dab9078992d66431f09b7750201",
+      "bytes": 386404992,
+      "format": "SINGLE_FILE",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "llm-qwen2.5-3b",
+      "name": "Qwen2.5 3B",
+      "category": "LLM",
+      "version": "q4_k_m",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf",
+      "sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+      "bytes": 2104932768,
+      "format": "SINGLE_FILE",
+      "license": "Qwen Research, not for commercial use",
+      "minRamGb": 8
+    },
+    {
+      "id": "tts-id-news",
+      "name": "Piper Indonesia (news_tts)",
+      "category": "TTS",
+      "locale": "id-ID",
+      "version": "1",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-id_ID-news_tts-medium-int8.tar.bz2",
+      "sha256": "d7315f6bf6b61e75cc4397a934b3372fd7a8223bccb96ed817f7283649eebd89",
+      "bytes": 21046435,
+      "unpackedBytes": 40000000,
+      "format": "TAR_BZ2",
+      "license": "MIT, training data not stated",
+      "recommended": true,
+      "needs": [
+        "*.onnx",
+        "tokens.txt",
+        "**/espeak-ng-data/phontab"
+      ]
+    },
+    {
+      "id": "tts-en-gb-alba",
+      "name": "Piper British (alba)",
+      "category": "TTS",
+      "locale": "en-GB",
+      "version": "1",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-alba-medium-int8.tar.bz2",
+      "sha256": "f7581d123ae977f64f3032bb247d4deeac8440e881d918d36fdd36d8f1030fb7",
+      "bytes": 21104326,
+      "unpackedBytes": 40000000,
+      "format": "TAR_BZ2",
+      "license": "CC-BY-4.0",
+      "recommended": true,
+      "needs": [
+        "*.onnx",
+        "tokens.txt",
+        "**/espeak-ng-data/phontab"
+      ]
+    },
+    {
+      "id": "tts-en-us-lessac",
+      "name": "Piper American (lessac)",
+      "category": "TTS",
+      "locale": "en-US",
+      "version": "1",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-lessac-medium-int8.tar.bz2",
+      "sha256": "f1c6d0295cf16087b05f80fdca5b44daca5cd78e2c425d419a42ba34929805f9",
+      "bytes": 20969179,
+      "unpackedBytes": 40000000,
+      "format": "TAR_BZ2",
+      "license": "Blizzard 2013, not for commercial use",
+      "recommended": true,
+      "needs": [
+        "*.onnx",
+        "tokens.txt",
+        "**/espeak-ng-data/phontab"
+      ]
+    },
+    {
+      "id": "tts-kokoro",
+      "name": "Kokoro (British and American)",
+      "category": "TTS",
+      "locale": "en-GB",
+      "speakers": {
+        "en-GB": 21,
+        "en-US": 3
+      },
+      "version": "1.0",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2",
+      "sha256": "986f8279096a8feeba7debbb229c9d878cb52caed46ad53279b2a0557bf121d7",
+      "bytes": 132371493,
+      "unpackedBytes": 195000000,
+      "format": "TAR_BZ2",
+      "license": "Apache-2.0",
+      "needs": [
+        "*.onnx",
+        "tokens.txt",
+        "voices.bin",
+        "**/espeak-ng-data/phontab"
+      ]
+    },
+    {
+      "id": "vad-silero",
+      "name": "Speech detector (Silero VAD)",
+      "category": "ASR",
+      "version": "1",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+      "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+      "bytes": 643854,
+      "format": "SINGLE_FILE",
+      "license": "MIT",
+      "recommended": true
+    },
+    {
+      "id": "asr-live-en",
+      "name": "Live captions, English (Kroko)",
+      "category": "ASR",
+      "locale": "en-US",
+      "version": "2025-08-06",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06.tar.bz2",
+      "sha256": "c8676e5ff9ac2a85296e53ee0fd4d5fb1db6770e7a7647166eeafe349ade6834",
+      "bytes": 57267600,
+      "unpackedBytes": 72000000,
+      "format": "TAR_BZ2",
+      "license": "CC-BY-SA",
+      "recommended": true,
+      "needs": [
+        "*encoder*.onnx",
+        "*decoder*.onnx",
+        "*joiner*.onnx",
+        "tokens.txt"
+      ],
+      "skip": [
+        "**/test_wavs/**"
+      ]
+    },
+    {
+      "id": "asr-careful-whisper-base",
+      "name": "Second listen, Indonesian and English (Whisper base)",
+      "category": "ASR",
+      "version": "1",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-base.tar.bz2",
+      "sha256": "911b2083efd7c0dca2ac3b358b75222660dc09fb716d64fbfc417ba6c99ff3de",
+      "bytes": 207557382,
+      "unpackedBytes": 161000000,
+      "format": "TAR_BZ2",
+      "license": "MIT",
+      "recommended": true,
+      "needs": [
+        "*encoder.int8.onnx",
+        "*decoder.int8.onnx",
+        "*tokens.txt"
+      ],
+      "skip": [
+        "**/test_wavs/**",
+        "*encoder.onnx",
+        "*decoder.onnx"
+      ]
+    },
+    {
+      "id": "asr-careful-whisper",
+      "name": "Second listen, Indonesian and English (Whisper small, slower)",
+      "category": "ASR",
+      "version": "1",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-small.tar.bz2",
+      "sha256": "486a46afbb7ba798507190ffe02fea2dd726049af212e774537efac6afb210a6",
+      "bytes": 639387718,
+      "unpackedBytes": 376000000,
+      "format": "TAR_BZ2",
+      "license": "MIT",
+      "needs": [
+        "*encoder.int8.onnx",
+        "*decoder.int8.onnx",
+        "*tokens.txt"
+      ],
+      "skip": [
+        "**/test_wavs/**",
+        "*encoder.onnx",
+        "*decoder.onnx"
+      ]
+    },
+    {
+      "id": "asr-careful-moonshine",
+      "name": "Second listen, English, fast (Moonshine)",
+      "category": "ASR",
+      "locale": "en-US",
+      "version": "1",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-moonshine-tiny-en-int8.tar.bz2",
+      "sha256": "d5fe6ec4334fef36255b2a4010412cad4c007e33103fec62fb5d17cad88086f2",
+      "bytes": 107600538,
+      "unpackedBytes": 125000000,
+      "format": "TAR_BZ2",
+      "license": "MIT",
+      "needs": [
+        "preprocess.onnx",
+        "encode*.onnx",
+        "uncached_decode*.onnx",
+        "cached_decode*.onnx",
+        "tokens.txt"
+      ],
+      "skip": [
+        "**/test_wavs/**"
+      ]
+    },
+    {
+      "id": "asr-punctuation-en",
+      "name": "Commas and capitals, English",
+      "category": "ASR",
+      "locale": "en-US",
+      "version": "2024-08-06",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/punctuation-models/sherpa-onnx-online-punct-en-2024-08-06.tar.bz2",
+      "sha256": "9f5e5a72c7d2829635bd074fce92b6bbd5b78da8a52e7ad8ed1be933f366b99d",
+      "bytes": 30667839,
+      "unpackedBytes": 8000000,
+      "format": "TAR_BZ2",
+      "license": "not stated",
+      "recommended": true,
+      "needs": [
+        "model.int8.onnx",
+        "bpe.vocab"
+      ],
+      "skip": [
+        "model.onnx"
+      ]
+    }
+  ]
+}

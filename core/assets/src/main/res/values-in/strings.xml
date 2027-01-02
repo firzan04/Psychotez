@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assets_channel_progress">Progres unduhan</string>
+    <string name="assets_channel_done">Paket siap</string>
+    <string name="assets_downloading">Mengunduh %1$s</string>
+    <string name="assets_importing">Menyalin file kamu</string>
+    <string name="assets_cancel">Batal</string>
+    <string name="assets_bytes_of">%1$s dari %2$s</string>
+    <string name="assets_per_second">%1$s/dtk</string>
+    <string name="assets_step_connecting">Menghubungkan…</string>
+    <string name="assets_step_verifying">Mengecek semua isi file…</string>
+    <string name="assets_step_unpacking">Membongkar arsip…</string>
+    <string name="assets_step_checking">Pengecekan terakhir…</string>
+    <string name="assets_done_title">%1$s sudah siap</string>
+    <string name="assets_done_text">Beres! Paket %1$s sudah selesai diunduh, dicek, dan siap dipakai <i>offline</i>.</string>
+    <string name="assets_failed_title">%1$s belum selesai</string>
+    <string name="assets_failed_text">Buka aplikasi untuk melihat sebabnya dan melanjutkan.</string>
+</resources>
